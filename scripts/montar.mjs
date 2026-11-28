@@ -210,7 +210,7 @@ if (arg('altas-sin-acceso')) {
   for (const a of JSON.parse(readFileSync(arg('altas-sin-acceso'), 'utf8'))) {
     const ya = usuarios.find(u => !u.baja && u.nombre.toLowerCase() === a.nombre.toLowerCase());
     if (ya) { ya.hojas = [...new Set((ya.hojas || []).concat(a.hojas || []))]; ya.ordenHojas = { ...(ya.ordenHojas || {}), ...(a.ordenHojas || {}) }; continue; }
-    usuarios.push({ uid: randomBytes(6).toString('hex'), nombre: a.nombre, rol: a.rol || '', tipo: a.tipo || '', equipo: a.equipo || '', hojas: a.hojas || [], ordenHojas: a.ordenHojas || {}, webs: {}, alta: new Date().toISOString().slice(0, 10), sinAcceso: true });
+    usuarios.push({ uid: randomBytes(6).toString('hex'), nombre: a.nombre, rol: a.rol || '', tipo: a.tipo || '', equipo: a.equipo || '', hojas: a.hojas || [], ordenHojas: a.ordenHojas || {}, ...(a.usuario ? { usuario: a.usuario } : {}), webs: a.webs || {}, alta: new Date().toISOString().slice(0, 10), sinAcceso: true });   // usuario y permisos ya puestos: al darle contraseña desde ACCESOS, entra con ellos (Juan, 28/11)
     historial.push({ fecha: new Date().toISOString().slice(0, 10), quien: 'Claude', que: 'Alta sin acceso (solo ficha): ' + a.nombre });
   }
 }
