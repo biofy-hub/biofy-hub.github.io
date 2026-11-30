@@ -247,7 +247,7 @@ Hub.listo.then(async function () {
   if (!K || !K.t) return sinLlave('El módulo está en construcción: todavía no está conectado a su almacén de datos. Avisa a Claude.');
   // Perfiles (24/11): Usuario (su quiniela) · Coord. teleoperadoras/mailing (solo su hoja) · Jefe (su equipo) · Ver todas (administración y dirección) · Admin (todo)
   const PERM = Hub.permiso('quinielas'), ADMIN = PERM === 'todas', JEFE = PERM === 'jefe', VER = PERM === 'ver', COORD = K.soloHoja || null;
-  const TODAS = !!(K.priv || K.privEq);   // ve quinielas de otros (admin, ver todas o jefe)
+  const TODAS = !!(K.priv || K.privEq || (K.privVer || []).length);   // ve quinielas de otros (admin, ver todas o jefe)
   const GLOBAL = !!K.priv;                // ve las de todos los equipos
   let PARA = null;   // admins: la persona a la que se le rellena la quiniela (null = la propia)
   const propiaActual = () => PARA ? (PARA.qk || null) : K.propia;
@@ -370,11 +370,13 @@ Hub.listo.then(async function () {
         const epk = await crypto.subtle.importKey('jwk', env.j.epk, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
         const kj = await crypto.subtle.deriveKey({ name: 'ECDH', public: epk }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
         k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.j.i) }, kj, u8(env.j.c));
-      } else if (K.privEq && env.e) {   // jefe: con la llave de su equipo
-        const priv = await crypto.subtle.importKey('jwk', K.privEq, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+      } else if ((K.privEq || (K.privVer || []).length) && env.e) {   // jefe: con la llave de su equipo (y las de las hojas que le den en ACCESOS, 30/11)
+       for (const jk of [K.privEq].concat(K.privVer || []).filter(Boolean)) { try {
+        const priv = await crypto.subtle.importKey('jwk', jk, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
         const epk = await crypto.subtle.importKey('jwk', env.e.epk, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
         const ke = await crypto.subtle.deriveKey({ name: 'ECDH', public: epk }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-        k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.e.i) }, ke, u8(env.e.c));
+        k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.e.i) }, ke, u8(env.e.c)); break;
+       } catch (e) {} }
       } else if (K.propia && env.p) k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.p.i) }, await aes(u8(K.propia), 'decrypt'), u8(env.p.c));
       if (!k) return null;
       return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.i) }, await aes(k, 'decrypt'), u8(env.c))));
@@ -976,7 +978,7 @@ Hub.listo.then(async function () {
     return e === 'VIP' || /VIP/i.test(t) ? 'vip' : e === 'Instaladores' || /Instalador/i.test(t) ? 'inst' : e === 'Consultores técnicos' || /Consultor/i.test(t) ? 'tec' : 'com'; };
   const hojaDeEquipo = e => ({ 'Córdoba': 'com', 'Alicante': 'com', 'VIP': 'vip', 'Consultores técnicos': 'tec', 'Instaladores': 'inst', 'Teleoperadoras': 'tel', 'Mailing': 'mail' })[e] || 'com';
   // Qué hojas ve cada uno
-  const hojasVisibles = () => COORD ? [COORD] : GLOBAL ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'] : JEFE && K.equipoJefe ? [hojaDeEquipo(K.equipoJefe)] : ['com'];
+  const hojasVisibles = () => COORD ? [COORD] : GLOBAL ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'] : JEFE && K.verHojas ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'].filter(h => K.verHojas.includes(h)) : JEFE && K.equipoJefe ? [hojaDeEquipo(K.equipoJefe)] : ['com'];
   const puedeEditar = h => HOJAS_DEF[h].manual && (COORD === h || ADMIN);
   const OG_HOJA = { 'Registros móviles': 'og-reg', 'MKT': 'og-mkt', 'Autocaptado': 'og-aut', 'Guía': 'og-gui', 'VIP': 'og-vip', 'VIP Biofy': 'og-vib', 'Mantenimiento': 'og-man', 'Demos com': 'og-aut',
     'Instalaciones': 'og-reg', 'Nulos': 'og-nul', 'Realizadas': 'og-aut', 'Dispositivos': 'og-gui', 'Demos': 'og-mkt', 'Venta mantenimiento': 'og-man' };
@@ -1010,8 +1012,9 @@ Hub.listo.then(async function () {
     if (!visibles.includes(hojaSel)) hojaSel = visibles[0];
     const D = HOJAS_DEF[hojaSel]; let cols = D.cols();
     const semanaDias = [0, 1, 2, 3, 4].map(n => sumaDias(semana, n));
-    const delegFija = JEFE && ['Córdoba', 'Alicante'].includes(K.equipoJefe) ? K.equipoJefe : null;
-    if (delegFija) delegFiltro = delegFija;
+    const delegs = JEFE && K.verHojas ? K.verDelegs : DELEGACIONES;   // jefe con hojas elegidas en ACCESOS: solo esas delegaciones
+    const delegFija = JEFE && K.verHojas ? (delegs.length === 1 ? delegs[0] : null) : JEFE && ['Córdoba', 'Alicante'].includes(K.equipoJefe) ? K.equipoJefe : null;
+    if (delegFija) delegFiltro = delegFija; else if (delegFiltro !== 'Todas' && !delegs.includes(delegFiltro)) delegFiltro = 'Todas';
     marco(`<div class="card bloque no-imprimir">
         ${visibles.length > 1 ? `<div class="atajos">${visibles.map(h => `<button type="button" class="filtro-f ${h === hojaSel ? 'on' : ''}" data-h="${h}">${esc(HOJAS_DEF[h].nombre)}</button>`).join('')}</div>` : ''}
         <div class="fila">
@@ -1019,7 +1022,7 @@ Hub.listo.then(async function () {
         ${modoHoja === 'semana' ? `<label class="c">Semana del<div class="dia"><button class="btn chico sec ic" type="button" id="ant" aria-label="Semana anterior">${ic('izq')}</button><input class="campo" type="date" id="fecha" value="${semana}"><button class="btn chico sec ic" type="button" id="sig" aria-label="Semana siguiente">${ic('der')}</button></div></label>`
           : `<label class="c">Mes<div class="dia"><button class="btn chico sec ic" type="button" id="ant" aria-label="Mes anterior">${ic('izq')}</button><input class="campo" type="month" id="fecha" value="${mesHoja}"><button class="btn chico sec ic" type="button" id="sig" aria-label="Mes siguiente">${ic('der')}</button></div></label>`}
         ${modoHoja === 'semana' ? `<label class="c">Día<select class="campo" id="diaH"><option value="">Toda la semana</option>${DIAS_L.map((t, i) => `<option value="${i}" ${diaHoja === String(i) ? 'selected' : ''}>${t} ${+semanaDias[i].slice(8)}</option>`).join('')}</select></label>` : ''}
-        ${D.deleg && !delegFija ? `<label class="c">Delegación<select class="campo" id="deleg">${['Todas'].concat(DELEGACIONES).map(d => `<option ${d === delegFiltro ? 'selected' : ''}>${d}</option>`).join('')}</select></label>` : ''}</div>
+        ${D.deleg && !delegFija ? `<label class="c">Delegación<select class="campo" id="deleg">${['Todas'].concat(delegs).map(d => `<option ${d === delegFiltro ? 'selected' : ''}>${d}</option>`).join('')}</select></label>` : ''}</div>
         <div class="aviso-q info" style="margin:12px 0 0">${ic('info')}<span>${esc(D.texto)}${puedeEditar(hojaSel) && modoHoja === 'semana' ? ' Escribe los números en las casillas: se guarda solo.' : ''}</span></div></div>
       <div id="cuerpo"><p class="cargando">Preparando la hoja…</p></div>`);
     app.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { hojaSel = b.dataset.h; vistaHoja(); });
@@ -1046,7 +1049,7 @@ Hub.listo.then(async function () {
         valor = (p, d) => { const x = semanas[lunesDe(d)]; const v = x && x.dato.datos[p.uid] && x.dato.datos[p.uid][d]; return v ? completa(cols, v) : null; };
       } else {
         const rs = (await rutas(true)).filter(p => dias.some(d => p.endsWith(`/${d}.json`)));
-        const qs = Object.values(await variasDe(rs)).filter(q => q && hojaDeQ(q) === hojaSel && (!D.deleg || delegFiltro === 'Todas' || q.delegacion === delegFiltro));
+        const qs = Object.values(await variasDe(rs)).filter(q => q && hojaDeQ(q) === hojaSel && (!D.deleg || !(JEFE && K.verHojas) || delegs.includes(q.delegacion)) && (!D.deleg || delegFiltro === 'Todas' || q.delegacion === delegFiltro));
         cols = D.cols(qs);
         // En el orden de la lista de ACCESOS (como en el papel) y, detrás, quien no esté en ella
         const lista = (K.equipo || []).map(m => m.nombre);

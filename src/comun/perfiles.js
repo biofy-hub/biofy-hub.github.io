@@ -12,6 +12,9 @@
     : /Mailing/i.test(u.tipo || '') ? 'Mailing' : /Teleoperadora/i.test(u.tipo || '') ? 'Teleoperadoras' : /Alicante/i.test(u.rol || '') ? 'Alicante' : /Comercial/i.test(u.tipo || '') ? 'Córdoba' : '');
   // Hojas de producción que se rellenan a mano (Juan, 24/11): las de las coordinadoras de teleoperadoras y de mailing.
   g.HUB_HOJAS = { tel: 'Teleoperadoras', mail: 'Mailing' };
+  // Hojas de producción que puede ver un jefe, elegidas en ACCESOS (Juan, 30/11). Sin elegir ninguna: la de su equipo, como siempre.
+  g.HUB_VER_HOJAS = { cor: { nombre: 'Comerciales Córdoba', hoja: 'com', equipo: 'Córdoba' }, ali: { nombre: 'Comerciales Alicante', hoja: 'com', equipo: 'Alicante' }, vip: { nombre: 'VIP', hoja: 'vip', equipo: 'VIP' },
+    tec: { nombre: 'Consultores técnicos', hoja: 'tec', equipo: 'Consultores técnicos' }, inst: { nombre: 'Instaladores', hoja: 'inst', equipo: 'Instaladores' }, tel: { nombre: 'Teleoperadoras', hoja: 'tel' }, mail: { nombre: 'Mailing', hoja: 'mail' } };
   // permiso → perfiles posibles, de menos a más. El primero de cada lista es el más limitado.
   g.HUB_PERFILES = {
     pizarra:     [{ id: 'ver',       nombre: 'Solo ver' },            { id: 'admin', nombre: 'Administrar (subir PDF, fotos, versiones)' }],
@@ -74,6 +77,14 @@
       const Q = S.quinielas || {};
       Object.assign(llaves.quinielas, { equipoJefe: equipo, privEq: (Q.privEq || {})[equipo] || null,
         equipo: (Q.equipo || []).filter(m => m.equipo === equipo).map(m => ({ uid: m.uid, nombre: m.nombre, rol: m.rol, tipo: m.tipo, equipo: m.equipo })) });
+    }
+    // Hojas elegidas en ACCESOS para un jefe: la llave de cada equipo elegido (y, en las que van a mano, la de las hojas)
+    const vh = (u.verHojas || []).filter(h => g.HUB_VER_HOJAS[h]);
+    if (llaves.quinielas && webs.quinielas === 'jefe' && vh.length) {
+      const Q = S.quinielas || {}, defs = vh.map(h => g.HUB_VER_HOJAS[h]);
+      Object.assign(llaves.quinielas, { verHojas: [...new Set(defs.map(d => d.hoja))], verDelegs: defs.filter(d => d.hoja === 'com').map(d => d.equipo), privVer: defs.map(d => d.equipo && (Q.privEq || {})[d.equipo]).filter(Boolean) });
+      const aMano = defs.filter(d => !d.equipo).map(d => d.hoja);
+      if (aMano.length) Object.assign(llaves.quinielas, { hk: Q.hk, hojas: Object.fromEntries(aMano.map(h => [h, (Q.hojas || {})[h] || []])) });
     }
     // Compañero de coche (Juan, 30/11): los nombres de su equipo, y nada más, para elegir con quién va
     if (llaves.quinielas && ['rellenar', 'jefe'].includes(webs.quinielas)) { const Q = S.quinielas || {};

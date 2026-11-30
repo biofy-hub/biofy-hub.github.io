@@ -156,7 +156,7 @@ const HUB_SCRIPTS=${JSON.stringify(HUB_HEAD).replace(/<\//g, '<\\/')};
 
 /* 3. Registro y llaveros */
 vm.runInThisContext(readFileSync(join(raiz, 'src/comun/perfiles.js'), 'utf8'));
-const { HUB_CONTENIDO, HUB_PREPARA, HUB_EQUIPOS } = globalThis;
+const { HUB_CONTENIDO, HUB_PREPARA, HUB_EQUIPOS, HUB_VER_HOJAS } = globalThis;
 // Quinielas (24/11): una clave por equipo (el jefe solo lleva la de su equipo) y la llave de las hojas de producción a mano
 // (teleoperadoras y mailing). Se crean una vez y se guardan en el archivo de claves del Mac (nunca en el cerebro).
 if (QN) {
@@ -213,6 +213,13 @@ if (arg('altas-sin-acceso')) {
     usuarios.push({ uid: randomBytes(6).toString('hex'), nombre: a.nombre, rol: a.rol || '', tipo: a.tipo || '', equipo: a.equipo || '', hojas: a.hojas || [], ordenHojas: a.ordenHojas || {}, ...(a.usuario ? { usuario: a.usuario } : {}), webs: a.webs || {}, alta: new Date().toISOString().slice(0, 10), sinAcceso: true });   // usuario y permisos ya puestos: al darle contraseña desde ACCESOS, entra con ellos (Juan, 28/11)
     historial.push({ fecha: new Date().toISOString().slice(0, 10), quien: 'Claude', que: 'Alta sin acceso (solo ficha): ' + a.nombre });
   }
+}
+// --ver-hojas "NOMBRE=cor,ali" (Juan, 30/11): hojas de producción que ve un jefe. Lo mismo que se elige en ACCESOS.
+if (arg('ver-hojas')) {
+  const [n, l] = arg('ver-hojas').split('='), u = usuarios.find(x => !x.baja && x.nombre === n);
+  if (!u || !u.webs || u.webs.quinielas !== 'jefe') falla('--ver-hojas: no encuentro a ese jefe');
+  u.verHojas = l.split(',').filter(h => HUB_VER_HOJAS[h]);
+  historial.push({ fecha: new Date().toISOString().slice(0, 10), quien: 'Claude', que: `${u.nombre}: ve las hojas ${u.verHojas.map(h => HUB_VER_HOJAS[h].nombre).join(' y ')}, petición de Juan` });
 }
 // Productos (Juan, 23/11): los administradores del Hub lo administran (eliminadas y qué fichas se ven).
 if (!HB.fichas || !HB.fichas.ver || !HB.fichas.admin) falla('faltan las llaves de «fichas» en los secretos del Hub');
