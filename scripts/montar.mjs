@@ -252,11 +252,13 @@ if (process.argv.includes('--comunidad-ver-todos')) for (const u of usuarios) {
   u.webs.comunidad = 'ver';
   historial.push({ fecha: new Date().toISOString().slice(0, 10), quien: 'Claude', que: `${u.nombre}: Comunidad (ver), petición de Juan para todo el equipo` });
 }
-// Teleoperadoras (Juan, 30/11): los administradores del Hub lo administran. --teleop-admin "NOMBRE" da «Administrar» a alguien más (Miriam).
-if (TL) for (const u of usuarios) if (!u.baja && u.webs && !u.webs.teleoperadoras && (u.webs.hub === 'admin' || u.nombre === arg('teleop-admin'))) {
+// Teleoperadoras (Juan, 30/11): los administradores del Hub lo administran. --teleop-coord "NOMBRE" (una vez) pone a alguien de «Coordinadora».
+if (TL) for (const u of usuarios) if (!u.baja && u.webs && !u.webs.teleoperadoras && u.webs.hub === 'admin') {
   u.webs.teleoperadoras = 'admin';
   historial.push({ fecha: new Date().toISOString().slice(0, 10), quien: 'Claude', que: `${u.nombre}: Teleoperadoras (administrar), petición de Juan` });
 }
+if (arg('teleop-coord')) { const u = usuarios.find(x => !x.baja && x.nombre === arg('teleop-coord')); if (!u) falla('--teleop-coord: no encuentro a esa persona'); u.webs.teleoperadoras = 'coord';
+  historial.push({ fecha: new Date().toISOString().slice(0, 10), quien: 'Claude', que: `${u.nombre}: Teleoperadoras (coordinadora), petición de Juan` }); }
 const secretos = {
   ...(TL ? { teleoperadoras: { owner: TL.owner, repo: TL.repo, token: TL.token || null, ak: TL.ak } } : {}),
   fotos: HB.fotosClave || null,
@@ -362,7 +364,7 @@ for (const { u, contenido, kk } of resumen) {
   const verSinEscritura = contenido.permisos.pizarra !== 'ver' || !abreK?.llaves?.pizarra?.write;
   const hubSoloAdmin = !abreK?.llaves?.hub || contenido.admin;
   const eliminadasSoloAdmin = !abreK?.llaves?.fichas?.admin || contenido.permisos.fichas === 'admin';
-  const teleSoloLoSuyo = contenido.permisos.teleoperadoras === 'admin' || !(abreK?.llaves?.teleoperadoras?.ak || abreK?.llaves?.teleoperadoras?.gente);
+  const teleSoloLoSuyo = ['admin', 'coord'].includes(contenido.permisos.teleoperadoras) || !(abreK?.llaves?.teleoperadoras?.ak || abreK?.llaves?.teleoperadoras?.gente);
   const bueno = teleSoloLoSuyo && bien && !sobran.length && verSinEscritura && hubSoloAdmin && eliminadasSoloAdmin;
   if (!bueno) ok = false;
   console.log(`${bueno ? 'OK ' : 'MAL'} ${contenido.perfil.padEnd(36)} ${contenido.admin ? '[admin Hub] ' : ''}${pw ? '' : '(contraseña solo en el Excel) '}llaves: ${Object.keys(abreK?.llaves || {}).map(m => m + ' (' + contenido.permisos[m] + ')').join(', ') || 'ninguna'}`);
