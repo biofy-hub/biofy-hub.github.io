@@ -562,8 +562,8 @@ Hub.listo.then(async function () {
   function tarjetaVisita(v, i) {
     const arts = (v.articulos || []).filter(a => a.nombre).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · ');
     if (esInst(Q)) return `<button type="button" class="visita ${v.resultado === 'hecha' ? 'venta' : v.resultado === 'pte' ? 'demo' : v.resultado}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
-      <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, v.trabajo].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}
-      <span class="estado ${v.resultado === 'hecha' ? 'venta' : v.resultado === 'pte' ? 'pte' : 'nulo'}">${RES_INST[v.resultado] || '—'}</span>${v.demo ? ' <span class="estado demo">Demo</span>' : ''}${v.ventaMant ? ' <span class="estado venta">Venta de mantenimiento</span>' : ''}</span>
+      <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, v.trabajo].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}${v.obs ? `<small>Obs.: ${esc(v.obs)}</small>` : ''}
+      <span class="estado ${v.resultado === 'hecha' ? 'venta' : v.resultado === 'pte' ? 'pte' : 'nulo'}">${RES_INST[v.resultado] || '—'}</span>${v.demo ? ' <span class="estado demo">Demo</span>' : ''}${v.ventaMant ? ' <span class="estado venta">Venta de mantenimiento' + (v.mantImporte ? ' · ' + esc(v.mantImporte) + ' €' : '') + '</span>' : ''}</span>
       ${num(v.importe) ? `<span class="imp">${euros(num(v.importe))}</span>` : ''}</button>`;
     return `<button type="button" class="visita ${v.resultado}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
       <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, v.origen, v.oferta].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}
@@ -659,6 +659,7 @@ Hub.listo.then(async function () {
     + `<option value="${OTRO}" ${esOtro(val) ? 'selected' : ''}>Otro… (escribirlo)</option>`;
   const TRABAJOS = ['Instalación', 'Mantenimiento', 'Incidencia'];
   const RES_INST = { hecha: 'Realizada', nulo: 'Nula', pte: 'Pendiente' };
+  const MANT_IMPORTES = ['15,95', '24,95'];   // instaladores: importe del mantenimiento vendido (Juan, 30/11)
   function editaVisita(i) {
     if (bloqueada(Q)) return toca();
     const inst = esInst(Q);
@@ -681,7 +682,9 @@ Hub.listo.then(async function () {
       <div class="c">Tipo de trabajo${radios('trabajo', TRABAJOS.map(o => [o, o]), v.trabajo)}</div>
       <div class="c">Resultado${radios('resultado', Object.entries(RES_INST), v.resultado, 'res')}</div>
       <div class="c">Además<div class="seg"><label><input type="checkbox" name="demo" ${v.demo ? 'checked' : ''}><span>Ha hecho demo</span></label><label><input type="checkbox" name="ventaMant" ${v.ventaMant ? 'checked' : ''}><span>Ha vendido mantenimiento</span></label></div></div>
+      <div class="c" id="cMant" ${v.ventaMant ? '' : 'style="display:none"'}>Importe del mantenimiento${radios('mantImporte', MANT_IMPORTES.map(o => [o, o + ' €']), v.mantImporte)}</div>
       <div class="c">Dispositivos (lo que instala o entrega)</div><div class="solo-inst" style="margin-top:0">${articulos.replace(/>Artículo (\d)</g, '>Dispositivo $1<')}</div>
+      <label class="c" id="cObs" style="display:none">Observaciones (de los dispositivos)<textarea class="campo" name="obs" rows="3" maxlength="200" style="height:auto;padding:10px 12px;resize:vertical">${esc(v.obs || '')}</textarea></label>
       <details class="extra-inst" ${v.importe || v.cobro ? 'open' : ''}><summary>Cobro (si lo hay)</summary><div class="solo-inst">${cobro}</div></details>`
       : `
       <div class="c">Origen del cliente${radios('origen', origenesDe().concat(v.origen && !origenesDe().includes(v.origen) ? [v.origen] : []).map(o => [o, o]), v.origen)}</div>
@@ -701,6 +704,11 @@ Hub.listo.then(async function () {
     formatoVivo(f.elements.cuotas, x => String(x).replace(/\D/g, ''));
     // «Otro…»: aparece el recuadro para escribir el producto
     [0, 1, 2, 3].forEach(k => { const sel = f.elements['art' + k], tx = f.elements['otro' + k]; sel.onchange = () => { tx.hidden = sel.value !== OTRO; if (!tx.hidden) tx.focus(); }; });
+    if (inst) {   // el importe sale al marcar mantenimiento; las observaciones, al elegir un dispositivo (Juan, 30/11)
+      f.elements.ventaMant.onchange = () => { dlg.querySelector('#cMant').style.display = f.elements.ventaMant.checked ? '' : 'none'; };
+      const verObs = () => { dlg.querySelector('#cObs').style.display = f.elements.obs.value.trim() || [0, 1, 2, 3].some(k => f.elements['art' + k].value) ? '' : 'none'; };
+      [0, 1, 2, 3].forEach(k => f.elements['art' + k].addEventListener('change', verObs)); verObs();
+    }
     if (!inst) f.querySelectorAll('input[name="resultado"]').forEach(x => x.onchange = () => {
       // Solo se pueden juntar Confirmado y Demo (Juan, 26/11); Nulo y Venta van siempre solos
       if (x.checked) f.querySelectorAll('input[name="resultado"]:checked').forEach(o => { if (o !== x && !(DOBLE.includes(o.value) && DOBLE.includes(x.value))) o.checked = false; });
@@ -716,8 +724,8 @@ Hub.listo.then(async function () {
       const nv = { cliente: limpia(g('cliente')).trim(), poblacion: limpia(g('poblacion')).trim(), resultado: g('resultado') };
       let falta;
       if (inst) {
-        Object.assign(nv, { trabajo: g('trabajo'), demo: d.get('demo') === 'on', ventaMant: d.get('ventaMant') === 'on', articulos: arts(), importe: conPuntos(g('importe')), cuota1: conPuntos(g('cuota1')), cuotas: g('cuotas'), cobro: g('cobro') });
-        falta = [!nv.cliente && 'el cliente', !nv.trabajo && 'el tipo de trabajo', !nv.resultado && 'el resultado'].filter(Boolean);
+        Object.assign(nv, { trabajo: g('trabajo'), demo: d.get('demo') === 'on', ventaMant: d.get('ventaMant') === 'on', articulos: arts(), importe: conPuntos(g('importe')), cuota1: conPuntos(g('cuota1')), cuotas: g('cuotas'), cobro: g('cobro'), mantImporte: d.get('ventaMant') === 'on' ? g('mantImporte') : '', obs: g('obs') });
+        falta = [!nv.cliente && 'el cliente', !nv.trabajo && 'el tipo de trabajo', !nv.resultado && 'el resultado', nv.ventaMant && !nv.mantImporte && 'el importe del mantenimiento'].filter(Boolean);
       } else {
         const rs = d.getAll('resultado').map(String).sort((a, b) => ORDEN_RES.indexOf(a) - ORDEN_RES.indexOf(b)).slice(-2);
         nv.resultado = rs[rs.length - 1] || ''; if (rs.length === 2) nv.resultado2 = rs[0];   // el principal es el más avanzado
@@ -890,7 +898,7 @@ Hub.listo.then(async function () {
     c.querySelectorAll('.fila-c').forEach(b => b.onclick = () => { const f = filas[+b.dataset.i]; if (f.rs) { comFiltro = f.x.nombre; vistaDia(); } else if (f.q) detalle(f.q); });
     c.querySelectorAll('.avq[data-n]').forEach(a => Hub.foto(a.dataset.n).then(u => { if (u) a.innerHTML = `<img src="${u}" alt="">`; }));
   }
-  const resTexto = (q, v) => esInst(q) ? [RES_INST[v.resultado] || '', v.demo && 'demo', v.ventaMant && 'venta de mantenimiento'].filter(Boolean).join(' · ')
+  const resTexto = (q, v) => esInst(q) ? [RES_INST[v.resultado] || '', v.demo && 'demo', v.ventaMant && 'venta de mantenimiento' + (v.mantImporte ? ' (' + esc(v.mantImporte) + ' €)' : '')].filter(Boolean).join(' · ')
     : resultadosDe(v).map(r => RES[r]).join(' + ') + (v.resultado === 'venta' ? (v.estado === 'pte' ? ' · Pendiente' : ' · Cerrada') : '');
   function detalle(q) {
     const r = resumen(q);
@@ -899,7 +907,7 @@ Hub.listo.then(async function () {
         <div class="no-imprimir" style="display:flex;gap:8px"><button class="btn chico" type="button" id="pdfq">${ic('excel')}Descargar PDF</button><button class="btn chico sec" type="button" id="impq">${ic('imprimir')}Imprimir</button></div></div>
       <div class="tabla-c"><table class="t"><thead><tr><th>#</th><th>Cliente</th><th>Población</th><th>${esInst(q) ? 'Trabajo' : 'Oferta'}</th><th>Origen</th><th>Artículos (entrega)</th><th>Importe</th><th>1.ª cuota</th><th>Cobro</th><th class="n">Cuotas</th><th>Resultado</th></tr></thead><tbody>
       ${q.visitas.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(v.cliente)}</td><td>${esc(v.poblacion)}</td><td>${esc(v.oferta || v.trabajo || '')}</td><td>${esc(v.origen)}</td>
-        <td>${esc((v.articulos || []).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · '))}</td><td>${v.resultado === 'venta' || num(v.importe) ? euros(num(v.importe)) : ''}</td><td>${v.resultado === 'venta' || num(v.cuota1) ? euros(num(v.cuota1)) : ''}</td>
+        <td>${esc((v.articulos || []).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · '))}${esInst(q) && v.obs ? `<br><small class="muted">Obs.: ${esc(v.obs)}</small>` : ''}</td><td>${v.resultado === 'venta' || num(v.importe) ? euros(num(v.importe)) : ''}</td><td>${v.resultado === 'venta' || num(v.cuota1) ? euros(num(v.cuota1)) : ''}</td>
         <td>${esc(v.cobro || '')}</td><td class="n">${esc(v.cuotas || '')}</td><td>${resTexto(q, v)}</td></tr>`).join('') || '<tr><td colspan="11" class="cero">Sin visitas</td></tr>'}
       <tr class="tot"><td colspan="6">Total</td><td>${euros(r.importe)}</td><td>${euros(r.cuota)}</td><td colspan="3"></td></tr></tbody></table></div>
       <div class="card bloque" style="margin-top:14px"><h2>Resumen</h2><div class="resumen">${esInst(q) ? `<div><small>Nulos</small><b>${r.nulos}</b></div><div><small>Realizadas</small><b>${r.conf}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>`
@@ -1153,7 +1161,7 @@ Hub.listo.then(async function () {
         const a = v.articulos || [], art = k => (a[k] && a[k].nombre) || '', ent = k => X(a[k] && a[k].entrega), venta = v.resultado === 'venta';
         if (inst) return [v.cliente, v.poblacion, v.trabajo || '', '', art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
           num(v.importe) ? euros(num(v.importe)) : '', num(v.cuota1) ? euros(num(v.cuota1)) : '', v.cobro || '', v.cuotas || '',
-          X(v.resultado === 'hecha'), X(v.resultado === 'nulo'), X(v.demo), X(v.ventaMant), X(v.resultado === 'pte')];
+          X(v.resultado === 'hecha'), X(v.resultado === 'nulo'), X(v.demo), v.ventaMant ? v.mantImporte || 'X' : '', X(v.resultado === 'pte')];
         return [v.cliente, v.poblacion, v.oferta, v.origen, art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
           venta ? euros(num(v.importe)) : '', venta ? euros(num(v.cuota1)) : '', venta ? v.cobro || '' : '', venta ? v.cuotas || '' : '',
           X(tiene(v, 'conf')), X(tiene(v, 'nulo')), X(tiene(v, 'demo')), X(venta), X(venta && v.estado === 'pte')];
@@ -1172,6 +1180,7 @@ Hub.listo.then(async function () {
       // Resumen y firma
       let y = doc.lastAutoTable.finalY + 8;
       if (y > 170) { doc.addPage(); y = 20; }
+      const yRes = y;
       doc.autoTable({ startY: y, margin: { left: 95 }, tableWidth: 107, theme: 'grid',
         head: [[{ content: 'RESUMEN', colSpan: 8, styles: { halign: 'center' } }]],
         body: [inst ? ['NULOS', r.nulos, 'REALIZ.', r.conf, 'DEMOS', r.demos, 'V. MANT.', r.ventas] : ['CONF', r.confirmados, 'NULOS', r.nulos, 'DEMOS', r.demos, 'VENTAS', r.ventas]],
@@ -1185,6 +1194,10 @@ Hub.listo.then(async function () {
       if (q.firmada && q.corregida) doc.text('Corregida después por ' + (q.corregidaPor || 'un administrador') + ' el ' + new Date(q.corregida).toLocaleString('es-ES'), 219, y + 20.5);
       doc.text('Biofy Hub · Quiniela diaria · ' + pie + ' el ' + new Date().toLocaleString('es-ES'), 10, 203);
       doc.setTextColor(0);
+      // Instaladores: observaciones de los dispositivos, a la izquierda del resumen; si no caben, siguen en otra página
+      const obs = inst ? q.visitas.filter(v => v.obs).map(v => [v.cliente, v.obs]) : [];
+      if (obs.length) doc.autoTable({ startY: yRes, margin: { left: 10, bottom: 12 }, tableWidth: 80, theme: 'grid', head: [[{ content: 'OBSERVACIONES', colSpan: 2, styles: { halign: 'center' } }]], body: obs,
+        styles: { fontSize: 6.6, cellPadding: 1.1, lineColor: N, lineWidth: 0.2, textColor: N, overflow: 'linebreak' }, headStyles: { fillColor: [255, 255, 255], textColor: N, fontStyle: 'normal', fontSize: 9 }, columnStyles: { 0: { cellWidth: 25 } } });
   }
   const nuevoPdf = async () => { await carga('jspdf'); await carga('tabla'); return new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }); };
   function pdfQuiniela(q, boton) {
