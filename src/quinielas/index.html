@@ -61,6 +61,7 @@ select.campo{appearance:none;background-image:linear-gradient(45deg,transparent 
 .coche-q{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .coche-q .preg{font-size:16px;font-weight:700;color:var(--ink)}
 .coche-q .preg small{display:block;font-size:12.5px;font-weight:500;color:var(--ink-3)}
+.comp-q{flex-basis:100%;display:flex;flex-direction:column;gap:8px}
 .coche-q.falta .preg{color:var(--bad)}
 .coche-anim{position:relative;width:120px;height:58px;overflow:hidden;flex:none}
 .coche-anim svg{position:absolute;left:12px;bottom:9px;width:92px;animation:coche-bote .45s ease-in-out infinite alternate}
@@ -88,7 +89,7 @@ select.campo{appearance:none;background-image:linear-gradient(45deg,transparent 
 .visita .n{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--surface-3);color:var(--ink-2)}
 .visita.venta .n{background:var(--good-soft);color:var(--good)}
 .visita.demo .n{background:var(--warn-soft);color:var(--warn)}
-.visita.conf .n{background:var(--brand-soft);color:var(--brand-ink)}
+.visita.conf .n,.visita.mant .n{background:var(--brand-soft);color:var(--brand-ink)}
 .visita .t{flex:1;min-width:0}
 .visita b{display:block;font-size:15px}
 .visita small{color:var(--ink-3);font-size:12.5px;display:block;margin-top:2px}
@@ -96,7 +97,7 @@ select.campo{appearance:none;background-image:linear-gradient(45deg,transparent 
 .estado{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;display:inline-block;margin-top:6px}
 .estado.nulo{background:var(--surface-3);color:var(--ink-2)}
 .estado.demo{background:var(--warn-soft);color:var(--warn)}
-.estado.conf{background:var(--brand-soft);color:var(--brand-ink)}
+.estado.conf,.estado.mant{background:var(--brand-soft);color:var(--brand-ink)}
 .estado.venta{background:var(--good-soft);color:var(--good)}
 .estado.pte{background:var(--brand-soft);color:var(--brand-ink)}
 .vacio-q{padding:26px 10px;text-align:center;color:var(--ink-3);font-size:14px}
@@ -174,14 +175,19 @@ table.hoja-t td.n{padding:4px 6px}
 table.t tr.dia{display:table-row}
 table.t tr.dia td.dl{text-align:center;font-size:10px;letter-spacing:.2px;padding:4px 3px;white-space:nowrap}
 /* Hojas a mano (Juan, 26/11): cada origen con su color para distinguir Registros móviles y MKT */
-table.t th.og-reg{background:color-mix(in srgb,#2968fe 15%,var(--surface));color:var(--brand-ink)}
-table.t td.og-reg{background:color-mix(in srgb,#2968fe 6%,var(--surface))}
-table.t th.og-mkt{background:color-mix(in srgb,#8b5cf6 17%,var(--surface));color:#7c3aed}
-table.t td.og-mkt{background:color-mix(in srgb,#8b5cf6 7%,var(--surface))}
-:root[data-theme="dark"] table.t th.og-mkt{color:#c4b5fd}
-table.t tr.dia td.dl.og-reg{background:color-mix(in srgb,#2968fe 15%,var(--surface))}
-table.t tr.dia td.dl.og-mkt{background:color-mix(in srgb,#8b5cf6 17%,var(--surface));color:#7c3aed}
-:root[data-theme="dark"] table.t tr.dia td.dl.og-mkt{color:#c4b5fd}
+/* Desde el 30/11, en todas las hojas: un color por origen, casillas marcadas y cabecera fija al bajar */
+.og-reg{--og:#2968fe}.og-mkt{--og:#8b5cf6}.og-aut{--og:#16a34a}.og-gui{--og:#e08a00}.og-vip{--og:#db2777}.og-vib{--og:#0891b2}.og-man{--og:#0d9488}.og-nul{--og:#dc2626}
+table.hoja-t th[class*="og-"]{background:color-mix(in srgb,var(--og) 17%,var(--surface));color:color-mix(in srgb,var(--og) 72%,var(--ink))}
+table.hoja-t td[class*="og-"]{background:color-mix(in srgb,var(--og) 6%,var(--surface))}
+table.t.hoja-t tr.dia td.dl[class*="og-"]{background:color-mix(in srgb,var(--og) 17%,var(--surface));color:color-mix(in srgb,var(--og) 72%,var(--ink))}
+table.t.hoja-t tr.tot td[class*="og-"]{background:color-mix(in srgb,var(--og) 13%,var(--surface))}
+.tabla-c.hoja-c{overflow:auto;max-height:calc(100dvh - 124px)}
+table.t.hoja-t{border-collapse:separate;border-spacing:0}
+table.t.hoja-t th,table.t.hoja-t td{padding-left:7px;padding-right:7px}
+table.t.hoja-t th,table.t.hoja-t td{border-right:1px solid var(--line-2);border-bottom:1px solid var(--line-2);border-left:0}
+table.t.hoja-t th.g,table.t.hoja-t .bl{box-shadow:inset 2px 0 0 color-mix(in srgb,var(--og,var(--ink-3)) 45%,var(--line-2))}
+table.t.hoja-t thead{position:sticky;top:0;z-index:3}
+table.t.hoja-t tr.tot td{border-bottom:2px solid var(--line-2)}
 .atajos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .filtro-f{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:7px 13px;font-weight:600;font-size:13px;color:var(--ink-2);cursor:pointer;transition:all .15s}
 .filtro-f:hover{border-color:var(--brand);color:var(--brand)}
@@ -217,6 +223,8 @@ dialog h2{font-size:19px;font-weight:800}
   body{background:#fff;color:#000}
   .bloque,.tabla-c{box-shadow:none;border-color:#999;animation:none}
   table.t{min-width:0;font-size:10px}
+  .tabla-c.hoja-c{max-height:none;overflow:visible}
+  table.t.hoja-t thead{position:static}
   @page{size:A4 landscape;margin:10mm}
 }
 </style>
@@ -249,11 +257,15 @@ Hub.listo.then(async function () {
   const ORIGENES_COM = ['Registros móviles', 'MKT', 'Autocaptado', 'Guía'];
   const ORIGENES_VIP = ['VIP', 'VIP Biofy', 'MKT', 'Registros móviles'];
   const ORIGENES = ORIGENES_COM.concat(ORIGENES_VIP.filter(o => !ORIGENES_COM.includes(o)));   // todos, en orden (hoja de producción)
+  const ORIGENES_TEC = ['Mantenimiento'];   // consultores técnicos: su único origen (Juan, 30/11)
   const tipoDe = () => (PARA ? PARA.tipo : K.tipo) || '';
   const equipoDueno = () => (PARA ? PARA.equipo : K.equipoPropio) || '';
   const instalador = () => /Instalador/i.test(tipoDe());
-  const origenesDe = () => /VIP/i.test(tipoDe()) || (!PARA && /VIP/i.test((Hub.sesion() || {}).perfil || '')) ? ORIGENES_VIP : ORIGENES_COM;
+  const esTec = q => !!q && (q.equipo === 'Consultores técnicos' || /Consultor/i.test(q.tipo || ''));
+  const origenesDe = () => esTec(Q) ? ORIGENES_TEC : /VIP/i.test(tipoDe()) || (!PARA && /VIP/i.test((Hub.sesion() || {}).perfil || '')) ? ORIGENES_VIP : ORIGENES_COM;
   const OFERTAS = ['Ultra', 'Plus', 'Bio', 'Minibio', 'Oferta recu'];
+  const OFERTAS_TEC = ['CT MINI', 'CT STANDARD', 'CT PLUS', 'CT ULTRA'];   // consultores técnicos (Juan, 30/11)
+  const ofertasDe = () => esTec(Q) ? OFERTAS_TEC : OFERTAS;
   const COBROS = ['Efectivo', 'TPV', 'Transferencia', 'Pago a instalador'];   // «Pago a instalador»: Juan, 25/11
   // Artículos: lista cerrada y por categorías, vinculada a las FICHAS DE PRODUCTO (Juan, 24/11): mismos nombres y categorías.
   // Sale de articulos.js, que el montaje del Hub hace con las fichas activas. Si quien rellena puede ver las fichas,
@@ -295,10 +307,11 @@ Hub.listo.then(async function () {
     });
   }
   // «Confirmado» (Juan, 25/11): entra y entrega el economizador, pero no llega a hacer la demo. Orden: Confirmado · Nulo · Demo · Venta
-  const RES = { conf: 'Confirmado', nulo: 'Nulo', demo: 'Demo', venta: 'Venta' };
+  const RES = { conf: 'Confirmado', mant: 'Mantenimiento', nulo: 'Nulo', demo: 'Demo', venta: 'Venta' };
   // Hasta dos resultados por visita (Juan, 26/11; p. ej. Confirmado y Demo): «resultado» es el más avanzado y «resultado2» el otro. Cuentan los dos.
   const ORDEN_RES = Object.keys(RES);
-  const DOBLE = ['conf', 'demo'];   // la única pareja que se puede marcar a la vez
+  const DOBLE = ['conf', 'demo'];   // en comerciales, la única pareja que se puede marcar a la vez
+  const parejaOk = (a, b) => a === 'mant' || b === 'mant' || (DOBLE.includes(a) && DOBLE.includes(b));   // «Mantenimiento» (consultores técnicos) va con cualquier otro (Juan, 30/11)
   const tiene = (v, r) => v.resultado === r || v.resultado2 === r;
   const resultadosDe = v => [v.resultado, v.resultado2].filter(Boolean).sort((a, b) => ORDEN_RES.indexOf(a) - ORDEN_RES.indexOf(b));
   // Por ahora, «Confirmado» solo para los comerciales de Córdoba y Alicante (Juan, 25/11); VIP y consultores técnicos, como antes
@@ -421,7 +434,7 @@ Hub.listo.then(async function () {
       return { nulos: v.filter(x => x.resultado === 'nulo').length, demos: v.filter(x => x.demo).length, ventas: vm.length, conf: ok.length, pte: v.filter(x => x.resultado === 'pte').length,
         hechas: ok.length, importe: v.reduce((s, x) => s + num(x.importe), 0), cuota: v.reduce((s, x) => s + num(x.cuota1), 0) };
     }
-    return { confirmados: v.filter(x => tiene(x, 'conf')).length, nulos: v.filter(x => tiene(x, 'nulo')).length, demos: v.filter(x => tiene(x, 'demo')).length, ventas: ven.length,
+    return { confirmados: v.filter(x => tiene(x, 'conf')).length, mants: v.filter(x => tiene(x, 'mant')).length, nulos: v.filter(x => tiene(x, 'nulo')).length, demos: v.filter(x => tiene(x, 'demo')).length, ventas: ven.length,
       conf: ven.filter(x => x.estado !== 'pte').length, pte: ven.filter(x => x.estado === 'pte').length,
       importe: ven.reduce((s, x) => s + num(x.importe), 0), cuota: ven.reduce((s, x) => s + num(x.cuota1), 0) };
   };
@@ -518,6 +531,12 @@ Hub.listo.then(async function () {
     e.innerHTML = guardando ? 'Guardando…' : !Q.delegacion && cambios ? 'Elige la delegación para que se guarde' : sinRed ? 'Sin conexión: guardado en este dispositivo. Se subirá al volver la conexión.'
       : cambios ? 'Cambios pendientes de guardar…' : ultimoGuardado ? `${ic('ok')}Guardado a las ${hora(ultimoGuardado)}` : 'Todavía sin datos';
   }
+  // Compañero de coche (Juan, 30/11): si no es su coche, con quién va. Los de su equipo (y sus jefes) y «Otra persona».
+  const companeros = () => {
+    const l = PARA || !K.companeros ? (K.equipo || []).concat(K.jefes || []).filter(m => m.equipo === (Q.equipo || equipoDueno())).map(m => m.nombre) : K.companeros;
+    return [...new Set(l)].filter(n => n !== Q.comercial).sort((a, b) => a.localeCompare(b, 'es'));
+  };
+  const faltaComp = q => conConf(q) && q.coche === 'no' && !String(q.companero || '').trim();
   function pintaMia() {
     const cerrada = bloqueada(Q);
     app.querySelector('#deleg').value = Q.delegacion || '';
@@ -528,7 +547,7 @@ Hub.listo.then(async function () {
       ${Q.firmada ? `<div class="aviso-q bien">${ic('ok')}<span>Firmada el ${new Date(Q.firmada).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${Q.firmadaPor ? ' por ' + esc(Q.firmadaPor) : ''}.${Q.corregida ? ` Corregida después por ${esc(Q.corregidaPor || 'un administrador')} el ${new Date(Q.corregida).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.` : ''} ${esc(notaTarde(Q))} ${cerrada ? 'Han pasado más de 24 horas, así que ya no se puede cambiar. Si hay que corregir algo, pídeselo a un administrador.' : ADMIN && PARA ? 'Puedes corregirla: la firma se mantiene y queda apuntado que la has cambiado tú.' : 'Si cambias algo, habrá que volver a firmarla.' + (ADMIN ? '' : esVip(Q) ? ' Como VIP, puedes cambiarla también pasadas 24 horas (queda apuntado).' : ' Se puede cambiar hasta 24 horas después de firmarla.')}</span></div>` : ''}
       <div class="card bloque" style="animation-delay:80ms"><h2>${ic('hoja')}Resumen</h2><div class="resumen">
         <div><small>Visitas</small><b>${Q.visitas.length}</b></div>${esInst(Q) ? `<div class="ven"><small>Realizadas</small><b>${r.hechas}</b></div><div><small>Nulas</small><b>${r.nulos}</b></div><div><small>Pendientes</small><b>${r.pte}</b></div>
-        <div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>` : `${conConf(Q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div>
+        <div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>` : `${esTec(Q) || r.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${r.mants}</b></div>` : ''}${conConf(Q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div>
         <div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}
         <div><small>Importe total</small><b style="font-size:17px">${euros(r.importe)}</b></div><div><small>1.ª cuota</small><b style="font-size:17px">${euros(r.cuota)}</b></div></div></div>
       ${conConf(Q) ? `<div class="card bloque" id="cocheCard" style="animation-delay:100ms"><div class="coche-q${Q.coche ? '' : ' falta'}">
@@ -539,7 +558,9 @@ Hub.listo.then(async function () {
             <g class="rueda"><circle cx="72" cy="29" r="8" fill="var(--ink)"/><circle cx="72" cy="29" r="3.4" fill="var(--surface)"/><rect x="71" y="22.5" width="2" height="13" fill="var(--surface)" opacity=".55"/></g></svg>
           <i class="carretera"></i></div>
         <div class="preg">¿Es tu coche?<small>Obligatorio para firmar la quiniela</small></div>
-        <div class="seg coche">${[['si', 'Sí'], ['no', 'No']].map(([k, t]) => `<label><input type="radio" name="coche" value="${k}" ${Q.coche === k ? 'checked' : ''} ${cerrada ? 'disabled' : ''}><span>${t}</span></label>`).join('')}</div></div></div>` : ''}
+        <div class="seg coche">${[['si', 'Sí'], ['no', 'No']].map(([k, t]) => `<label><input type="radio" name="coche" value="${k}" ${Q.coche === k ? 'checked' : ''} ${cerrada ? 'disabled' : ''}><span>${t}</span></label>`).join('')}</div>
+        ${(l => { const otra = !!Q.companero && !l.includes(Q.companero); return `<div class="comp-q" id="comp" ${Q.coche === 'no' ? '' : 'style="display:none"'}><label class="c">¿Con qué compañero vas?<select class="campo" id="compSel" ${cerrada ? 'disabled' : ''}><option value="">Elige…</option>${l.map(n => `<option ${n === Q.companero ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="__otra" ${otra ? 'selected' : ''}>Otra persona…</option></select></label>
+          <input class="campo mayus" id="compOtra" placeholder="ESCRIBE EL NOMBRE" autocomplete="off" autocapitalize="characters" value="${otra ? esc(Q.companero) : ''}" ${otra ? '' : 'style="display:none"'} ${cerrada ? 'disabled' : ''}></div>`; })(companeros())}</div></div>` : ''}
       <div class="card bloque" style="animation-delay:120ms"><h2>${ic('mia')}Visitas del día</h2>
         <div class="visitas">${Q.visitas.length ? Q.visitas.map((v, i) => tarjetaVisita(v, i)).join('') : '<p class="vacio-q">Todavía no hay visitas. Añádelas según las vayas haciendo.</p>'}
         ${cerrada ? '' : `<button class="anadir" type="button" id="anadir">${ic('mas')}Añadir visita</button>`}</div></div>
@@ -555,7 +576,13 @@ Hub.listo.then(async function () {
       c.querySelector('#anadir').onclick = () => editaVisita(null);
       c.querySelector('#firmar2').onclick = pideFirma;
     }
-    c.querySelectorAll('input[name="coche"]').forEach(x => x.onchange = () => { Q.coche = x.value; c.querySelector('.coche-q').classList.remove('falta'); toca(); });
+    c.querySelectorAll('input[name="coche"]').forEach(x => x.onchange = () => { Q.coche = x.value; c.querySelector('.coche-q').classList.remove('falta'); c.querySelector('#comp').style.display = Q.coche === 'no' ? '' : 'none'; if (Q.coche === 'si') { Q.companero = ''; cs.value = ''; co.value = ''; co.style.display = 'none'; } toca(); });
+    const cs = c.querySelector('#compSel'), co = c.querySelector('#compOtra');
+    if (cs) {
+      formatoVivo(co, limpia);
+      cs.onchange = () => { const o = cs.value === '__otra'; co.style.display = o ? '' : 'none'; Q.companero = o ? limpia(co.value).trim() : cs.value; if (o) co.focus(); toca(); };
+      co.oninput = () => { Q.companero = limpia(co.value).trim(); toca(); };
+    }
     const bp = c.querySelector('#pdf2'); if (bp) bp.onclick = () => pdfQuiniela(Q, bp);
     pintaEstado(); pintaAvisos();
   }
@@ -663,7 +690,7 @@ Hub.listo.then(async function () {
   function editaVisita(i) {
     if (bloqueada(Q)) return toca();
     const inst = esInst(Q);
-    const v = i === null ? { cliente: '', poblacion: '', origen: '', oferta: '', trabajo: '', resultado: '', estado: 'conf', articulos: [{}, {}, {}, {}], importe: '', cuota1: '', cobro: '', cuotas: '' } : JSON.parse(JSON.stringify(Q.visitas[i]));
+    const v = i === null ? { cliente: '', poblacion: '', origen: esTec(Q) ? ORIGENES_TEC[0] : '', oferta: '', trabajo: '', resultado: '', estado: 'conf', articulos: [{}, {}, {}, {}], importe: '', cuota1: '', cobro: '', cuotas: '' } : JSON.parse(JSON.stringify(Q.visitas[i]));
     while ((v.articulos || (v.articulos = [])).length < 4) v.articulos.push({});
     const radios = (n, ops, val, cls = '') => `<div class="seg ${cls}">${ops.map(([k, t]) => `<label><input type="radio" name="${n}" value="${esc(k)}" ${val === k ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
     const casillas = (n, ops, vals, cls = '') => `<div class="seg ${cls}">${ops.map(([k, t]) => `<label><input type="checkbox" name="${n}" value="${esc(k)}" ${vals.includes(k) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
@@ -684,12 +711,12 @@ Hub.listo.then(async function () {
       <div class="c">Además<div class="seg"><label><input type="checkbox" name="demo" ${v.demo ? 'checked' : ''}><span>Ha hecho demo</span></label><label><input type="checkbox" name="ventaMant" ${v.ventaMant ? 'checked' : ''}><span>Ha vendido mantenimiento</span></label></div></div>
       <div class="c" id="cMant" ${v.ventaMant ? '' : 'style="display:none"'}>Importe del mantenimiento${radios('mantImporte', MANT_IMPORTES.map(o => [o, o + ' €']), v.mantImporte)}</div>
       <div class="c">Dispositivos (lo que instala o entrega)</div><div class="solo-inst" style="margin-top:0">${articulos.replace(/>Artículo (\d)</g, '>Dispositivo $1<')}</div>
-      <label class="c" id="cObs" style="display:none">Observaciones (de los dispositivos)<textarea class="campo" name="obs" rows="3" maxlength="200" style="height:auto;padding:10px 12px;resize:vertical">${esc(v.obs || '')}</textarea></label>
+      <label class="c" id="cObs">Observaciones de la visita<textarea class="campo" name="obs" rows="3" maxlength="200" style="height:auto;padding:10px 12px;resize:vertical">${esc(v.obs || '')}</textarea></label>
       <details class="extra-inst" ${v.importe || v.cobro ? 'open' : ''}><summary>Cobro (si lo hay)</summary><div class="solo-inst">${cobro}</div></details>`
       : `
       <div class="c">Origen del cliente${radios('origen', origenesDe().concat(v.origen && !origenesDe().includes(v.origen) ? [v.origen] : []).map(o => [o, o]), v.origen)}</div>
-      <div class="c">Tipo de oferta${radios('oferta', OFERTAS.map(o => [o, o]), v.oferta)}</div>
-      <div class="c">Resultado${conConf(Q) ? ' <small class="muted" style="font-weight:500">(Confirmado y Demo se pueden marcar juntos)</small>' : ''}${casillas('resultado', Object.entries(RES).filter(([k]) => k !== 'conf' || conConf(Q) || tiene(v, 'conf')), resultadosDe(v), 'res')}</div>
+      <div class="c">Tipo de oferta${radios('oferta', ofertasDe().concat(v.oferta && !ofertasDe().includes(v.oferta) ? [v.oferta] : []).map(o => [o, o]), v.oferta)}</div>
+      <div class="c">Resultado${conConf(Q) ? ' <small class="muted" style="font-weight:500">(Confirmado y Demo se pueden marcar juntos)</small>' : esTec(Q) ? ' <small class="muted" style="font-weight:500">(Mantenimiento se puede marcar junto con otro)</small>' : ''}${casillas('resultado', Object.entries(RES).filter(([k]) => k === 'conf' ? conConf(Q) || tiene(v, k) : k === 'mant' ? esTec(Q) || tiene(v, k) : true), resultadosDe(v), 'res')}</div>
       <div class="solo-venta">
         <div class="c">Estado de la venta${radios('estado', [['conf', 'Cerrada'], ['pte', 'Pendiente']], v.estado || 'conf')}</div>
         ${articulos}${cobro}
@@ -704,14 +731,12 @@ Hub.listo.then(async function () {
     formatoVivo(f.elements.cuotas, x => String(x).replace(/\D/g, ''));
     // «Otro…»: aparece el recuadro para escribir el producto
     [0, 1, 2, 3].forEach(k => { const sel = f.elements['art' + k], tx = f.elements['otro' + k]; sel.onchange = () => { tx.hidden = sel.value !== OTRO; if (!tx.hidden) tx.focus(); }; });
-    if (inst) {   // el importe sale al marcar mantenimiento; las observaciones, al elegir un dispositivo (Juan, 30/11)
+    if (inst) {   // el importe sale al marcar mantenimiento (Juan, 30/11)
       f.elements.ventaMant.onchange = () => { dlg.querySelector('#cMant').style.display = f.elements.ventaMant.checked ? '' : 'none'; };
-      const verObs = () => { dlg.querySelector('#cObs').style.display = f.elements.obs.value.trim() || [0, 1, 2, 3].some(k => f.elements['art' + k].value) ? '' : 'none'; };
-      [0, 1, 2, 3].forEach(k => f.elements['art' + k].addEventListener('change', verObs)); verObs();
     }
     if (!inst) f.querySelectorAll('input[name="resultado"]').forEach(x => x.onchange = () => {
       // Solo se pueden juntar Confirmado y Demo (Juan, 26/11); Nulo y Venta van siempre solos
-      if (x.checked) f.querySelectorAll('input[name="resultado"]:checked').forEach(o => { if (o !== x && !(DOBLE.includes(o.value) && DOBLE.includes(x.value))) o.checked = false; });
+      if (x.checked) f.querySelectorAll('input[name="resultado"]:checked').forEach(o => { if (o !== x && !parejaOk(o.value, x.value)) o.checked = false; });
       f.classList.toggle('es-venta', !!f.querySelector('input[name="resultado"][value="venta"]:checked'));
     });
     dlg.querySelector('#cancelar').onclick = () => dlg.close();
@@ -749,6 +774,7 @@ Hub.listo.then(async function () {
     if (bloqueada(Q)) return toca();
     if (!Q.delegacion) { aviso('Elige tu delegación antes de firmar.', true); return; }
     if (conConf(Q) && !Q.coche) { aviso('Marca si es tu coche (Sí o No) antes de firmar.', true); const cc = app.querySelector('#cocheCard'); if (cc) cc.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (faltaComp(Q)) { aviso('Elige con qué compañero vas antes de firmar.', true); const cc = app.querySelector('#cocheCard'); if (cc) cc.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (!Q.visitas.length && !confirm('No hay visitas. ¿Firmar la quiniela vacía?')) return;
     dlg.innerHTML = `<div class="dc"><h2>Firma tu quiniela</h2><p class="muted" style="font-size:14px">${esc(fechaLarga(fecha))} · ${Q.visitas.length} visita${Q.visitas.length === 1 ? '' : 's'}. Firma con el dedo (o el ratón) dentro del recuadro.</p>
       <canvas class="lienzo" id="lienzo"></canvas>
@@ -862,10 +888,10 @@ Hub.listo.then(async function () {
     const tot = suma(vis), c = app.querySelector('#cuerpo');
     const cabecera = `<div class="card bloque"><h2>${ic('hoja')}${esc(tituloPeriodo())}${tipoFiltro ? ' · ' + esc(tipoFiltro) : ''}${comFiltro ? ' · ' + esc(comFiltro) : ''}</h2><div class="resumen">
         <div class="ven"><small>Firmadas</small><b>${cuenta(vis, 'si')}</b></div><div class="dem"><small>Sin firmar</small><b>${cuenta(vis, 'medio')}</b></div><div><small>Sin enviar</small><b style="color:var(--bad)">${cuenta(vis, 'no')}</b></div>
-        <div class="cnf"><small>Confirmados</small><b>${tot.confirmados || 0}</b></div><div><small>Nulos</small><b>${tot.nulos || 0}</b></div><div><small>Demos</small><b>${tot.demos || 0}</b></div><div><small>Ventas</small><b>${tot.ventas || 0}</b></div><div><small>Importe</small><b style="font-size:17px">${euros(tot.importe)}</b></div></div></div>`;
+        <div class="cnf"><small>Confirmados</small><b>${tot.confirmados || 0}</b></div>${tot.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${tot.mants}</b></div>` : ''}<div><small>Nulos</small><b>${tot.nulos || 0}</b></div><div><small>Demos</small><b>${tot.demos || 0}</b></div><div><small>Ventas</small><b>${tot.ventas || 0}</b></div><div><small>Importe</small><b style="font-size:17px">${euros(tot.importe)}</b></div></div></div>`;
     const avatar = n => `<span class="avq" data-n="${esc(n)}">${esc((n || '?').trim()[0])}</span>`;
     // Confirmados (25/11): siempre a los comerciales de Córdoba y Alicante; a los demás, solo si tienen alguno
-    const mini = (s, conf) => s ? `${conf || s.confirmados ? `<span class="c">${s.confirmados || 0} confirmados</span>` : ''}<span>${s.nulos || 0} nulos</span><span class="d">${s.demos || 0} demos</span><span class="v">${s.ventas || 0} ventas</span>` : '';
+    const mini = (s, conf) => s ? `${conf || s.confirmados ? `<span class="c">${s.confirmados || 0} confirmados</span>` : ''}${s.mants ? `<span class="c">${s.mants} mantenimientos</span>` : ''}<span>${s.nulos || 0} nulos</span><span class="d">${s.demos || 0} demos</span><span class="v">${s.ventas || 0} ventas</span>` : '';
     let filas = [], html = '';
     if (desde === hasta || comFiltro) {
       // Un día (todas las personas) o una persona (todos sus días): una fila por quiniela
@@ -903,7 +929,7 @@ Hub.listo.then(async function () {
   function detalle(q) {
     const r = resumen(q);
     app.innerHTML = `<button class="volver-q" type="button" id="volver">${ic('izq')}Volver a la lista</button>
-      <div class="q-cab"><div><h1>${esc(q.comercial)}</h1><p>Quiniela diaria · ${esc(fechaLarga(q.fecha))} · ${esc(q.delegacion)}${q.ruta ? ' · Ruta: ' + esc(q.ruta) : ''}${q.coche ? ' · Su coche: ' + (q.coche === 'si' ? 'Sí' : 'No') : ''}</p></div>
+      <div class="q-cab"><div><h1>${esc(q.comercial)}</h1><p>Quiniela diaria · ${esc(fechaLarga(q.fecha))} · ${esc(q.delegacion)}${q.ruta ? ' · Ruta: ' + esc(q.ruta) : ''}${q.coche ? ' · Su coche: ' + (q.coche === 'si' ? 'Sí' : 'No') + (q.coche === 'no' && q.companero ? ' · Va con ' + esc(q.companero) : '') : ''}</p></div>
         <div class="no-imprimir" style="display:flex;gap:8px"><button class="btn chico" type="button" id="pdfq">${ic('excel')}Descargar PDF</button><button class="btn chico sec" type="button" id="impq">${ic('imprimir')}Imprimir</button></div></div>
       <div class="tabla-c"><table class="t"><thead><tr><th>#</th><th>Cliente</th><th>Población</th><th>${esInst(q) ? 'Trabajo' : 'Oferta'}</th><th>Origen</th><th>Artículos (entrega)</th><th>Importe</th><th>1.ª cuota</th><th>Cobro</th><th class="n">Cuotas</th><th>Resultado</th></tr></thead><tbody>
       ${q.visitas.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(v.cliente)}</td><td>${esc(v.poblacion)}</td><td>${esc(v.oferta || v.trabajo || '')}</td><td>${esc(v.origen)}</td>
@@ -911,7 +937,7 @@ Hub.listo.then(async function () {
         <td>${esc(v.cobro || '')}</td><td class="n">${esc(v.cuotas || '')}</td><td>${resTexto(q, v)}</td></tr>`).join('') || '<tr><td colspan="11" class="cero">Sin visitas</td></tr>'}
       <tr class="tot"><td colspan="6">Total</td><td>${euros(r.importe)}</td><td>${euros(r.cuota)}</td><td colspan="3"></td></tr></tbody></table></div>
       <div class="card bloque" style="margin-top:14px"><h2>Resumen</h2><div class="resumen">${esInst(q) ? `<div><small>Nulos</small><b>${r.nulos}</b></div><div><small>Realizadas</small><b>${r.conf}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>`
-        : `${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}</div></div>
+        : `${esTec(q) || r.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${r.mants}</b></div>` : ''}${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}</div></div>
       <div class="card bloque"><h2>Firma</h2>${q.firma ? `<img class="firma-img" src="${q.firma}" alt="Firma de ${esc(q.comercial)}"><p class="muted" style="font-size:13px;margin-top:6px">Firmada el ${new Date(q.firmada).toLocaleString('es-ES')}${q.firmadaPor ? ' por ' + esc(q.firmadaPor) + ', en nombre del comercial' : ''}${q.corregida ? `. Corregida después por ${esc(q.corregidaPor || 'un administrador')} el ${new Date(q.corregida).toLocaleString('es-ES')}` : ''}${q.cambiadaTarde ? '. ' + esc(notaTarde(q).trim()) : ''}</p>` : '<p class="muted">Sin firmar todavía.</p>'}</div>`;
     app.querySelector('#volver').onclick = () => vistaDia();
     app.querySelector('#pdfq').onclick = e => pdfQuiniela(q, e.currentTarget);
@@ -923,7 +949,7 @@ Hub.listo.then(async function () {
      Comerciales, VIP, consultores técnicos e instaladores salen solas de las quinielas.
      Teleoperadoras y mailing las rellena a mano su coordinadora (como el papel, pero digital). */
   const contar = (q, f) => q ? q.visitas.filter(f).length : 0;
-  const hojaOrigenes = (os, conf) => os.flatMap(o => (conf ? [['conf', 'Conf']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: o, s: t, v: q => contar(q, x => x.origen === o && tiene(x, r)) })))
+  const hojaOrigenes = (os, conf, mant) => os.flatMap(o => (conf ? [['conf', 'Conf']] : mant ? [['mant', 'Mant']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: o, s: t, v: q => contar(q, x => x.origen === o && tiene(x, r)) })))
     .concat([{ g: 'Total ventas', s: '', v: q => contar(q, x => tiene(x, 'venta')) }]);
   const pct = (g, a, b) => ({ g, s: '%', pct: [a, b] });
   const MANUAL_TEL = ['Registros móviles', 'MKT'].flatMap(o => ['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map(t => ({ g: o, s: t, m: true })));
@@ -931,7 +957,10 @@ Hub.listo.then(async function () {
   const HOJAS_DEF = {
     com: { nombre: 'Comerciales', deleg: true, cols: () => hojaOrigenes(ORIGENES_COM, true), texto: 'Sale sola de las quinielas: confirmados, nulos, demos y ventas de cada comercial por origen del cliente.' },
     vip: { nombre: 'VIP', cols: () => hojaOrigenes(ORIGENES_VIP), texto: 'Sale sola de las quinielas de los VIP, por sus orígenes.' },
-    tec: { nombre: 'Consultores técnicos', cols: () => hojaOrigenes(ORIGENES_COM), texto: 'Sale sola de las quinielas de los consultores técnicos.' },
+    tec: { nombre: 'Consultores técnicos', cols: (qs = []) => {   // sus quinielas de antes del 30/11 tienen otros orígenes: esas columnas salen solo si se usaron en las fechas
+      const otros = [...new Set(qs.flatMap(q => q.visitas.map(v => v.origen)))].filter(o => o && !ORIGENES_TEC.includes(o));
+      return hojaOrigenes(ORIGENES_TEC.concat(ORIGENES.filter(o => otros.includes(o))), false, true);
+    }, texto: 'Sale sola de las quinielas de los consultores técnicos: mantenimientos, nulos, demos y ventas.' },
     inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro.', cols: () => [
       { g: 'Instalaciones', s: '', v: q => q ? q.visitas.length : 0 },
       { g: 'Nulos', s: 'N.º', v: q => contar(q, x => x.resultado === 'nulo') }, pct('Nulos', 1, 0),
@@ -949,6 +978,10 @@ Hub.listo.then(async function () {
   // Qué hojas ve cada uno
   const hojasVisibles = () => COORD ? [COORD] : GLOBAL ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'] : JEFE && K.equipoJefe ? [hojaDeEquipo(K.equipoJefe)] : ['com'];
   const puedeEditar = h => HOJAS_DEF[h].manual && (COORD === h || ADMIN);
+  const OG_HOJA = { 'Registros móviles': 'og-reg', 'MKT': 'og-mkt', 'Autocaptado': 'og-aut', 'Guía': 'og-gui', 'VIP': 'og-vip', 'VIP Biofy': 'og-vib', 'Mantenimiento': 'og-man', 'Demos com': 'og-aut',
+    'Instalaciones': 'og-reg', 'Nulos': 'og-nul', 'Realizadas': 'og-aut', 'Dispositivos': 'og-gui', 'Demos': 'og-mkt', 'Venta mantenimiento': 'og-man' };
+  const DIAS_L = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+  let diaHoja = '';   // filtro por día de las hojas (Juan, 30/11): '' = toda la semana
   let hojaSel = null, modoHoja = 'semana', mesHoja = hoyISO().slice(0, 7);
   // Valor de cada columna en una fila (las de % y total se calculan con las demás)
   const completa = (cols, vals) => cols.map((c, k) => c.pct ? (vals[c.pct[1]] ? Math.round(100 * vals[c.pct[0]] / vals[c.pct[1]]) : null) : c.suma ? c.suma.reduce((t, i) => t + (vals[i] || 0), 0) : (vals[k] || 0));
@@ -975,7 +1008,7 @@ Hub.listo.then(async function () {
   async function vistaHoja() {
     const visibles = hojasVisibles();
     if (!visibles.includes(hojaSel)) hojaSel = visibles[0];
-    const D = HOJAS_DEF[hojaSel], cols = D.cols();
+    const D = HOJAS_DEF[hojaSel]; let cols = D.cols();
     const semanaDias = [0, 1, 2, 3, 4].map(n => sumaDias(semana, n));
     const delegFija = JEFE && ['Córdoba', 'Alicante'].includes(K.equipoJefe) ? K.equipoJefe : null;
     if (delegFija) delegFiltro = delegFija;
@@ -985,6 +1018,7 @@ Hub.listo.then(async function () {
         <label class="c">Ver<select class="campo" id="modo"><option value="semana" ${modoHoja === 'semana' ? 'selected' : ''}>Semana</option><option value="mes" ${modoHoja === 'mes' ? 'selected' : ''}>Resumen del mes</option></select></label>
         ${modoHoja === 'semana' ? `<label class="c">Semana del<div class="dia"><button class="btn chico sec ic" type="button" id="ant" aria-label="Semana anterior">${ic('izq')}</button><input class="campo" type="date" id="fecha" value="${semana}"><button class="btn chico sec ic" type="button" id="sig" aria-label="Semana siguiente">${ic('der')}</button></div></label>`
           : `<label class="c">Mes<div class="dia"><button class="btn chico sec ic" type="button" id="ant" aria-label="Mes anterior">${ic('izq')}</button><input class="campo" type="month" id="fecha" value="${mesHoja}"><button class="btn chico sec ic" type="button" id="sig" aria-label="Mes siguiente">${ic('der')}</button></div></label>`}
+        ${modoHoja === 'semana' ? `<label class="c">Día<select class="campo" id="diaH"><option value="">Toda la semana</option>${DIAS_L.map((t, i) => `<option value="${i}" ${diaHoja === String(i) ? 'selected' : ''}>${t} ${+semanaDias[i].slice(8)}</option>`).join('')}</select></label>` : ''}
         ${D.deleg && !delegFija ? `<label class="c">Delegación<select class="campo" id="deleg">${['Todas'].concat(DELEGACIONES).map(d => `<option ${d === delegFiltro ? 'selected' : ''}>${d}</option>`).join('')}</select></label>` : ''}</div>
         <div class="aviso-q info" style="margin:12px 0 0">${ic('info')}<span>${esc(D.texto)}${puedeEditar(hojaSel) && modoHoja === 'semana' ? ' Escribe los números en las casillas: se guarda solo.' : ''}</span></div></div>
       <div id="cuerpo"><p class="cargando">Preparando la hoja…</p></div>`);
@@ -995,10 +1029,12 @@ Hub.listo.then(async function () {
     f.onchange = () => { if (!f.value) return; if (modoHoja === 'semana') semana = lunesDe(f.value); else mesHoja = f.value; vistaHoja(); };
     app.querySelector('#ant').onclick = () => modoHoja === 'semana' ? (semana = sumaDias(semana, -7), vistaHoja()) : mueveMes(-1);
     app.querySelector('#sig').onclick = () => modoHoja === 'semana' ? (semana = sumaDias(semana, 7), vistaHoja()) : mueveMes(1);
+    const dh = app.querySelector('#diaH'); if (dh) dh.onchange = () => { diaHoja = dh.value; vistaHoja(); };
     const dl = app.querySelector('#deleg'); if (dl) dl.onchange = e => { delegFiltro = e.target.value; vistaHoja(); };
 
     // Días que entran: la semana (lunes a viernes) o los laborables del mes
-    const dias = modoHoja === 'semana' ? semanaDias : diasEntre(mesHoja + '-01', finDeMes(mesHoja + '-01')).filter(laborable);
+    const unDia = modoHoja === 'semana' && diaHoja !== '';
+    const dias = unDia ? [semanaDias[+diaHoja]] : modoHoja === 'semana' ? semanaDias : diasEntre(mesHoja + '-01', finDeMes(mesHoja + '-01')).filter(laborable);
     // Filas: [nombre, valores por día]
     let personas = [], valor = () => null, datosHoja = null;
     try {
@@ -1011,6 +1047,7 @@ Hub.listo.then(async function () {
       } else {
         const rs = (await rutas(true)).filter(p => dias.some(d => p.endsWith(`/${d}.json`)));
         const qs = Object.values(await variasDe(rs)).filter(q => q && hojaDeQ(q) === hojaSel && (!D.deleg || delegFiltro === 'Todas' || q.delegacion === delegFiltro));
+        cols = D.cols(qs);
         // En el orden de la lista de ACCESOS (como en el papel) y, detrás, quien no esté en ella
         const lista = (K.equipo || []).map(m => m.nombre);
         const nombres = [...new Set(qs.map(q => q.comercial))].sort((a, b) => ((lista.indexOf(a) + 1) || 999) - ((lista.indexOf(b) + 1) || 999) || a.localeCompare(b));
@@ -1021,7 +1058,7 @@ Hub.listo.then(async function () {
 
     const editable = puedeEditar(hojaSel) && modoHoja === 'semana';
     const vacio = cols.map(() => null);
-    const OG = { 'Registros móviles': 'og-reg', 'MKT': 'og-mkt' }, og = c => D.manual ? (OG[c.g] || '') : '';
+    const og = c => OG_HOJA[c.g] || '';
     const celda = (c, x, k, ed, p, d) => ed && c.m ? `<td class="n ${og(c)} ${c.s === cols[0].s || (k && cols[k - 1].g !== c.g) ? 'bl' : ''}"><input class="num-h" inputmode="numeric" data-u="${esc(p.uid)}" data-d="${d}" data-k="${k}" value="${x == null || x === 0 && !((datosHoja.dato.datos[p.uid] || {})[d]) ? '' : x}" aria-label="${esc(p.nombre + ' ' + c.g + ' ' + c.s)}"></td>`
       : `<td class="n ${og(c)} ${k === 0 || cols[k - 1].g !== c.g ? 'bl' : ''} ${x ? '' : 'cero'}">${x == null ? '' : c.pct ? x + ' %' : x}</td>`;
     const fila = (p, vals, i, d, ed) => `<tr><td class="n">${i + 1}º</td><td>${esc(p.nombre)}</td>${(vals || vacio).map((x, k) => celda(cols[k], x, k, ed, p, d)).join('')}</tr>`;
@@ -1048,12 +1085,12 @@ Hub.listo.then(async function () {
     const totGeneral = sumaFilas(cols, totalesDia);
     const c = app.querySelector('#cuerpo');
     const titulo = `Hoja de producción · ${D.nombre}${D.deleg ? ' · ' + (delegFiltro === 'Todas' ? 'todas las delegaciones' : delegFiltro) : ''}`;
-    const periodo = modoHoja === 'semana' ? 'Semana del ' + fechaLarga(semana) : 'Resumen de ' + new Date(mesHoja + '-15T12:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+    const periodo = unDia ? fechaLarga(dias[0]) : modoHoja === 'semana' ? 'Semana del ' + fechaLarga(semana) : 'Resumen de ' + new Date(mesHoja + '-15T12:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
     c.innerHTML = `<div class="q-cab" style="margin-top:4px"><div><h1 style="font-size:20px">${esc(titulo)}</h1><p>${esc(periodo)} · ${personas.length ? personas.length + ' personas' : D.manual ? 'todavía no hay nadie en esta hoja (se pone en ACCESOS: «Sale en la hoja de producción de»)' : 'todavía no hay quinielas'}</p></div>
         <div class="no-imprimir" style="display:flex;gap:8px;align-items:center"><span class="estado-g" id="estadoH"></span><button class="btn chico sec" type="button" id="csv">${ic('excel')}Descargar Excel</button><button class="btn chico sec" type="button" onclick="print()">${ic('imprimir')}Imprimir</button></div></div>
-      <div class="tabla-c"><table class="t hoja-t"><thead><tr><th rowspan="2"></th><th rowspan="2">Nombre</th>${grupos.map(g => g.n === 1 && !g.s ? `<th class="g" rowspan="2">${esc(g.g)}</th>` : `<th class="g ${og(g)}" colspan="${g.n}">${esc(g.g)}</th>`).join('')}</tr>
+      <div class="tabla-c hoja-c"><table class="t hoja-t"><thead><tr><th rowspan="2"></th><th rowspan="2">Nombre</th>${grupos.map(g => g.n === 1 && !g.s ? `<th class="g ${og(g)}" rowspan="2">${esc(g.g)}</th>` : `<th class="g ${og(g)}" colspan="${g.n}">${esc(g.g)}</th>`).join('')}</tr>
         <tr>${cols.map((x, k) => (grupos.find(g => g.g === x.g).n === 1 && !x.s) ? '' : `<th class="n ${og(x)} ${k === 0 || cols[k - 1].g !== x.g ? 'bl' : ''}">${esc(x.s)}</th>`).join('')}</tr></thead>
-        <tbody>${cuerpo}${modoHoja === 'semana' ? `<tr class="dia"><td colspan="${2 + cols.length}">Total semanal</td></tr>` : ''}${totFila(modoHoja === 'semana' ? 'Total' : 'Total del mes', totalesDia)}</tbody></table></div>`;
+        <tbody>${cuerpo}${unDia ? '' : `${modoHoja === 'semana' ? `<tr class="dia"><td colspan="${2 + cols.length}">Total semanal</td></tr>` : ''}${totFila(modoHoja === 'semana' ? 'Total' : 'Total del mes', totalesDia)}`}</tbody></table></div>`;
     c.querySelector('#csv').onclick = e => excelHoja({ D, cols, personas, dias, valor, titulo, periodo }, e.currentTarget);
     if (editable) enlazaEdicion(c, datosHoja, cols);
   }
@@ -1089,7 +1126,7 @@ Hub.listo.then(async function () {
         const ins = [...tr.querySelectorAll('.num-h')];
         if (ins.length) { const v = completa(cols, cols.map((col, i) => { const x = tr.children[2 + i].querySelector('input'); return x ? +x.value || 0 : 0; })); pon(tr, v); bloque.push(v); }
         else if (tr.classList.contains('tot')) {
-          if (tr === tots[tots.length - 1]) pon(tr, sumaFilas(cols, dias));
+          if (tots.length > 1 && tr === tots[tots.length - 1]) pon(tr, sumaFilas(cols, dias));
           else { const t = sumaFilas(cols, bloque); pon(tr, t); dias.push(t); bloque = []; }
         }
       }
@@ -1151,12 +1188,13 @@ Hub.listo.then(async function () {
       const fila = (y, et, val, w) => { doc.rect(10, y, w, 6.5); doc.setFont('helvetica', 'bold'); doc.text(et, 11.5, y + 4.5); doc.setFont('helvetica', 'normal'); doc.text(String(val || ''), 11.5 + doc.getTextWidth(et) + 2, y + 4.5); };
       fila(19, 'COMERCIAL:', q.comercial + (q.delegacion ? ' (' + q.delegacion + ')' : ''), 140);
       fila(26.5, 'FECHA:', fechaCorta(q.fecha), 80);
-      if (conConf(q)) { doc.rect(92, 26.5, 58, 6.5); doc.setFont('helvetica', 'bold'); doc.text('¿ES TU COCHE?', 93.5, 31); doc.setFont('helvetica', 'normal'); doc.text(q.coche === 'si' ? 'SÍ' : q.coche === 'no' ? 'NO' : '', 93.5 + doc.getTextWidth('¿ES TU COCHE?') + 2, 31); }   // solo comerciales (Juan, 26/11)
+      if (conConf(q)) { doc.rect(92, 26.5, 58, 6.5); doc.setFont('helvetica', 'bold'); doc.text('¿ES TU COCHE?', 93.5, 31); doc.setFont('helvetica', 'normal'); doc.text(q.coche === 'si' ? 'SÍ' : q.coche === 'no' ? 'NO' : '', 93.5 + doc.getTextWidth('¿ES TU COCHE?') + 2, 31);
+        if (q.coche === 'no' && q.companero) { doc.rect(151, 26.5, 57, 6.5); doc.setFont('helvetica', 'bold'); doc.text('VA CON:', 152.5, 31); const w = doc.getTextWidth('VA CON:') + 2; doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(q.companero, 54 - w)[0], 152.5 + w, 31); } }   // solo comerciales (Juan, 26/11)
       fila(34, 'RUTA:', q.ruta, 140);
       try { const L = await logoPng(); doc.addImage(L.url, 'PNG', 210, 11, 75, 75 * L.r); } catch (e) {}
       // Tabla de visitas (como mínimo 10 filas, igual que el papel)
       const X = b => b ? 'X' : '';
-      const inst = esInst(q);
+      const inst = esInst(q), tec = esTec(q);
       const filas = q.visitas.map(v => {
         const a = v.articulos || [], art = k => (a[k] && a[k].nombre) || '', ent = k => X(a[k] && a[k].entrega), venta = v.resultado === 'venta';
         if (inst) return [v.cliente, v.poblacion, v.trabajo || '', '', art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
@@ -1164,18 +1202,18 @@ Hub.listo.then(async function () {
           X(v.resultado === 'hecha'), X(v.resultado === 'nulo'), X(v.demo), v.ventaMant ? v.mantImporte || 'X' : '', X(v.resultado === 'pte')];
         return [v.cliente, v.poblacion, v.oferta, v.origen, art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
           venta ? euros(num(v.importe)) : '', venta ? euros(num(v.cuota1)) : '', venta ? v.cobro || '' : '', venta ? v.cuotas || '' : '',
-          X(tiene(v, 'conf')), X(tiene(v, 'nulo')), X(tiene(v, 'demo')), X(venta), X(venta && v.estado === 'pte')];
+          X(tiene(v, tec ? 'mant' : 'conf')), X(tiene(v, 'nulo')), X(tiene(v, 'demo')), X(venta), X(venta && v.estado === 'pte')];
       });
       while (filas.length < 10) filas.push(new Array(21).fill(''));
       const r = resumen(q);
       filas.push([{ content: 'TOTAL', colSpan: 12, styles: { halign: 'right', fontStyle: 'bold' } }, { content: euros(r.importe), styles: { fontStyle: 'bold' } }, { content: euros(r.cuota), styles: { fontStyle: 'bold' } }, { content: '', colSpan: 7 }]);
       doc.autoTable({
         startY: 44, margin: { left: 10, right: 10 }, theme: 'grid',
-        head: [['NOMBRE', 'POBLACIÓN', inst ? 'TRABAJO' : 'TIPO\nOFERTA', inst ? '' : 'ORIGEN\nCLIENTE', 'ARTÍCULO 1', 'ENTREGA', 'ARTÍCULO 2', 'ENTREGA', 'ARTÍCULO 3', 'ENTREGA', 'ARTÍCULO 4', 'ENTREGA', 'IMPORTE\nTOTAL', '1ª CUOTA', 'FORMA\nCOBRO', 'Nº\nCUOTAS', inst ? 'REALIZ.' : 'CONF', 'NULO', 'DEMO', inst ? 'V.\nMANT.' : 'VENTA', 'PTE']],
+        head: [['NOMBRE', 'POBLACIÓN', inst ? 'TRABAJO' : 'TIPO\nOFERTA', inst ? '' : 'ORIGEN\nCLIENTE', 'ARTÍCULO 1', 'ENTREGA', 'ARTÍCULO 2', 'ENTREGA', 'ARTÍCULO 3', 'ENTREGA', 'ARTÍCULO 4', 'ENTREGA', 'IMPORTE\nTOTAL', '1ª CUOTA', 'FORMA\nCOBRO', 'Nº\nCUOTAS', inst ? 'REALIZ.' : tec ? 'MANT.' : 'CONF', 'NULO', 'DEMO', inst ? 'V.\nMANT.' : 'VENTA', 'PTE']],
         body: filas,
         styles: { font: 'helvetica', fontSize: 6.6, cellPadding: 1.1, lineColor: N, lineWidth: 0.2, textColor: N, valign: 'middle', minCellHeight: 6.2 },
         headStyles: { fillColor: G, textColor: N, fontStyle: 'bold', halign: 'center', fontSize: 5.8, cellPadding: 0.7 },
-        columnStyles: { 0: { cellWidth: 30 }, 1: { cellWidth: 17 }, 2: { cellWidth: 11, halign: 'center' }, 3: { cellWidth: 15, halign: 'center' }, 5: { cellWidth: 12.5, halign: 'center' }, 7: { cellWidth: 12.5, halign: 'center' }, 9: { cellWidth: 12.5, halign: 'center' }, 11: { cellWidth: 12.5, halign: 'center' }, 12: { cellWidth: 15, halign: 'right' }, 13: { cellWidth: 13, halign: 'right' }, 14: { cellWidth: 12, halign: 'center' }, 15: { cellWidth: 11, halign: 'center' }, 16: { cellWidth: 8.5, halign: 'center' }, 17: { cellWidth: 8.5, halign: 'center' }, 18: { cellWidth: 8.5, halign: 'center' }, 19: { cellWidth: 8.5, halign: 'center' }, 20: { cellWidth: 8.5, halign: 'center' } }
+        columnStyles: { 0: { cellWidth: tec ? 26 : 30 }, 1: { cellWidth: 17 }, 2: { cellWidth: tec ? 15.5 : 11, halign: 'center' }, 3: { cellWidth: tec ? 18.5 : 15, halign: 'center' }, 5: { cellWidth: 12.5, halign: 'center' }, 7: { cellWidth: 12.5, halign: 'center' }, 9: { cellWidth: 12.5, halign: 'center' }, 11: { cellWidth: 12.5, halign: 'center' }, 12: { cellWidth: 15, halign: 'right' }, 13: { cellWidth: 13, halign: 'right' }, 14: { cellWidth: 12, halign: 'center' }, 15: { cellWidth: 11, halign: 'center' }, 16: { cellWidth: 8.5, halign: 'center' }, 17: { cellWidth: 8.5, halign: 'center' }, 18: { cellWidth: 8.5, halign: 'center' }, 19: { cellWidth: 8.5, halign: 'center' }, 20: { cellWidth: 8.5, halign: 'center' } }
       });
       // Resumen y firma
       let y = doc.lastAutoTable.finalY + 8;
@@ -1183,7 +1221,7 @@ Hub.listo.then(async function () {
       const yRes = y;
       doc.autoTable({ startY: y, margin: { left: 95 }, tableWidth: 107, theme: 'grid',
         head: [[{ content: 'RESUMEN', colSpan: 8, styles: { halign: 'center' } }]],
-        body: [inst ? ['NULOS', r.nulos, 'REALIZ.', r.conf, 'DEMOS', r.demos, 'V. MANT.', r.ventas] : ['CONF', r.confirmados, 'NULOS', r.nulos, 'DEMOS', r.demos, 'VENTAS', r.ventas]],
+        body: [inst ? ['NULOS', r.nulos, 'REALIZ.', r.conf, 'DEMOS', r.demos, 'V. MANT.', r.ventas] : [tec ? 'MANT.' : 'CONF', tec ? r.mants : r.confirmados, 'NULOS', r.nulos, 'DEMOS', r.demos, 'VENTAS', r.ventas]],
         styles: { fontSize: 8, lineColor: N, lineWidth: 0.2, textColor: N, halign: 'center' }, headStyles: { fillColor: [255, 255, 255], textColor: N, fontStyle: 'normal', fontSize: 9 } });
       y = doc.lastAutoTable.finalY + 10;
       if (q.firma) { try { doc.addImage(q.firma, 'PNG', 222, y - 6, 55, 18); } catch (e) {} }
@@ -1194,7 +1232,7 @@ Hub.listo.then(async function () {
       if (q.firmada && q.corregida) doc.text('Corregida después por ' + (q.corregidaPor || 'un administrador') + ' el ' + new Date(q.corregida).toLocaleString('es-ES'), 219, y + 20.5);
       doc.text('Biofy Hub · Quiniela diaria · ' + pie + ' el ' + new Date().toLocaleString('es-ES'), 10, 203);
       doc.setTextColor(0);
-      // Instaladores: observaciones de los dispositivos, a la izquierda del resumen; si no caben, siguen en otra página
+      // Instaladores: observaciones de cada visita, a la izquierda del resumen; si no caben, siguen en otra página
       const obs = inst ? q.visitas.filter(v => v.obs).map(v => [v.cliente, v.obs]) : [];
       if (obs.length) doc.autoTable({ startY: yRes, margin: { left: 10, bottom: 12 }, tableWidth: 80, theme: 'grid', head: [[{ content: 'OBSERVACIONES', colSpan: 2, styles: { halign: 'center' } }]], body: obs,
         styles: { fontSize: 6.6, cellPadding: 1.1, lineColor: N, lineWidth: 0.2, textColor: N, overflow: 'linebreak' }, headStyles: { fillColor: [255, 255, 255], textColor: N, fontStyle: 'normal', fontSize: 9 }, columnStyles: { 0: { cellWidth: 25 } } });
@@ -1276,15 +1314,15 @@ Hub.listo.then(async function () {
       };
       const semanal = dias.length <= 5;
       if (semanal) {
-        dias.forEach((d, n) => {
+        dias.forEach(d => {
           const ini = fila, filasDia = Math.max(personas.length, 1);
           for (let i = 0; i < filasDia; i++, fila++) ponFila(personas[i], i, personas[i] ? valor(personas[i], d) : null);
-          ws.mergeCells(ini, 1, fila - 1, 1); ws.getCell(ini, 1).value = DIAS[n] + '\n' + fechaCorta(d);
+          ws.mergeCells(ini, 1, fila - 1, 1); ws.getCell(ini, 1).value = DIAS[(new Date(d + 'T12:00:00').getDay() + 6) % 7] + '\n' + fechaCorta(d);
           ws.getCell(ini, 1).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; ws.getCell(ini, 1).font = { bold: true };
           ws.getCell(fila, 1).value = 'TOTALES'; sumaRango(fila, ini, fila - 1); calcula(fila); pinta(fila, gris2); ws.mergeCells(fila, 1, fila, 3);
           totales.push(fila); fila++;
         });
-        ws.getCell(fila, 1).value = 'TOTAL SEMANAL'; sumaLista(fila, totales);
+        ws.getCell(fila, 1).value = dias.length === 1 ? 'TOTAL DEL DÍA' : 'TOTAL SEMANAL'; sumaLista(fila, totales);
       } else {
         const ini = fila;
         personas.forEach((p, i) => { const tot = cols.map((c, j) => dias.reduce((t, d) => t + ((valor(p, d) || [])[j] || 0), 0)); ponFila(p, i, tot); fila++; });
@@ -1294,7 +1332,7 @@ Hub.listo.then(async function () {
       for (let rr = 5; rr <= fila; rr++) for (let cc = 1; cc <= ult; cc++) { const ce = ws.getCell(rr, cc); ce.border = borde; if (cc > 3) ce.alignment = { horizontal: 'center', vertical: 'middle' }; }
       ws.views = [{ state: 'frozen', ySplit: 4 }];
       const buf = await wb.xlsx.writeBuffer();
-      bajaBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Hoja de produccion ${D.nombre} ${semanal ? 'semana ' + dias[0] : dias[0].slice(0, 7)}.xlsx`);
+      bajaBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Hoja de produccion ${D.nombre} ${dias.length === 1 ? 'dia ' + dias[0] : semanal ? 'semana ' + dias[0] : dias[0].slice(0, 7)}.xlsx`);
     });
   }
 
