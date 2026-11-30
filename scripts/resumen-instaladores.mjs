@@ -34,23 +34,37 @@ export function tapa(obs, v = {}) {
 
 const titulo = s => String(s || '').toLocaleLowerCase('es').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es'));
 const RES = { hecha: { 'Instalación': 'realizada', Mantenimiento: 'realizado', Incidencia: 'resuelta' }, nulo: { Mantenimiento: 'nulo' }, pte: {} };
-// Un bloque por instalador, con el mismo formato que mandaban por WhatsApp
+// Resumen completo (Juan, 30/11: «pon todo»): un bloque por instalador, con la base del mensaje de WhatsApp
+const num = x => { const n = parseFloat(String(x || '').replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+const euros = n => { const [e, d] = n.toFixed(2).split('.'); return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d + ' €'; };
+function numeros(vs) {
+  const n = fn => vs.filter(fn).length, L = [], imp = {}, ap = {};
+  const tipo = (t, e, r) => `${e} ${t}: [${n(v => v.trabajo === r && v.resultado === 'hecha')}]`;
+  vs.forEach(v => { if (v.ventaMant && v.mantImporte) imp[v.mantImporte] = (imp[v.mantImporte] || 0) + 1; (v.articulos || []).forEach(a => { if (a.nombre) ap[a.nombre] = (ap[a.nombre] || 0) + 1; }); });
+  L.push(`📋 Visitas: [${vs.length}]`, tipo('Instalaciones realizadas', '🏠', 'Instalación'), tipo('Mantenimientos realizados', '🧰', 'Mantenimiento'), tipo('Incidencias resueltas', '🛠️', 'Incidencia'));
+  L.push(`❌ Nulas: [${n(v => v.resultado === 'nulo')}]`, `⏳ Pendientes: [${n(v => v.resultado === 'pte')}]`, `💧 Demos: [${n(v => v.demo)}]`);
+  L.push(`🔧 Mantenimientos vendidos: [${n(v => v.ventaMant)}]` + (Object.keys(imp).length ? ' ' + Object.entries(imp).map(([k, c]) => `${c} de ${k} €`).join(', ') : ''));
+  if (Object.keys(ap).length) L.push('📦 Dispositivos: ' + Object.entries(ap).map(([k, c]) => k + (c > 1 ? ' ×' + c : '')).join(', '));
+  const total = vs.reduce((t, v) => t + num(v.importe), 0), cuota = vs.reduce((t, v) => t + num(v.cuota1), 0);
+  if (total) L.push('💶 Importe total: ' + euros(total)); if (cuota) L.push('💶 1.ª cuota: ' + euros(cuota));
+  return L;
+}
 export function bloques(qs, fecha, lista) {
   const f = fecha.slice(8) + '/' + fecha.slice(5, 7), finde = [0, 6].includes(new Date(fecha + 'T12:00:00Z').getUTCDay());
   qs = qs.filter(q => q && esInst(q) && q.fecha === fecha && (q.visitas.length || q.firmada)).sort((a, b) => a.comercial.localeCompare(b.comercial, 'es'));
   const out = qs.map(q => {
-    const n = fn => q.visitas.filter(fn).length, L = ['👷 ' + titulo(q.comercial) + (q.firmada ? '' : ' (sin firmar)'), '📅 Fecha: ' + f];
-    L.push(`🏠 Instalaciones realizadas: [${n(v => v.trabajo === 'Instalación' && v.resultado === 'hecha')}]`);
-    const imp = {}; q.visitas.forEach(v => { if (v.ventaMant && v.mantImporte) imp[v.mantImporte] = (imp[v.mantImporte] || 0) + 1; });
-    L.push(`🔧 Mantenimientos vendidos: [${n(v => v.ventaMant)}]` + (Object.keys(imp).length ? ' ' + Object.entries(imp).map(([k, c]) => `${c} de ${k} €`).join(', ') : ''));
-    L.push('📝 Observaciones:');
+    const L = ['👷 ' + titulo(q.comercial) + (q.delegacion ? ` (${q.delegacion})` : '') + (q.firmada ? '' : ' · SIN FIRMAR'), '📅 Fecha: ' + f];
+    if (q.ruta) L.push('🚐 Ruta: ' + titulo(q.ruta));
+    if (!q.visitas.length) return L.concat('Sin visitas').join('\n');
+    L.push(...numeros(q.visitas), '📝 Observaciones:');
     for (const v of q.visitas) {
-      const arts = (v.articulos || []).map(a => a.nombre).filter(Boolean), r = (RES[v.resultado] || {})[v.trabajo] || { hecha: 'realizada', nulo: 'nula', pte: 'pendiente' }[v.resultado] || '';
-      L.push(`1 ${v.trabajo || 'visita'} ${r}${arts.length ? ': ' + arts.join(', ') : ''}${v.poblacion ? ` (${titulo(v.poblacion)})` : ''}${v.demo ? ' · demo' : ''}${v.obs ? ' · ' + tapa(v.obs, v) : ''}`);
+      const arts = (v.articulos || []).filter(a => a.nombre).map(a => a.nombre + (a.entrega ? ' (entregado)' : '')), r = (RES[v.resultado] || {})[v.trabajo] || { hecha: 'realizada', nulo: 'nula', pte: 'pendiente' }[v.resultado] || '';
+      const extra = [v.demo && 'demo', v.ventaMant && 'vende mantenimiento' + (v.mantImporte ? ` ${v.mantImporte} €` : ''), num(v.importe) && 'importe ' + euros(num(v.importe)), num(v.cuota1) && '1.ª cuota ' + euros(num(v.cuota1)), v.cuotas && v.cuotas + ' cuotas', v.cobro && 'cobro: ' + v.cobro, v.obs && tapa(v.obs, v)].filter(Boolean);
+      L.push(`1 ${v.trabajo || 'visita'} ${r}${arts.length ? ': ' + arts.join(', ') : ''}${v.poblacion ? ` (${titulo(v.poblacion)})` : ''}${extra.length ? ' · ' + extra.join(' · ') : ''}`);
     }
-    if (!q.visitas.length) L.push('Sin visitas');
     return L.join('\n');
   });
+  if (qs.length > 1) out.push(['📊 TOTAL DEL DÍA', ...numeros(qs.flatMap(q => q.visitas))].join('\n'));
   const faltan = lista.filter(x => !qs.some(q => q.carpeta === x.carpeta));
   if (faltan.length && !(finde && !qs.length)) out.push('⚠️ No han rellenado hoy su quiniela:\n' + faltan.map(x => '• ' + titulo(x.nombre)).join('\n'));
   if (!out.length) out.push(`📅 ${f}: hoy no hay quinielas de instaladores.`);
