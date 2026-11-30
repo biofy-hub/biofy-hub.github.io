@@ -970,7 +970,7 @@ Hub.listo.then(async function () {
       { g: 'Dispositivos', s: '', v: q => q ? q.visitas.reduce((t, x) => t + (x.articulos || []).filter(a => a.nombre).length, 0) : 0 },   // como en el cuadro (allí se escribe el aparato: Voqua…)
       { g: 'Demos', s: 'N.º', v: q => contar(q, x => x.demo) }, pct('Demos', 6, 0),
       { g: 'Venta mantenimiento', s: 'N.º', v: q => contar(q, x => x.ventaMant) }, pct('Venta mantenimiento', 8, 0)] },
-    tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat([{ g: 'Total', s: '', suma: [4, 9] }]), texto: 'La rellena la coordinadora de teleoperadoras. Total = producidas de Registros móviles + MKT.' },
+    tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat([{ g: 'Total', s: '', suma: [4, 9] }]), texto: '«Registros móviles» se rellena sola desde TELEOPERADORAS al dar el OK y se puede corregir; MKT, a mano. Total = producidas de Registros móviles + MKT.' },
     mail: { nombre: 'Mailing', manual: true, cols: () => MANUAL_MAIL.concat([{ g: 'Total', s: '', suma: [5, 11] }]), texto: 'La rellena la coordinadora de mailing. Total = ventas de MKT + Demos com.' }
   };
   // De qué hoja es cada quiniela: por el equipo de su dueño (o, en las antiguas, por su tipo)

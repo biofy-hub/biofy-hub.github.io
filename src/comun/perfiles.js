@@ -32,7 +32,10 @@
                   { id: 'hojamail', nombre: 'Coord. mailing (rellena su hoja de producción)' }, { id: 'jefe', nombre: 'Jefe (las de su equipo y su hoja)' },
                   { id: 'ver', nombre: 'Ver todas (quinielas y hojas de producción)' }, { id: 'todas', nombre: 'Admin (todo)' }],
     // Comunidad (Juan, 26/11): novedades para el personal. Editar = textos, imágenes, colores y qué pestañas se ven.
-    comunidad:   [{ id: 'ver', nombre: 'Ver' }, { id: 'editar', nombre: 'Editar (contenido y qué pestañas se ven)' }]
+    comunidad:   [{ id: 'ver', nombre: 'Ver' }, { id: 'editar', nombre: 'Editar (contenido y qué pestañas se ven)' }],
+    // Teleoperadoras (Juan, 30/11): Teleoperadora = solo sus fichas; Administrar = sube, reparte, revisa y da el OK
+    // (y, si sale en la hoja de teleoperadoras, como Miriam, además llama).
+    teleoperadoras: [{ id: 'tele', nombre: 'Teleoperadora (solo sus fichas)' }, { id: 'admin', nombre: 'Administrar (subir, repartir, revisar y dar el OK)' }]
   };
 
   // Llaves de cada persona según sus permisos. S = secretos de los módulos (solo los tienen el Mac y los administradores del Hub).
@@ -59,6 +62,9 @@
     }
     // Comunidad: su carpeta va en el almacén privado de las quinielas (c/), cifrada con su propia llave
     if (S.comunidad && S.comunidad.t && ['ver', 'editar'].includes(w.comunidad)) L.comunidad = { t: S.comunidad.t, o: S.comunidad.o, r: S.comunidad.r, k: S.comunidad.k };
+    // Teleoperadoras: lo propio de cada persona se añade en HUB_CONTENIDO. La de administrar lleva la llave de todas.
+    if (S.teleoperadoras && S.teleoperadoras.token && ['tele', 'admin'].includes(w.teleoperadoras)) { const T = S.teleoperadoras;
+      L.teleoperadoras = { t: T.token, o: T.owner, r: T.repo, rol: w.teleoperadoras, ...(w.teleoperadoras === 'admin' ? { ak: T.ak, gente: T.gente || [] } : {}) }; }
     if (w.hub === 'admin') L.hub = { clave: S.hub.clave, gh: S.hub.gh || null };
     return L;
   };
@@ -89,14 +95,20 @@
     // Compañero de coche (Juan, 30/11): los nombres de su equipo, y nada más, para elegir con quién va
     if (llaves.quinielas && ['rellenar', 'jefe'].includes(webs.quinielas)) { const Q = S.quinielas || {};
       llaves.quinielas.companeros = (Q.equipo || []).concat(Q.jefes || []).filter(m => m.equipo === equipo && m.uid !== u.uid).map(m => m.nombre); }
+    if (llaves.teleoperadoras) llaves.teleoperadoras.yo = g.HUB_TELE(u) ? { uid: u.uid, nombre: u.nombre, tk: u.tk || null } : null;
     if (llaves.comunidad) llaves.comunidad.uid = u.uid;   // para el voto (un voto por persona; no se guarda quién es)
     if (S.fotos) llaves.fotos = { k: S.fotos };   // fotos de las personas (Juan, 23/11): las ve todo el Hub
     return { nombre: dispositivo ? u.nombre : u.nombre.split(' ')[0], nombreCompleto: u.nombre, perfil: u.rol || '', admin: webs.hub === 'admin', permisos: webs, llaves };
   };
+  // Teleoperadoras: quién recibe fichas. Las «Teleoperadora» y quien administra si sale en la hoja de teleoperadoras (Miriam).
+  g.HUB_TELE = u => !u.baja && !u.sinAcceso && !!u.webs && (u.webs.teleoperadoras === 'tele' || (u.webs.teleoperadoras === 'admin' && (u.hojas || []).includes('tel')));
   // Antes de publicar: quien tiene Quinielas y aún no tiene su llave propia, la recibe (al azar, 32 bytes en base64).
   // y quien ve todas recibe la lista de quién tiene que rellenarla (para ver quién la ha enviado y quién no).
   g.HUB_PREPARA = function (usuarios, azar, S) {
     for (const u of usuarios) if (!u.baja && u.webs && ['rellenar', 'todas', 'jefe'].includes(u.webs.quinielas) && !u.qk) u.qk = azar();
+    for (const u of usuarios) if (g.HUB_TELE(u) && !u.tk) u.tk = azar();
+    // Quien tuvo fichas sigue en la lista (activa: false), para poder ver lo que hizo
+    if (S && S.teleoperadoras) S.teleoperadoras.gente = usuarios.filter(u => u.tk).map(u => ({ uid: u.uid, nombre: u.nombre, tk: u.tk, activa: g.HUB_TELE(u) }));
     if (S && S.quinielas) {
       // quien rellena quiniela (también una ficha sin acceso con «Usuario»: el admin se la rellena)
       const ficha = u => ({ uid: u.uid, nombre: u.nombre, rol: u.rol || '', tipo: u.tipo || '', equipo: g.HUB_EQUIPO_DE(u), qk: u.qk });
