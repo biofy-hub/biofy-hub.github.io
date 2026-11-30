@@ -1,67 +1,95 @@
-/* Resumen diario de los instaladores (Juan, 30/11/2026), para mandarlo a Telegram.
-   POR AHORA SOLO ENSEÑA EL TEXTO: no envía nada. El envío se añade cuando Juan decida el bot, quién lo recibe y la hora.
-   El resumen no lleva nombre ni población de los clientes, y tapa teléfonos, DNI, IBAN y correos que haya en las observaciones.
-   Uso: node scripts/resumen-instaladores.mjs --quinielas <secretos.json> [--fecha AAAA-MM-DD] */
-import { readFileSync } from 'node:fs';
+/* Resumen diario de los instaladores por Telegram (Juan, 30/11/2026): todos los días a las 21:00, para José Luis.
+   Este archivo es el original. Se ejecuta en GitHub (Juan-biofy/quinielas-datos) copiado DENTRO de .github/workflows/instaladores.yml:
+   va ahí, y no en un archivo suelto, porque la llave del almacén (que lleva cada persona de QUINIELAS) no puede cambiar los workflows.
+   Se copia con scripts/monta-telegram.mjs. Lee las quinielas con la llave del equipo Instaladores: no puede abrir las de otros equipos.
+   No escribe en el registro de GitHub ningún dato de las quinielas. */
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { webcrypto as crypto } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
 
 const u8 = s => new Uint8Array(Buffer.from(s, 'base64'));
 export const esInst = q => q.equipo === 'Instaladores' || /Instalador/i.test(q.tipo || '');
-
-// Abre una quiniela con la llave privada (la misma que usan los administradores en el Hub)
-export async function abre(env, jwkPriv) {
-  const ec = { name: 'ECDH', namedCurve: 'P-256' };
-  const priv = await crypto.subtle.importKey('jwk', jwkPriv, ec, false, ['deriveKey']);
-  const pub = await crypto.subtle.importKey('jwk', env.j.epk, ec, false, []);
-  const kj = await crypto.subtle.deriveKey({ name: 'ECDH', public: pub }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  const k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.j.i) }, kj, u8(env.j.c));
-  const aes = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']);
-  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.i) }, aes, u8(env.c))));
+export async function abre(env, jwk) {
+  if (!env.e) return null;
+  try {
+    const ec = { name: 'ECDH', namedCurve: 'P-256' };
+    const priv = await crypto.subtle.importKey('jwk', jwk, ec, false, ['deriveKey']), pub = await crypto.subtle.importKey('jwk', env.e.epk, ec, false, []);
+    const ke = await crypto.subtle.deriveKey({ name: 'ECDH', public: pub }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.e.i) }, ke, u8(env.e.c));
+    const aes = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.i) }, aes, u8(env.c))));
+  } catch (e) { return null; }
 }
 
 const sinTildes = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '');
-const palabra = p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// Las observaciones son texto libre: se tapa lo que parezca un dato de cliente y las palabras de su nombre y población
+// Observaciones (texto libre): se tapan teléfonos, DNI, IBAN, correos y el nombre del cliente. El pueblo sí va, como en el mensaje de WhatsApp.
 export function tapa(obs, v = {}) {
-  let t = String(obs || '').replace(/\s+/g, ' ').trim()
+  const t = String(obs || '').replace(/\s+/g, ' ').trim()
     .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]')
     .replace(/\bES\d{2}(?:[ -]?\d{4}){5}\b/gi, '[IBAN]')
     .replace(/\b(?:\d{8}|[XYZ]\d{7})[ -]?[A-Z]\b/gi, '[DNI]')
     .replace(/(?:\+?34[ .-]?)?\b[6789](?:[ .-]?\d){8}\b/g, '[teléfono]');
-  const datos = new Set(`${v.cliente || ''} ${v.poblacion || ''}`.split(/\s+/).map(sinTildes).filter(x => x.length > 2).map(x => x.toLowerCase()));
-  return t.split(/(\s+|[.,;:()/]+)/).map(x => datos.has(sinTildes(x).toLowerCase()) ? '[cliente]' : x).join('');
+  const datos = new Set(String(v.cliente || '').split(/\s+/).map(x => sinTildes(x).toLowerCase()).filter(x => x.length > 3));
+  return t.split(/([^\p{L}]+)/u).map(x => datos.has(sinTildes(x).toLowerCase()) ? '[cliente]' : x).join('');
 }
 
-export function resume(quinielas, fecha) {
-  const dia = new Date(fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  const qs = quinielas.filter(q => q && esInst(q) && q.fecha === fecha).sort((a, b) => a.comercial.localeCompare(b.comercial, 'es'));
-  const L = ['🔧 Instaladores · ' + dia, ''];
-  if (!qs.length) return L.concat('Ningún instalador ha registrado su quiniela.').join('\n');
-  const n = (vs, f) => vs.filter(f).length;
-  const cuenta = vs => {
-    const mant = ['15,95', '24,95'].map(i => [i, n(vs, v => v.ventaMant && v.mantImporte === i)]).filter(x => x[1]).map(([i, c]) => `${c} de ${i} €`);
-    return `${vs.length} visitas · ${n(vs, v => v.resultado === 'hecha')} realizadas · ${n(vs, v => v.resultado === 'nulo')} nulas · ${n(vs, v => v.resultado === 'pte')} pendientes · ${n(vs, v => v.demo)} demos · ${n(vs, v => v.ventaMant)} ventas de mantenimiento${mant.length ? ' (' + mant.join(', ') + ')' : ''}`;
+const titulo = s => String(s || '').toLocaleLowerCase('es').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es'));
+const RES = { hecha: { 'Instalación': 'realizada', Mantenimiento: 'realizado', Incidencia: 'resuelta' }, nulo: { Mantenimiento: 'nulo' }, pte: {} };
+// Un bloque por instalador, con el mismo formato que mandaban por WhatsApp
+export function bloques(qs, fecha, lista) {
+  const f = fecha.slice(8) + '/' + fecha.slice(5, 7), finde = [0, 6].includes(new Date(fecha + 'T12:00:00Z').getUTCDay());
+  qs = qs.filter(q => q && esInst(q) && q.fecha === fecha && (q.visitas.length || q.firmada)).sort((a, b) => a.comercial.localeCompare(b.comercial, 'es'));
+  const out = qs.map(q => {
+    const n = fn => q.visitas.filter(fn).length, L = ['👷 ' + titulo(q.comercial) + (q.firmada ? '' : ' (sin firmar)'), '📅 Fecha: ' + f];
+    L.push(`🏠 Instalaciones realizadas: [${n(v => v.trabajo === 'Instalación' && v.resultado === 'hecha')}]`);
+    const imp = {}; q.visitas.forEach(v => { if (v.ventaMant && v.mantImporte) imp[v.mantImporte] = (imp[v.mantImporte] || 0) + 1; });
+    L.push(`🔧 Mantenimientos vendidos: [${n(v => v.ventaMant)}]` + (Object.keys(imp).length ? ' ' + Object.entries(imp).map(([k, c]) => `${c} de ${k} €`).join(', ') : ''));
+    L.push('📝 Observaciones:');
+    for (const v of q.visitas) {
+      const arts = (v.articulos || []).map(a => a.nombre).filter(Boolean), r = (RES[v.resultado] || {})[v.trabajo] || { hecha: 'realizada', nulo: 'nula', pte: 'pendiente' }[v.resultado] || '';
+      L.push(`1 ${v.trabajo || 'visita'} ${r}${arts.length ? ': ' + arts.join(', ') : ''}${v.poblacion ? ` (${titulo(v.poblacion)})` : ''}${v.demo ? ' · demo' : ''}${v.obs ? ' · ' + tapa(v.obs, v) : ''}`);
+    }
+    if (!q.visitas.length) L.push('Sin visitas');
+    return L.join('\n');
+  });
+  const faltan = lista.filter(x => !qs.some(q => q.carpeta === x.carpeta));
+  if (faltan.length && !(finde && !qs.length)) out.push('⚠️ No han rellenado hoy su quiniela:\n' + faltan.map(x => '• ' + titulo(x.nombre)).join('\n'));
+  if (!out.length) out.push(`📅 ${f}: hoy no hay quinielas de instaladores.`);
+  return out;
+}
+// Telegram admite 4096 letras por mensaje
+export function mensajes(bs) { const m = []; for (const b of bs) { const u = m[m.length - 1]; if (u && u.length + b.length + 2 < 3900) m[m.length - 1] = u + '\n\n' + b; else for (let i = 0; i < b.length; i += 3900) m.push(b.slice(i, i + 3900)); } return m; }
+// GitHub va en hora UTC y puede retrasarse: se lanza a las 19 y a las 20 UTC y solo sirve la pasada que corresponde a las 21:00 de Madrid.
+// Se mira qué pasada es, no la hora a la que arranca: así un retraso no la pierde ni la repite.
+export function toca(cron, ahora) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ahora)).map(x => [x.type, x.value]));
+  const dif = (+p.hour - new Date(ahora).getUTCHours() + 24) % 24;
+  return +cron.split(' ')[1] + dif === 21;
+}
+export const diaDe = ahora => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(ahora - 4 * 3600e3));   // aunque arranque pasada la medianoche
+
+export async function main(E) {
+  const tg = async (metodo, cuerpo) => {
+    const r = await fetch(`https://api.telegram.org/bot${E.TELEGRAM_TOKEN}/${metodo}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) }).catch(() => null);
+    if (!r || !r.ok) throw new Error('Telegram no responde bien: ' + (r ? r.status : 'sin conexión'));
+    return (await r.json()).result;
   };
-  for (const q of qs) {
-    L.push(q.comercial + (q.firmada ? '' : ' (sin firmar)'), cuenta(q.visitas));
-    const ap = {}; q.visitas.forEach(v => (v.articulos || []).forEach(a => { if (a.nombre) ap[a.nombre] = (ap[a.nombre] || 0) + 1; }));
-    if (Object.keys(ap).length) L.push('Dispositivos: ' + Object.entries(ap).map(([k, c]) => k + (c > 1 ? ' ×' + c : '')).join(', '));
-    q.visitas.forEach((v, i) => { if (v.obs) L.push(`– Visita ${i + 1} (${v.trabajo || 'sin tipo'}): ${tapa(v.obs, v)}`); });
-    L.push('');
+  if (!E.TELEGRAM_TOKEN) return console.log('Falta el bot: todavía no se envía nada.');
+  if (E.MODO === 'quien') {
+    const l = await tg('getUpdates'); const vistos = new Map(l.map(x => x.message && x.message.chat).filter(Boolean).map(c => [c.id, c]));
+    if (!vistos.size) console.log('Nadie ha escrito todavía al bot (o hace más de 24 horas).');
+    for (const c of vistos.values()) console.log('Número:', c.id, '· Nombre:', c.first_name || c.title || '');
+    return;
   }
-  L.push('TOTAL: ' + cuenta(qs.flatMap(q => q.visitas)));
-  return L.join('\n');
+  if (!E.TELEGRAM_CHAT) return console.log('Falta el número de chat de José Luis: todavía no se envía nada.');
+  if (E.MODO === 'prueba') { await tg('sendMessage', { chat_id: E.TELEGRAM_CHAT, text: '✅ Prueba del Biofy Hub: aquí llegará cada día a las 21:00 el resumen de los instaladores.' }); return console.log('Prueba enviada.'); }
+  if (!E.MODO && !toca(E.CRON || '', Date.now())) return console.log('Esta pasada no es la de las 21:00 de Madrid.');
+  const fecha = diaDe(Date.now()), qs = [];
+  for (const c of existsSync('q') ? readdirSync('q') : []) {
+    const r = `q/${c}/${fecha}.json`; if (!existsSync(r)) continue;
+    const q = await abre(JSON.parse(readFileSync(r, 'utf8')), JSON.parse(E.INST_PRIV)); if (q) qs.push({ ...q, carpeta: c });
+  }
+  const ms = mensajes(bloques(qs, fecha, JSON.parse(E.INST_LISTA)));
+  for (const text of ms) await tg('sendMessage', { chat_id: E.TELEGRAM_CHAT, text });
+  console.log('Resumen enviado.');
 }
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const arg = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : null; };
-  const S = JSON.parse(readFileSync(arg('quinielas'), 'utf8'));
-  const fecha = arg('fecha') || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
-  const H = { Authorization: 'Bearer ' + S.token, Accept: 'application/vnd.github+json' }, API = `https://api.github.com/repos/${S.owner}/${S.repo}`;
-  const lee = async u => { const r = await fetch(API + u, { headers: H }); if (!r.ok) throw new Error('GitHub no deja leer (' + r.status + ')'); return r.json(); };
-  const rutas = (await lee('/git/trees/HEAD?recursive=1')).tree.map(x => x.path).filter(p => new RegExp(`^q/[0-9a-f]+/${palabra(fecha)}\\.json$`).test(p));
-  const qs = [];
-  for (const p of rutas) qs.push(await abre(JSON.parse(Buffer.from((await lee('/contents/' + p)).content, 'base64').toString()), S.priv));
-  console.log(resume(qs, fecha));
-}
+if (process.env.RESUMEN === 'si') main(process.env).catch(e => { console.log(e.message); process.exit(1); });
