@@ -267,7 +267,7 @@ Hub.listo.then(async function () {
   const OFERTAS = ['Ultra', 'Plus', 'Bio', 'Minibio', 'Oferta recu'];
   const OFERTAS_TEC = ['CT MINI', 'CT STANDARD', 'CT PLUS', 'CT ULTRA'];   // consultores técnicos (Juan, 30/11)
   const ofertasDe = () => esTec(Q) ? OFERTAS_TEC : OFERTAS;
-  const COBROS = ['Efectivo', 'TPV', 'Transferencia', 'Pago a instalador'];   // «Pago a instalador»: Juan, 25/11
+  const COBROS = ['Efectivo', 'TPV', 'Transferencia', 'Pago a instalador'];   // «Pago a instalador»: Juan, 25/11; en la de los instaladores no sale (Juan, 30/11), salvo en visitas antiguas que ya lo tengan
   // Artículos: lista cerrada y por categorías, vinculada a las FICHAS DE PRODUCTO (Juan, 24/11): mismos nombres y categorías.
   // Sale de articulos.js, que el montaje del Hub hace con las fichas activas. Si quien rellena puede ver las fichas,
   // además se quitan las que un administrador haya eliminado desde PRODUCTOS.
@@ -704,7 +704,7 @@ Hub.listo.then(async function () {
     const cobro = `<div class="fila"><label class="c">Importe total (€)<input class="campo" name="importe" inputmode="decimal" value="${esc(conPuntos(v.importe))}"></label>
           <label class="c">1.ª cuota (€)<input class="campo" name="cuota1" inputmode="decimal" value="${esc(conPuntos(v.cuota1))}"></label>
           <label class="c">N.º de cuotas<input class="campo" name="cuotas" inputmode="numeric" value="${esc(v.cuotas)}"></label></div>
-        <div class="c">Forma de cobro (1.ª cuota)${radios('cobro', COBROS.map(o => [o, o]), v.cobro)}</div>`;
+        <div class="c">Forma de cobro (1.ª cuota)${radios('cobro', COBROS.filter(o => !inst || o !== 'Pago a instalador' || v.cobro === o).map(o => [o, o]), v.cobro)}</div>`;
     dlg.innerHTML = `<form class="dc ${!inst && v.resultado === 'venta' ? 'es-venta' : ''}" id="fv" novalidate>
       <h2>${i === null ? 'Nueva visita' : 'Visita ' + (i + 1)}</h2>
       <div class="fila"><label class="c">Cliente<input class="campo mayus" name="cliente" value="${esc(v.cliente)}" autocomplete="off" autocapitalize="characters" required></label>
