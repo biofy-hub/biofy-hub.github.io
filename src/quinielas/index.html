@@ -54,7 +54,7 @@ select.campo{appearance:none;background-image:linear-gradient(45deg,transparent 
 .seg input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
 .seg input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
 .seg.res input[value="conf"]:checked+span{background:var(--brand);border-color:var(--brand)}
-.seg.res input[value="nulo"]:checked+span{background:var(--ink-3);border-color:var(--ink-3)}
+.seg.res input[value="nulo"]:checked+span,.seg.res input[value="noloc"]:checked+span{background:var(--ink-3);border-color:var(--ink-3)}
 .seg.res input[value="demo"]:checked+span{background:var(--warn);border-color:var(--warn)}
 .seg.res input[value="venta"]:checked+span{background:var(--good);border-color:var(--good)}
 /* «¿Es tu coche?» (Juan, 26/11): obligatoria, con un cochecito que va andando */
@@ -95,7 +95,7 @@ select.campo{appearance:none;background-image:linear-gradient(45deg,transparent 
 .visita small{color:var(--ink-3);font-size:12.5px;display:block;margin-top:2px}
 .visita .imp{font-weight:800;font-size:15px;white-space:nowrap}
 .estado{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;display:inline-block;margin-top:6px}
-.estado.nulo{background:var(--surface-3);color:var(--ink-2)}
+.estado.nulo,.estado.noloc{background:var(--surface-3);color:var(--ink-2)}
 .estado.demo{background:var(--warn-soft);color:var(--warn)}
 .estado.conf,.estado.mant{background:var(--brand-soft);color:var(--brand-ink)}
 .estado.venta{background:var(--good-soft);color:var(--good)}
@@ -258,6 +258,7 @@ Hub.listo.then(async function () {
   const ORIGENES_VIP = ['VIP', 'VIP Biofy', 'MKT', 'Registros móviles'];
   const ORIGENES = ORIGENES_COM.concat(ORIGENES_VIP.filter(o => !ORIGENES_COM.includes(o)));   // todos, en orden (hoja de producción)
   const ORIGENES_TEC = ['Mantenimiento'];   // consultores técnicos: su único origen (Juan, 30/11)
+  const CLI_TIPO = { nuevo: 'Nuevo', antiguo: 'Antiguo' };   // consultores técnicos: el cliente es nuevo o antiguo, como en su cuadro (Juan, 30/11)
   const tipoDe = () => (PARA ? PARA.tipo : K.tipo) || '';
   const equipoDueno = () => (PARA ? PARA.equipo : K.equipoPropio) || '';
   const instalador = () => /Instalador/i.test(tipoDe());
@@ -307,11 +308,13 @@ Hub.listo.then(async function () {
     });
   }
   // «Confirmado» (Juan, 25/11): entra y entrega el economizador, pero no llega a hacer la demo. Orden: Confirmado · Nulo · Demo · Venta
-  const RES = { conf: 'Confirmado', mant: 'Mantenimiento', nulo: 'Nulo', demo: 'Demo', venta: 'Venta' };
+  const RES = { conf: 'Confirmado', mant: 'Mantenimiento', nulo: 'Nulo', noloc: 'Ilocalizable', demo: 'Demo', venta: 'Venta' };
   // Hasta dos resultados por visita (Juan, 26/11; p. ej. Confirmado y Demo): «resultado» es el más avanzado y «resultado2» el otro. Cuentan los dos.
+  // Venta a medias (consultores técnicos; Juan, 30/11): cuenta 0,5 en las ventas; la demo y el importe, enteros
+  const nVenta = x => x.media ? 0.5 : 1, cuentaVen = vs => vs.reduce((t, x) => t + nVenta(x), 0), coma = n => String(n).replace('.', ',');
   const ORDEN_RES = Object.keys(RES);
   const DOBLE = ['conf', 'demo'];   // en comerciales, la única pareja que se puede marcar a la vez
-  const parejaOk = (a, b) => a === 'mant' || b === 'mant' || (DOBLE.includes(a) && DOBLE.includes(b));   // «Mantenimiento» (consultores técnicos) va con cualquier otro (Juan, 30/11)
+  const parejaOk = (a, b) => ![a, b].includes('noloc') && (a === 'mant' || b === 'mant') || (DOBLE.includes(a) && DOBLE.includes(b));   // «Mantenimiento» (consultores técnicos) va con cualquier otro, menos Ilocalizable (Juan, 30/11)
   const tiene = (v, r) => v.resultado === r || v.resultado2 === r;
   const resultadosDe = v => [v.resultado, v.resultado2].filter(Boolean).sort((a, b) => ORDEN_RES.indexOf(a) - ORDEN_RES.indexOf(b));
   // Por ahora, «Confirmado» solo para los comerciales de Córdoba y Alicante (Juan, 25/11); VIP y consultores técnicos, como antes
@@ -436,8 +439,8 @@ Hub.listo.then(async function () {
       return { nulos: v.filter(x => x.resultado === 'nulo').length, demos: v.filter(x => x.demo).length, ventas: vm.length, conf: ok.length, pte: v.filter(x => x.resultado === 'pte').length,
         hechas: ok.length, importe: v.reduce((s, x) => s + num(x.importe), 0), cuota: v.reduce((s, x) => s + num(x.cuota1), 0) };
     }
-    return { confirmados: v.filter(x => tiene(x, 'conf')).length, mants: v.filter(x => tiene(x, 'mant')).length, nulos: v.filter(x => tiene(x, 'nulo')).length, demos: v.filter(x => tiene(x, 'demo')).length, ventas: ven.length,
-      conf: ven.filter(x => x.estado !== 'pte').length, pte: ven.filter(x => x.estado === 'pte').length,
+    return { confirmados: v.filter(x => tiene(x, 'conf')).length, mants: v.filter(x => tiene(x, 'mant')).length, ilocs: v.filter(x => tiene(x, 'noloc')).length, nulos: v.filter(x => tiene(x, 'nulo')).length, demos: v.filter(x => tiene(x, 'demo')).length, ventas: cuentaVen(ven),
+      conf: cuentaVen(ven.filter(x => x.estado !== 'pte')), pte: cuentaVen(ven.filter(x => x.estado === 'pte')),
       importe: ven.reduce((s, x) => s + num(x.importe), 0), cuota: ven.reduce((s, x) => s + num(x.cuota1), 0) };
   };
   const aviso = (t, mal) => { const d = document.createElement('div'); d.className = 'toast' + (mal ? ' mal' : ''); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); };
@@ -549,8 +552,8 @@ Hub.listo.then(async function () {
       ${Q.firmada ? `<div class="aviso-q bien">${ic('ok')}<span>Firmada el ${new Date(Q.firmada).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${Q.firmadaPor ? ' por ' + esc(Q.firmadaPor) : ''}.${Q.corregida ? ` Corregida después por ${esc(Q.corregidaPor || 'un administrador')} el ${new Date(Q.corregida).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.` : ''} ${esc(notaTarde(Q))} ${cerrada ? 'Han pasado más de 24 horas, así que ya no se puede cambiar. Si hay que corregir algo, pídeselo a un administrador.' : ADMIN && PARA ? 'Puedes corregirla: la firma se mantiene y queda apuntado que la has cambiado tú.' : 'Si cambias algo, habrá que volver a firmarla.' + (ADMIN ? '' : esVip(Q) ? ' Como VIP, puedes cambiarla también pasadas 24 horas (queda apuntado).' : ' Se puede cambiar hasta 24 horas después de firmarla.')}</span></div>` : ''}
       <div class="card bloque" style="animation-delay:80ms"><h2>${ic('hoja')}Resumen</h2><div class="resumen">
         <div><small>Visitas</small><b>${Q.visitas.length}</b></div>${esInst(Q) ? `<div class="ven"><small>Realizadas</small><b>${r.hechas}</b></div><div><small>Nulas</small><b>${r.nulos}</b></div><div><small>Pendientes</small><b>${r.pte}</b></div>
-        <div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>` : `${esTec(Q) || r.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${r.mants}</b></div>` : ''}${conConf(Q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div>
-        <div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}
+        <div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>` : `${esTec(Q) || r.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${r.mants}</b></div>` : ''}${esTec(Q) || r.ilocs ? `<div><small>Ilocalizables</small><b>${r.ilocs}</b></div>` : ''}${conConf(Q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div>
+        <div class="ven"><small>Ventas</small><b>${coma(r.ventas)}</b></div><div><small>Ventas cerradas</small><b>${coma(r.conf)}</b></div>`}
         <div><small>Importe total</small><b style="font-size:17px">${euros(r.importe)}</b></div><div><small>1.ª cuota</small><b style="font-size:17px">${euros(r.cuota)}</b></div></div></div>
       ${conConf(Q) ? `<div class="card bloque" id="cocheCard" style="animation-delay:100ms"><div class="coche-q${Q.coche ? '' : ' falta'}">
         <div class="coche-anim" aria-hidden="true"><i class="viento" style="top:18px;width:16px"></i><i class="viento" style="top:30px;width:22px;animation-delay:.3s"></i><i class="viento" style="top:40px;width:12px;animation-delay:.6s"></i>
@@ -595,8 +598,8 @@ Hub.listo.then(async function () {
       <span class="estado ${v.resultado === 'hecha' ? 'venta' : v.resultado === 'pte' ? 'pte' : 'nulo'}">${RES_INST[v.resultado] || '—'}</span>${v.demo ? ' <span class="estado demo">Demo</span>' : ''}${v.ventaMant ? ' <span class="estado venta">Venta de mantenimiento' + (v.mantImporte ? ' · ' + esc(v.mantImporte) + ' €' : '') + '</span>' : ''}</span>
       ${num(v.importe) ? `<span class="imp">${euros(num(v.importe))}</span>` : ''}</button>`;
     return `<button type="button" class="visita ${v.resultado}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
-      <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, v.origen, v.oferta].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}
-      ${resultadosDe(v).map(r => `<span class="estado ${r}">${RES[r]}</span>`).join(' ') || '<span class="estado">—</span>'}${v.resultado === 'venta' ? ` <span class="estado ${v.estado === 'pte' ? 'pte' : 'venta'}">${v.estado === 'pte' ? 'Pendiente' : 'Cerrada'}</span>` : ''}</span>
+      <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, v.origen, CLI_TIPO[v.cliTipo], v.oferta].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}
+      ${resultadosDe(v).map(r => `<span class="estado ${r}">${r === 'venta' && v.media ? 'Venta a medias' : RES[r]}</span>`).join(' ') || '<span class="estado">—</span>'}${v.resultado === 'venta' ? ` <span class="estado ${v.estado === 'pte' ? 'pte' : 'venta'}">${v.estado === 'pte' ? 'Pendiente' : 'Cerrada'}</span>` : ''}</span>
       ${v.resultado === 'venta' ? `<span class="imp">${euros(num(v.importe))}</span>` : ''}</button>`;
   }
   const pintaBarra = pintaEstado;
@@ -717,9 +720,11 @@ Hub.listo.then(async function () {
       <details class="extra-inst" ${v.importe || v.cobro ? 'open' : ''}><summary>Cobro (si lo hay)</summary><div class="solo-inst">${cobro}</div></details>`
       : `
       <div class="c">Origen del cliente${radios('origen', origenesDe().concat(v.origen && !origenesDe().includes(v.origen) ? [v.origen] : []).map(o => [o, o]), v.origen)}</div>
+      ${esTec(Q) ? `<div class="c" id="cCli" ${v.origen ? '' : 'style="display:none"'}>Cliente nuevo o antiguo${radios('cliTipo', Object.entries(CLI_TIPO).map(([k, t]) => [k, t.toUpperCase()]), v.cliTipo)}</div>` : ''}
       <div class="c">Tipo de oferta${radios('oferta', ofertasDe().concat(v.oferta && !ofertasDe().includes(v.oferta) ? [v.oferta] : []).map(o => [o, o]), v.oferta)}</div>
-      <div class="c">Resultado${conConf(Q) ? ' <small class="muted" style="font-weight:500">(Confirmado y Demo se pueden marcar juntos)</small>' : esTec(Q) ? ' <small class="muted" style="font-weight:500">(Mantenimiento se puede marcar junto con otro)</small>' : ''}${casillas('resultado', Object.entries(RES).filter(([k]) => k === 'conf' ? conConf(Q) || tiene(v, k) : k === 'mant' ? esTec(Q) || tiene(v, k) : true), resultadosDe(v), 'res')}</div>
+      <div class="c">Resultado${conConf(Q) ? ' <small class="muted" style="font-weight:500">(Confirmado y Demo se pueden marcar juntos)</small>' : esTec(Q) ? ' <small class="muted" style="font-weight:500">(Mantenimiento se puede marcar junto con otro, menos Ilocalizable)</small>' : ''}${casillas('resultado', Object.entries(RES).filter(([k]) => k === 'conf' ? conConf(Q) || tiene(v, k) : k === 'mant' || k === 'noloc' ? esTec(Q) || tiene(v, k) : true), resultadosDe(v), 'res')}</div>
       <div class="solo-venta">
+        ${esTec(Q) ? `<div class="c">Venta${radios('media', [['no', 'Entera'], ['si', 'A medias (0,5)']], v.media ? 'si' : 'no')}</div>` : ''}
         <div class="c">Estado de la venta${radios('estado', [['conf', 'Cerrada'], ['pte', 'Pendiente']], v.estado || 'conf')}</div>
         ${articulos}${cobro}
       </div>`}
@@ -736,6 +741,8 @@ Hub.listo.then(async function () {
     if (inst) {   // el importe sale al marcar mantenimiento (Juan, 30/11)
       f.elements.ventaMant.onchange = () => { dlg.querySelector('#cMant').style.display = f.elements.ventaMant.checked ? '' : 'none'; };
     }
+    const cCli = f.querySelector('#cCli');   // se despliega al elegir el origen
+    if (cCli) f.querySelectorAll('input[name="origen"]').forEach(x => x.addEventListener('change', () => { cCli.style.display = ''; }));
     if (!inst) f.querySelectorAll('input[name="resultado"]').forEach(x => x.onchange = () => {
       // Solo se pueden juntar Confirmado y Demo (Juan, 26/11); Nulo y Venta van siempre solos
       if (x.checked) f.querySelectorAll('input[name="resultado"]:checked').forEach(o => { if (o !== x && !parejaOk(o.value, x.value)) o.checked = false; });
@@ -757,9 +764,11 @@ Hub.listo.then(async function () {
         const rs = d.getAll('resultado').map(String).sort((a, b) => ORDEN_RES.indexOf(a) - ORDEN_RES.indexOf(b)).slice(-2);
         nv.resultado = rs[rs.length - 1] || ''; if (rs.length === 2) nv.resultado2 = rs[0];   // el principal es el más avanzado
         Object.assign(nv, { origen: g('origen'), oferta: g('oferta') });
-        falta = [!nv.cliente && 'el cliente', !nv.origen && 'el origen', !nv.resultado && 'el resultado'].filter(Boolean);
+        if (esTec(Q)) nv.cliTipo = g('cliTipo');
+        falta = [!nv.cliente && 'el cliente', !nv.origen && 'el origen', esTec(Q) && nv.origen && !nv.cliTipo && 'si el cliente es nuevo o antiguo', !nv.resultado && 'el resultado'].filter(Boolean);
         if (nv.resultado === 'venta') {
           Object.assign(nv, { estado: g('estado') || 'conf', articulos: arts(), importe: conPuntos(g('importe')), cuota1: conPuntos(g('cuota1')), cuotas: g('cuotas'), cobro: g('cobro') });
+          if (g('media') === 'si') nv.media = true;
           if (!nv.articulos.length) falta.push('al menos un artículo');
           if (!nv.importe) falta.push('el importe');
         }
@@ -890,10 +899,10 @@ Hub.listo.then(async function () {
     const tot = suma(vis), c = app.querySelector('#cuerpo');
     const cabecera = `<div class="card bloque"><h2>${ic('hoja')}${esc(tituloPeriodo())}${tipoFiltro ? ' · ' + esc(tipoFiltro) : ''}${comFiltro ? ' · ' + esc(comFiltro) : ''}</h2><div class="resumen">
         <div class="ven"><small>Firmadas</small><b>${cuenta(vis, 'si')}</b></div><div class="dem"><small>Sin firmar</small><b>${cuenta(vis, 'medio')}</b></div><div><small>Sin enviar</small><b style="color:var(--bad)">${cuenta(vis, 'no')}</b></div>
-        <div class="cnf"><small>Confirmados</small><b>${tot.confirmados || 0}</b></div>${tot.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${tot.mants}</b></div>` : ''}<div><small>Nulos</small><b>${tot.nulos || 0}</b></div><div><small>Demos</small><b>${tot.demos || 0}</b></div><div><small>Ventas</small><b>${tot.ventas || 0}</b></div><div><small>Importe</small><b style="font-size:17px">${euros(tot.importe)}</b></div></div></div>`;
+        <div class="cnf"><small>Confirmados</small><b>${tot.confirmados || 0}</b></div>${tot.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${tot.mants}</b></div>` : ''}${tot.ilocs ? `<div><small>Ilocalizables</small><b>${tot.ilocs}</b></div>` : ''}<div><small>Nulos</small><b>${tot.nulos || 0}</b></div><div><small>Demos</small><b>${tot.demos || 0}</b></div><div><small>Ventas</small><b>${coma(tot.ventas || 0)}</b></div><div><small>Importe</small><b style="font-size:17px">${euros(tot.importe)}</b></div></div></div>`;
     const avatar = n => `<span class="avq" data-n="${esc(n)}">${esc((n || '?').trim()[0])}</span>`;
     // Confirmados (25/11): siempre a los comerciales de Córdoba y Alicante; a los demás, solo si tienen alguno
-    const mini = (s, conf) => s ? `${conf || s.confirmados ? `<span class="c">${s.confirmados || 0} confirmados</span>` : ''}${s.mants ? `<span class="c">${s.mants} mantenimientos</span>` : ''}<span>${s.nulos || 0} nulos</span><span class="d">${s.demos || 0} demos</span><span class="v">${s.ventas || 0} ventas</span>` : '';
+    const mini = (s, conf) => s ? `${conf || s.confirmados ? `<span class="c">${s.confirmados || 0} confirmados</span>` : ''}${s.mants ? `<span class="c">${s.mants} mantenimientos</span>` : ''}${s.ilocs ? `<span>${s.ilocs} ilocalizables</span>` : ''}<span>${s.nulos || 0} nulos</span><span class="d">${s.demos || 0} demos</span><span class="v">${coma(s.ventas || 0)} ventas</span>` : '';
     let filas = [], html = '';
     if (desde === hasta || comFiltro) {
       // Un día (todas las personas) o una persona (todos sus días): una fila por quiniela
@@ -927,19 +936,19 @@ Hub.listo.then(async function () {
     c.querySelectorAll('.avq[data-n]').forEach(a => Hub.foto(a.dataset.n).then(u => { if (u) a.innerHTML = `<img src="${u}" alt="">`; }));
   }
   const resTexto = (q, v) => esInst(q) ? [RES_INST[v.resultado] || '', v.demo && 'demo', v.ventaMant && 'venta de mantenimiento' + (v.mantImporte ? ' (' + esc(v.mantImporte) + ' €)' : '')].filter(Boolean).join(' · ')
-    : resultadosDe(v).map(r => RES[r]).join(' + ') + (v.resultado === 'venta' ? (v.estado === 'pte' ? ' · Pendiente' : ' · Cerrada') : '');
+    : resultadosDe(v).map(r => r === 'venta' && v.media ? 'Venta a medias' : RES[r]).join(' + ') + (v.resultado === 'venta' ? (v.estado === 'pte' ? ' · Pendiente' : ' · Cerrada') : '');
   function detalle(q) {
     const r = resumen(q);
     app.innerHTML = `<button class="volver-q" type="button" id="volver">${ic('izq')}Volver a la lista</button>
       <div class="q-cab"><div><h1>${esc(q.comercial)}</h1><p>Quiniela diaria · ${esc(fechaLarga(q.fecha))} · ${esc(q.delegacion)}${q.ruta ? ' · Ruta: ' + esc(q.ruta) : ''}${q.coche ? ' · Su coche: ' + (q.coche === 'si' ? 'Sí' : 'No') + (q.coche === 'no' && q.companero ? ' · Va con ' + esc(q.companero) : '') : ''}</p></div>
         <div class="no-imprimir" style="display:flex;gap:8px"><button class="btn chico" type="button" id="pdfq">${ic('excel')}Descargar PDF</button><button class="btn chico sec" type="button" id="impq">${ic('imprimir')}Imprimir</button></div></div>
       <div class="tabla-c"><table class="t"><thead><tr><th>#</th><th>Cliente</th><th>Población</th><th>${esInst(q) ? 'Trabajo' : 'Oferta'}</th><th>Origen</th><th>Artículos (entrega)</th><th>Importe</th><th>1.ª cuota</th><th>Cobro</th><th class="n">Cuotas</th><th>Resultado</th></tr></thead><tbody>
-      ${q.visitas.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(v.cliente)}</td><td>${esc(v.poblacion)}</td><td>${esc(v.oferta || v.trabajo || '')}</td><td>${esc(v.origen)}</td>
+      ${q.visitas.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(v.cliente)}</td><td>${esc(v.poblacion)}</td><td>${esc(v.oferta || v.trabajo || '')}</td><td>${esc([v.origen, CLI_TIPO[v.cliTipo]].filter(Boolean).join(' · '))}</td>
         <td>${esc((v.articulos || []).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · '))}${esInst(q) && v.obs ? `<br><small class="muted">Obs.: ${esc(v.obs)}</small>` : ''}</td><td>${v.resultado === 'venta' || num(v.importe) ? euros(num(v.importe)) : ''}</td><td>${v.resultado === 'venta' || num(v.cuota1) ? euros(num(v.cuota1)) : ''}</td>
         <td>${esc(v.cobro || '')}</td><td class="n">${esc(v.cuotas || '')}</td><td>${resTexto(q, v)}</td></tr>`).join('') || '<tr><td colspan="11" class="cero">Sin visitas</td></tr>'}
       <tr class="tot"><td colspan="6">Total</td><td>${euros(r.importe)}</td><td>${euros(r.cuota)}</td><td colspan="3"></td></tr></tbody></table></div>
       <div class="card bloque" style="margin-top:14px"><h2>Resumen</h2><div class="resumen">${esInst(q) ? `<div><small>Nulos</small><b>${r.nulos}</b></div><div><small>Realizadas</small><b>${r.conf}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>`
-        : `${esTec(q) || r.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${r.mants}</b></div>` : ''}${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}</div></div>
+        : `${esTec(q) || r.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${r.mants}</b></div>` : ''}${esTec(q) || r.ilocs ? `<div><small>Ilocalizables</small><b>${r.ilocs}</b></div>` : ''}${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${coma(r.ventas)}</b></div><div><small>Ventas cerradas</small><b>${coma(r.conf)}</b></div>`}</div></div>
       <div class="card bloque"><h2>Firma</h2>${q.firma ? `<img class="firma-img" src="${q.firma}" alt="Firma de ${esc(q.comercial)}"><p class="muted" style="font-size:13px;margin-top:6px">Firmada el ${new Date(q.firmada).toLocaleString('es-ES')}${q.firmadaPor ? ' por ' + esc(q.firmadaPor) + ', en nombre del comercial' : ''}${q.corregida ? `. Corregida después por ${esc(q.corregidaPor || 'un administrador')} el ${new Date(q.corregida).toLocaleString('es-ES')}` : ''}${q.cambiadaTarde ? '. ' + esc(notaTarde(q).trim()) : ''}</p>` : '<p class="muted">Sin firmar todavía.</p>'}</div>`;
     app.querySelector('#volver').onclick = () => vistaDia();
     app.querySelector('#pdfq').onclick = e => pdfQuiniela(q, e.currentTarget);
@@ -951,7 +960,7 @@ Hub.listo.then(async function () {
      Comerciales, VIP, consultores técnicos e instaladores salen solas de las quinielas.
      Teleoperadoras y mailing las rellena a mano su coordinadora (como el papel, pero digital). */
   const contar = (q, f) => q ? q.visitas.filter(f).length : 0;
-  const hojaOrigenes = (os, conf, mant) => os.flatMap(o => (conf ? [['conf', 'Conf']] : mant ? [['mant', 'Mant']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: o, s: t, v: q => contar(q, x => x.origen === o && tiene(x, r)) })))
+  const hojaOrigenes = (os, conf) => os.flatMap(o => (conf ? [['conf', 'Conf']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: o, s: t, v: q => contar(q, x => x.origen === o && tiene(x, r)) })))
     .concat([{ g: 'Total ventas', s: '', v: q => contar(q, x => tiene(x, 'venta')) }]);
   const pct = (g, a, b) => ({ g, s: '%', pct: [a, b] });
   const MANUAL_TEL = ['Registros móviles', 'MKT'].flatMap(o => ['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map(t => ({ g: o, s: t, m: true })));
@@ -959,10 +968,17 @@ Hub.listo.then(async function () {
   const HOJAS_DEF = {
     com: { nombre: 'Comerciales', deleg: true, cols: () => hojaOrigenes(ORIGENES_COM, true), texto: 'Sale sola de las quinielas: confirmados, nulos, demos y ventas de cada comercial por origen del cliente.' },
     vip: { nombre: 'VIP', cols: () => hojaOrigenes(ORIGENES_VIP), texto: 'Sale sola de las quinielas de los VIP, por sus orígenes.' },
-    tec: { nombre: 'Consultores técnicos', cols: (qs = []) => {   // sus quinielas de antes del 30/11 tienen otros orígenes: esas columnas salen solo si se usaron en las fechas
-      const otros = [...new Set(qs.flatMap(q => q.visitas.map(v => v.origen)))].filter(o => o && !ORIGENES_TEC.includes(o));
-      return hojaOrigenes(ORIGENES_TEC.concat(ORIGENES.filter(o => otros.includes(o))), false, true);
-    }, texto: 'Sale sola de las quinielas de los consultores técnicos: mantenimientos, nulos, demos y ventas.' },
+    // Como su cuadro (NUEVOS y ANTIGUOS) más «Mant»; CED = todas las visitas, Demo incluye las ventas y los % son sobre CED. Las visitas sin nuevo/antiguo (antes de la 3.3) van por su origen y solo salen si las hay
+    tec: { nombre: 'Consultores técnicos', cols: (qs = []) => {
+      const cols = [], ceds = [], demo = x => tiene(x, 'demo') || tiene(x, 'venta');
+      const grupo = (g, es) => { const ced = cols.length; ceds.push(ced); const n = (t, f) => cols.push({ g, s: t, v: q => contar(q, x => es(x) && f(x)) }), por = (t, f) => { n(t, f); cols.push(pct(g, cols.length - 1, ced)); };
+        n('CED', () => true); n('Mant', x => tiene(x, 'mant')); por('Nul', x => tiene(x, 'nulo')); por('No loc', x => tiene(x, 'noloc')); por('Demo', demo); cols.push({ g, s: 'Vent', v: q => q ? cuentaVen(q.visitas.filter(x => es(x) && tiene(x, 'venta'))) : 0 }); cols.push(pct(g, cols.length - 1, ced)); };
+      grupo('Nuevos', x => x.cliTipo === 'nuevo'); grupo('Antiguos', x => x.cliTipo === 'antiguo');
+      const sin = [...new Set(qs.flatMap(q => q.visitas.filter(v => !v.cliTipo).map(v => v.origen || '')))];
+      sin.forEach(o => grupo('Sin indicar' + (o ? ' · ' + o : ''), x => !x.cliTipo && (x.origen || '') === o));
+      cols.push({ g: 'Total ventas', s: 'N.º', v: q => q ? cuentaVen(q.visitas.filter(x => tiene(x, 'venta'))) : 0 }, { g: 'Total ventas', s: '%', pct: [cols.length, ceds] });
+      return cols;
+    }, texto: 'Sale sola de las quinielas de los consultores técnicos, como su cuadro: clientes nuevos y antiguos. CED son todas las visitas, Demo incluye las ventas y los porcentajes son sobre CED.' },
     inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro.', cols: () => [
       { g: 'Instalaciones', s: '', v: q => q ? q.visitas.length : 0 },
       { g: 'Nulos', s: 'N.º', v: q => contar(q, x => x.resultado === 'nulo') }, pct('Nulos', 1, 0),
@@ -981,12 +997,13 @@ Hub.listo.then(async function () {
   const hojasVisibles = () => COORD ? [COORD] : GLOBAL ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'] : JEFE && K.verHojas ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'].filter(h => K.verHojas.includes(h)) : JEFE && K.equipoJefe ? [hojaDeEquipo(K.equipoJefe)] : ['com'];
   const puedeEditar = h => HOJAS_DEF[h].manual && (COORD === h || ADMIN);
   const OG_HOJA = { 'Registros móviles': 'og-reg', 'MKT': 'og-mkt', 'Autocaptado': 'og-aut', 'Guía': 'og-gui', 'VIP': 'og-vip', 'VIP Biofy': 'og-vib', 'Mantenimiento': 'og-man', 'Demos com': 'og-aut',
-    'Instalaciones': 'og-reg', 'Nulos': 'og-nul', 'Realizadas': 'og-aut', 'Dispositivos': 'og-gui', 'Demos': 'og-mkt', 'Venta mantenimiento': 'og-man' };
+    'Nuevos': 'og-reg', 'Antiguos': 'og-man', 'Instalaciones': 'og-reg', 'Nulos': 'og-nul', 'Realizadas': 'og-aut', 'Dispositivos': 'og-gui', 'Demos': 'og-mkt', 'Venta mantenimiento': 'og-man' };
   const DIAS_L = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
   let diaHoja = '';   // filtro por día de las hojas (Juan, 30/11): '' = toda la semana
   let hojaSel = null, modoHoja = 'semana', mesHoja = hoyISO().slice(0, 7);
   // Valor de cada columna en una fila (las de % y total se calculan con las demás)
-  const completa = (cols, vals) => cols.map((c, k) => c.pct ? (vals[c.pct[1]] ? Math.round(100 * vals[c.pct[0]] / vals[c.pct[1]]) : null) : c.suma ? c.suma.reduce((t, i) => t + (vals[i] || 0), 0) : (vals[k] || 0));
+  const baseP = (c, vals) => [].concat(c.pct[1]).reduce((t, i) => t + (vals[i] || 0), 0);   // el % puede ir sobre una columna o sobre la suma de varias
+  const completa = (cols, vals) => cols.map((c, k) => c.pct ? (baseP(c, vals) ? Math.round(100 * vals[c.pct[0]] / baseP(c, vals)) : null) : c.suma ? c.suma.reduce((t, i) => t + (vals[i] || 0), 0) : (vals[k] || 0));
   const sumaFilas = (cols, filas) => completa(cols, cols.map((c, k) => (c.pct || c.suma) ? 0 : filas.reduce((t, f) => t + (f[k] || 0), 0)));
 
   /* ---- Almacén de las hojas a mano: h/<hoja>/<lunes>.json, cifrado con la llave de las hojas ---- */
@@ -1063,7 +1080,7 @@ Hub.listo.then(async function () {
     const vacio = cols.map(() => null);
     const og = c => OG_HOJA[c.g] || '';
     const celda = (c, x, k, ed, p, d) => ed && c.m ? `<td class="n ${og(c)} ${c.s === cols[0].s || (k && cols[k - 1].g !== c.g) ? 'bl' : ''}"><input class="num-h" inputmode="numeric" data-u="${esc(p.uid)}" data-d="${d}" data-k="${k}" value="${x == null || x === 0 && !((datosHoja.dato.datos[p.uid] || {})[d]) ? '' : x}" aria-label="${esc(p.nombre + ' ' + c.g + ' ' + c.s)}"></td>`
-      : `<td class="n ${og(c)} ${k === 0 || cols[k - 1].g !== c.g ? 'bl' : ''} ${x ? '' : 'cero'}">${x == null ? '' : c.pct ? x + ' %' : x}</td>`;
+      : `<td class="n ${og(c)} ${k === 0 || cols[k - 1].g !== c.g ? 'bl' : ''} ${x ? '' : 'cero'}">${x == null ? '' : c.pct ? x + ' %' : coma(x)}</td>`;
     const fila = (p, vals, i, d, ed) => `<tr><td class="n">${i + 1}º</td><td>${esc(p.nombre)}</td>${(vals || vacio).map((x, k) => celda(cols[k], x, k, ed, p, d)).join('')}</tr>`;
     const totFila = (t, filas) => `<tr class="tot"><td></td><td>${t}</td>${sumaFilas(cols, filas).map((x, k) => celda(cols[k], x, k, false)).join('')}</tr>`;
     // Cabecera de dos filas: grupos y subcolumnas
@@ -1203,28 +1220,28 @@ Hub.listo.then(async function () {
         if (inst) return [v.cliente, v.poblacion, v.trabajo || '', '', art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
           num(v.importe) ? euros(num(v.importe)) : '', num(v.cuota1) ? euros(num(v.cuota1)) : '', v.cobro || '', v.cuotas || '',
           X(v.resultado === 'hecha'), X(v.resultado === 'nulo'), X(v.demo), v.ventaMant ? v.mantImporte || 'X' : '', X(v.resultado === 'pte')];
-        return [v.cliente, v.poblacion, v.oferta, v.origen, art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
+        return [v.cliente, v.poblacion, v.oferta, v.origen + (v.cliTipo ? '\n' + CLI_TIPO[v.cliTipo].toUpperCase() : ''), art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
           venta ? euros(num(v.importe)) : '', venta ? euros(num(v.cuota1)) : '', venta ? v.cobro || '' : '', venta ? v.cuotas || '' : '',
-          X(tiene(v, tec ? 'mant' : 'conf')), X(tiene(v, 'nulo')), X(tiene(v, 'demo')), X(venta), X(venta && v.estado === 'pte')];
+          X(tiene(v, tec ? 'mant' : 'conf')), X(tiene(v, 'nulo')), ...(tec ? [X(tiene(v, 'noloc'))] : []), X(tiene(v, 'demo')), venta && v.media ? '1/2' : X(venta), X(venta && v.estado === 'pte')];
       });
-      while (filas.length < 10) filas.push(new Array(21).fill(''));
+      while (filas.length < 10) filas.push(new Array(tec ? 22 : 21).fill(''));
       const r = resumen(q);
-      filas.push([{ content: 'TOTAL', colSpan: 12, styles: { halign: 'right', fontStyle: 'bold' } }, { content: euros(r.importe), styles: { fontStyle: 'bold' } }, { content: euros(r.cuota), styles: { fontStyle: 'bold' } }, { content: '', colSpan: 7 }]);
+      filas.push([{ content: 'TOTAL', colSpan: 12, styles: { halign: 'right', fontStyle: 'bold' } }, { content: euros(r.importe), styles: { fontStyle: 'bold' } }, { content: euros(r.cuota), styles: { fontStyle: 'bold' } }, { content: '', colSpan: tec ? 8 : 7 }]);
       doc.autoTable({
         startY: 44, margin: { left: 10, right: 10 }, theme: 'grid',
-        head: [['NOMBRE', 'POBLACIÓN', inst ? 'TRABAJO' : 'TIPO\nOFERTA', inst ? '' : 'ORIGEN\nCLIENTE', 'ARTÍCULO 1', 'ENTREGA', 'ARTÍCULO 2', 'ENTREGA', 'ARTÍCULO 3', 'ENTREGA', 'ARTÍCULO 4', 'ENTREGA', 'IMPORTE\nTOTAL', '1ª CUOTA', 'FORMA\nCOBRO', 'Nº\nCUOTAS', inst ? 'REALIZ.' : tec ? 'MANT.' : 'CONF', 'NULO', 'DEMO', inst ? 'V.\nMANT.' : 'VENTA', 'PTE']],
+        head: [['NOMBRE', 'POBLACIÓN', inst ? 'TRABAJO' : 'TIPO\nOFERTA', inst ? '' : 'ORIGEN\nCLIENTE', 'ARTÍCULO 1', 'ENTREGA', 'ARTÍCULO 2', 'ENTREGA', 'ARTÍCULO 3', 'ENTREGA', 'ARTÍCULO 4', 'ENTREGA', 'IMPORTE\nTOTAL', '1ª CUOTA', 'FORMA\nCOBRO', 'Nº\nCUOTAS', inst ? 'REALIZ.' : tec ? 'MANT.' : 'CONF', 'NULO', ...(tec ? ['ILOC.'] : []), 'DEMO', inst ? 'V.\nMANT.' : 'VENTA', 'PTE']],
         body: filas,
         styles: { font: 'helvetica', fontSize: 6.6, cellPadding: 1.1, lineColor: N, lineWidth: 0.2, textColor: N, valign: 'middle', minCellHeight: 6.2 },
         headStyles: { fillColor: G, textColor: N, fontStyle: 'bold', halign: 'center', fontSize: 5.8, cellPadding: 0.7 },
-        columnStyles: { 0: { cellWidth: tec ? 26 : 30 }, 1: { cellWidth: 17 }, 2: { cellWidth: tec ? 15.5 : 11, halign: 'center' }, 3: { cellWidth: tec ? 18.5 : 15, halign: 'center' }, 5: { cellWidth: 12.5, halign: 'center' }, 7: { cellWidth: 12.5, halign: 'center' }, 9: { cellWidth: 12.5, halign: 'center' }, 11: { cellWidth: 12.5, halign: 'center' }, 12: { cellWidth: 15, halign: 'right' }, 13: { cellWidth: 13, halign: 'right' }, 14: { cellWidth: 12, halign: 'center' }, 15: { cellWidth: 11, halign: 'center' }, 16: { cellWidth: 8.5, halign: 'center' }, 17: { cellWidth: 8.5, halign: 'center' }, 18: { cellWidth: 8.5, halign: 'center' }, 19: { cellWidth: 8.5, halign: 'center' }, 20: { cellWidth: 8.5, halign: 'center' } }
+        columnStyles: { 0: { cellWidth: tec ? 26 : 30 }, 1: { cellWidth: 17 }, 2: { cellWidth: tec ? 15.5 : 11, halign: 'center' }, 3: { cellWidth: tec ? 18.5 : 15, halign: 'center' }, 5: { cellWidth: 12.5, halign: 'center' }, 7: { cellWidth: 12.5, halign: 'center' }, 9: { cellWidth: 12.5, halign: 'center' }, 11: { cellWidth: 12.5, halign: 'center' }, 12: { cellWidth: 15, halign: 'right' }, 13: { cellWidth: 13, halign: 'right' }, 14: { cellWidth: 12, halign: 'center' }, 15: { cellWidth: 11, halign: 'center' }, 16: { cellWidth: 8.5, halign: 'center' }, 17: { cellWidth: 8.5, halign: 'center' }, 18: { cellWidth: 8.5, halign: 'center' }, 19: { cellWidth: 8.5, halign: 'center' }, 20: { cellWidth: 8.5, halign: 'center' }, ...(tec ? { 21: { cellWidth: 8.5, halign: 'center' } } : {}) }
       });
       // Resumen y firma
       let y = doc.lastAutoTable.finalY + 8;
       if (y > 170) { doc.addPage(); y = 20; }
       const yRes = y;
       doc.autoTable({ startY: y, margin: { left: 95 }, tableWidth: 107, theme: 'grid',
-        head: [[{ content: 'RESUMEN', colSpan: 8, styles: { halign: 'center' } }]],
-        body: [inst ? ['NULOS', r.nulos, 'REALIZ.', r.conf, 'DEMOS', r.demos, 'V. MANT.', r.ventas] : [tec ? 'MANT.' : 'CONF', tec ? r.mants : r.confirmados, 'NULOS', r.nulos, 'DEMOS', r.demos, 'VENTAS', r.ventas]],
+        head: [[{ content: 'RESUMEN', colSpan: tec ? 10 : 8, styles: { halign: 'center' } }]],
+        body: [inst ? ['NULOS', r.nulos, 'REALIZ.', r.conf, 'DEMOS', r.demos, 'V. MANT.', r.ventas] : [tec ? 'MANT.' : 'CONF', tec ? r.mants : r.confirmados, 'NULOS', r.nulos, ...(tec ? ['ILOC.', r.ilocs] : []), 'DEMOS', r.demos, 'VENTAS', coma(r.ventas)]],
         styles: { fontSize: 8, lineColor: N, lineWidth: 0.2, textColor: N, halign: 'center' }, headStyles: { fillColor: [255, 255, 255], textColor: N, fontStyle: 'normal', fontSize: 9 } });
       y = doc.lastAutoTable.finalY + 10;
       if (q.firma) { try { doc.addImage(q.firma, 'PNG', 222, y - 6, 55, 18); } catch (e) {} }
@@ -1278,7 +1295,7 @@ Hub.listo.then(async function () {
     return conEspera(boton, async () => {
       await carga('excel');
       const wb = new window.ExcelJS.Workbook(); wb.creator = 'Biofy Hub';
-      const ws = wb.addWorksheet(D.nombre.toUpperCase().slice(0, 30), { pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } } });
+      const ws = wb.addWorksheet(D.nombre.toUpperCase().slice(0, 30), { pageSetup: { paperSize: 9, orientation: cols.length > 18 ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } } });
       const DIAS = ['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES'];
       const col = n => { let t = ''; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
       const C0 = 4, ult = C0 + cols.length - 1;   // A día, B nº, C nombre, luego las columnas
@@ -1302,7 +1319,7 @@ Hub.listo.then(async function () {
       // fórmulas de las columnas calculadas en una fila
       const calcula = fila => cols.forEach((c, i) => {
         const L = col(C0 + i);
-        if (c.pct) { ws.getCell(fila, C0 + i).value = { formula: `IFERROR(${col(C0 + c.pct[0])}${fila}/${col(C0 + c.pct[1])}${fila},"")` }; ws.getCell(fila, C0 + i).numFmt = '0%'; }
+        if (c.pct) { ws.getCell(fila, C0 + i).value = { formula: `IFERROR(${col(C0 + c.pct[0])}${fila}/SUM(${[].concat(c.pct[1]).map(i => col(C0 + i) + fila).join(',')}),"")` }; ws.getCell(fila, C0 + i).numFmt = '0%'; }
         if (c.suma) ws.getCell(fila, C0 + i).value = { formula: `IF(COUNT(${c.suma.map(j => col(C0 + j) + fila).join(',')})=0,"",SUM(${c.suma.map(j => col(C0 + j) + fila).join(',')}))` };
         void L;
       });
