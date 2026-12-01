@@ -79,6 +79,8 @@ export function toca(cron, ahora) {
   const dif = (+p.hour - new Date(ahora).getUTCHours() + 24) % 24;
   return +cron.split(' ')[1] + dif === 21;
 }
+// Día de la pasada: el de su hora prevista (la última vez que tocaba), aunque GitHub la lance muchas horas tarde (el 01/12 llegó 13 h después)
+export function prevista(cron, ahora) { const d = new Date(ahora); d.setUTCHours(+cron.split(' ')[1], 0, 0, 0); if (+d > ahora) d.setUTCDate(d.getUTCDate() - 1); return +d; }
 export const diaDe = ahora => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(ahora - 4 * 3600e3));   // aunque arranque pasada la medianoche
 
 export async function main(E) {
@@ -95,15 +97,19 @@ export async function main(E) {
     return;
   }
   if (!E.TELEGRAM_CHAT) return console.log('Falta el número de chat de José Luis: todavía no se envía nada.');
-  if (E.MODO === 'prueba') { await tg('sendMessage', { chat_id: E.TELEGRAM_CHAT, text: '✅ Prueba del Biofy Hub: aquí llegará cada día a las 21:00 el resumen de los instaladores.' }); return console.log('Prueba enviada.'); }
-  if (!E.MODO && !toca(E.CRON || '', Date.now())) return console.log('Esta pasada no es la de las 21:00 de Madrid.');
-  const fecha = diaDe(Date.now()), qs = [];
+  const chats = E.TELEGRAM_CHAT.split(',').map(x => x.trim()).filter(Boolean);   // una o varias personas
+  const envia = async text => { let mal = 0; for (const chat_id of chats) await tg('sendMessage', { chat_id, text }).catch(() => mal++); if (mal) throw new Error(`No ha llegado a ${mal} de ${chats.length}`); };
+  if (E.MODO === 'prueba') { await envia( '✅ Prueba del Biofy Hub: aquí llegará cada día a las 21:00 el resumen de los instaladores.'); return console.log('Prueba enviada.'); }
+  if (!E.MODO && !toca(E.CRON || '', prevista(E.CRON || '0 20', Date.now()))) return console.log('Esta pasada no es la de las 21:00 de Madrid.');
+  const fecha = E.MODO ? diaDe(Date.now()) : diaDe(prevista(E.CRON, Date.now())), qs = [];
   for (const c of existsSync('q') ? readdirSync('q') : []) {
     const r = `q/${c}/${fecha}.json`; if (!existsSync(r)) continue;
     const q = await abre(JSON.parse(readFileSync(r, 'utf8')), JSON.parse(E.INST_PRIV)); if (q) qs.push({ ...q, carpeta: c });
   }
   const ms = mensajes(bloques(qs, fecha, JSON.parse(E.INST_LISTA)));
-  for (const text of ms) await tg('sendMessage', { chat_id: E.TELEGRAM_CHAT, text });
+  let fallo = null;
+  for (const text of ms) await envia(text).catch(e => { fallo = e; });
+  if (fallo) throw fallo;
   console.log('Resumen enviado.');
 }
 if (process.env.RESUMEN === 'si') main(process.env).catch(e => { console.log(e.message); process.exit(1); });

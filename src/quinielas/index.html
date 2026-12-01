@@ -218,7 +218,9 @@ dialog h2{font-size:19px;font-weight:800}
 .pestanas .s{display:none}
 @media (max-width:600px){.pestanas{display:flex;width:100%}.pestanas button{flex:1;justify-content:center;padding:8px 6px;font-size:13px}.pestanas .l{display:none}.pestanas .s{display:inline}.barra-q .estado-g{display:none}.barra-q .der{width:100%;min-width:0}.barra-q .der .btn{flex:1 1 0;min-width:0;padding:0 8px;font-size:13.5px;white-space:nowrap}}
 /* Imprimir: la quiniela como en papel */
+@media screen{.solo-imprimir{display:none}}
 @media print{
+  .solo-imprimir:not(:empty){break-before:page}
   header.top,#hub-volver,.pestanas,.barra-q,.volver-q,.no-imprimir,.toast{display:none!important}
   body{background:#fff;color:#000}
   .bloque,.tabla-c{box-shadow:none;border-color:#999;animation:none}
@@ -254,8 +256,8 @@ Hub.listo.then(async function () {
 
   /* ---------- Listas (Juan, 23/11) ---------- */
   // Orígenes según el tipo de persona en ACCESOS (Juan, 24/11): los VIP tienen los suyos.
-  const ORIGENES_COM = ['Registros móviles', 'MKT', 'Autocaptado', 'Guía'];
-  const ORIGENES_VIP = ['VIP', 'VIP Biofy', 'MKT', 'Registros móviles'];
+  const ORIGENES_COM = ['Registros móviles', 'MKT', 'Autocaptado'];   // sin Guía desde el 01/12 (Juan); las visitas antiguas lo conservan
+  const ORIGENES_VIP = ['VIP', 'VIP Biofy', 'VIP Especial', 'MKT', 'Registros móviles'];
   const ORIGENES = ORIGENES_COM.concat(ORIGENES_VIP.filter(o => !ORIGENES_COM.includes(o)));   // todos, en orden (hoja de producción)
   const ORIGENES_TEC = ['Mantenimiento'];   // consultores técnicos: su único origen (Juan, 30/11)
   const CLI_TIPO = { nuevo: 'Nuevo', antiguo: 'Antiguo' };   // consultores técnicos: el cliente es nuevo o antiguo, como en su cuadro (Juan, 30/11)
@@ -551,7 +553,7 @@ Hub.listo.then(async function () {
       ${Q.firmada ? `<div class="aviso-q bien">${ic('ok')}<span>Firmada el ${new Date(Q.firmada).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${Q.firmadaPor ? ' por ' + esc(Q.firmadaPor) : ''}.${Q.corregida ? ` Corregida después por ${esc(Q.corregidaPor || 'un administrador')} el ${new Date(Q.corregida).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.` : ''} ${esc(notaTarde(Q))} ${cerrada ? 'Han pasado más de 24 horas, así que ya no se puede cambiar. Si hay que corregir algo, pídeselo a un administrador.' : ADMIN && PARA ? 'Puedes corregirla: la firma se mantiene y queda apuntado que la has cambiado tú.' : 'Si cambias algo, habrá que volver a firmarla.' + (ADMIN ? '' : esVip(Q) ? ' Como VIP, puedes cambiarla también pasadas 24 horas (queda apuntado).' : ' Se puede cambiar hasta 24 horas después de firmarla.')}</span></div>` : ''}
       <div class="card bloque" style="animation-delay:80ms"><h2>${ic('hoja')}Resumen</h2><div class="resumen">
         <div><small>Visitas</small><b>${Q.visitas.length}</b></div>${esInst(Q) ? `<div class="ven"><small>Realizadas</small><b>${r.hechas}</b></div><div><small>Nulas</small><b>${r.nulos}</b></div><div><small>Pendientes</small><b>${r.pte}</b></div>
-        <div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>` : `${esTec(Q) || r.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${r.mants}</b></div>` : ''}${esTec(Q) || r.ilocs ? `<div><small>Ilocalizables</small><b>${r.ilocs}</b></div>` : ''}${conConf(Q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div>
+        <div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>` : `${esTec(Q) || r.mants ? `<div class="cnf"><small>Mant.</small><b>${r.mants}</b></div>` : ''}${esTec(Q) || r.ilocs ? `<div><small>Ilocaliz.</small><b>${r.ilocs}</b></div>` : ''}${conConf(Q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div>
         <div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}
         <div><small>Importe total</small><b style="font-size:17px">${euros(r.importe)}</b></div><div><small>1.ª cuota</small><b style="font-size:17px">${euros(r.cuota)}</b></div></div></div>
       ${conConf(Q) ? `<div class="card bloque" id="cocheCard" style="animation-delay:100ms"><div class="coche-q${Q.coche ? '' : ' falta'}">
@@ -763,7 +765,7 @@ Hub.listo.then(async function () {
         nv.resultado = rs[rs.length - 1] || ''; if (rs.length > 1) nv.resultado2 = rs[rs.length - 2]; if (rs.length > 2) nv.resultado3 = rs[0];   // el principal es el más avanzado
         Object.assign(nv, { origen: g('origen'), oferta: g('oferta') });
         if (esTec(Q)) nv.cliTipo = g('cliTipo');
-        falta = [!nv.cliente && 'el cliente', !nv.origen && 'el origen', esTec(Q) && nv.origen && !nv.cliTipo && 'si el cliente es nuevo o antiguo', !nv.resultado && 'el resultado'].filter(Boolean);
+        falta = [!nv.cliente && 'el cliente', !nv.origen && 'el origen', esTec(Q) && !nv.cliTipo && 'si el cliente es nuevo o antiguo', !nv.resultado && 'el resultado'].filter(Boolean);
         if (nv.resultado === 'venta') {
           Object.assign(nv, { estado: g('estado') || 'conf', articulos: arts(), importe: conPuntos(g('importe')), cuota1: conPuntos(g('cuota1')), cuotas: g('cuotas'), cobro: g('cobro') });
           if (!nv.articulos.length) falta.push('al menos un artículo');
@@ -783,6 +785,8 @@ Hub.listo.then(async function () {
     if (!Q.delegacion) { aviso('Elige tu delegación antes de firmar.', true); return; }
     if (conConf(Q) && !Q.coche) { aviso('Marca si es tu coche (Sí o No) antes de firmar.', true); const cc = app.querySelector('#cocheCard'); if (cc) cc.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (faltaComp(Q)) { aviso('Elige con qué compañero vas antes de firmar.', true); const cc = app.querySelector('#cocheCard'); if (cc) cc.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const sinTipo = esTec(Q) ? Q.visitas.filter(v => !v.cliTipo) : [];   // nuevo o antiguo, obligatorio (Juan, 01/12): tampoco se firma sin él
+    if (sinTipo.length) { aviso('Falta marcar si el cliente es nuevo o antiguo en ' + sinTipo.map(v => v.cliente || 'una visita').join(', ') + '.', true); return; }
     if (!Q.visitas.length && !confirm('No hay visitas. ¿Firmar la quiniela vacía?')) return;
     dlg.innerHTML = `<div class="dc"><h2>Firma tu quiniela</h2><p class="muted" style="font-size:14px">${esc(fechaLarga(fecha))} · ${Q.visitas.length} visita${Q.visitas.length === 1 ? '' : 's'}. Firma con el dedo (o el ratón) dentro del recuadro.</p>
       <canvas class="lienzo" id="lienzo"></canvas>
@@ -896,7 +900,7 @@ Hub.listo.then(async function () {
     const tot = suma(vis), c = app.querySelector('#cuerpo');
     const cabecera = `<div class="card bloque"><h2>${ic('hoja')}${esc(tituloPeriodo())}${tipoFiltro ? ' · ' + esc(tipoFiltro) : ''}${comFiltro ? ' · ' + esc(comFiltro) : ''}</h2><div class="resumen">
         <div class="ven"><small>Firmadas</small><b>${cuenta(vis, 'si')}</b></div><div class="dem"><small>Sin firmar</small><b>${cuenta(vis, 'medio')}</b></div><div><small>Sin enviar</small><b style="color:var(--bad)">${cuenta(vis, 'no')}</b></div>
-        <div class="cnf"><small>Confirmados</small><b>${tot.confirmados || 0}</b></div>${tot.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${tot.mants}</b></div>` : ''}${tot.ilocs ? `<div><small>Ilocalizables</small><b>${tot.ilocs}</b></div>` : ''}<div><small>Nulos</small><b>${tot.nulos || 0}</b></div><div><small>Demos</small><b>${tot.demos || 0}</b></div><div><small>Ventas</small><b>${tot.ventas || 0}</b></div><div><small>Importe</small><b style="font-size:17px">${euros(tot.importe)}</b></div></div></div>`;
+        <div class="cnf"><small>Confirmados</small><b>${tot.confirmados || 0}</b></div>${tot.mants ? `<div class="cnf"><small>Mant.</small><b>${tot.mants}</b></div>` : ''}${tot.ilocs ? `<div><small>Ilocaliz.</small><b>${tot.ilocs}</b></div>` : ''}<div><small>Nulos</small><b>${tot.nulos || 0}</b></div><div><small>Demos</small><b>${tot.demos || 0}</b></div><div><small>Ventas</small><b>${tot.ventas || 0}</b></div><div><small>Importe</small><b style="font-size:17px">${euros(tot.importe)}</b></div></div></div>`;
     const avatar = n => `<span class="avq" data-n="${esc(n)}">${esc((n || '?').trim()[0])}</span>`;
     // Confirmados (25/11): siempre a los comerciales de Córdoba y Alicante; a los demás, solo si tienen alguno
     const mini = (s, conf) => s ? `${conf || s.confirmados ? `<span class="c">${s.confirmados || 0} confirmados</span>` : ''}${s.mants ? `<span class="c">${s.mants} mantenimientos</span>` : ''}${s.ilocs ? `<span>${s.ilocs} ilocalizables</span>` : ''}<span>${s.nulos || 0} nulos</span><span class="d">${s.demos || 0} demos</span><span class="v">${s.ventas || 0} ventas</span>` : '';
@@ -945,7 +949,7 @@ Hub.listo.then(async function () {
         <td>${esc(v.cobro || '')}</td><td class="n">${esc(v.cuotas || '')}</td><td>${resTexto(q, v)}</td></tr>`).join('') || '<tr><td colspan="11" class="cero">Sin visitas</td></tr>'}
       <tr class="tot"><td colspan="6">Total</td><td>${euros(r.importe)}</td><td>${euros(r.cuota)}</td><td colspan="3"></td></tr></tbody></table></div>
       <div class="card bloque" style="margin-top:14px"><h2>Resumen</h2><div class="resumen">${esInst(q) ? `<div><small>Nulos</small><b>${r.nulos}</b></div><div><small>Realizadas</small><b>${r.conf}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>`
-        : `${esTec(q) || r.mants ? `<div class="cnf"><small>Mantenimientos</small><b>${r.mants}</b></div>` : ''}${esTec(q) || r.ilocs ? `<div><small>Ilocalizables</small><b>${r.ilocs}</b></div>` : ''}${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}</div></div>
+        : `${esTec(q) || r.mants ? `<div class="cnf"><small>Mant.</small><b>${r.mants}</b></div>` : ''}${esTec(q) || r.ilocs ? `<div><small>Ilocaliz.</small><b>${r.ilocs}</b></div>` : ''}${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}</div></div>
       <div class="card bloque"><h2>Firma</h2>${q.firma ? `<img class="firma-img" src="${q.firma}" alt="Firma de ${esc(q.comercial)}"><p class="muted" style="font-size:13px;margin-top:6px">Firmada el ${new Date(q.firmada).toLocaleString('es-ES')}${q.firmadaPor ? ' por ' + esc(q.firmadaPor) + ', en nombre del comercial' : ''}${q.corregida ? `. Corregida después por ${esc(q.corregidaPor || 'un administrador')} el ${new Date(q.corregida).toLocaleString('es-ES')}` : ''}${q.cambiadaTarde ? '. ' + esc(notaTarde(q).trim()) : ''}</p>` : '<p class="muted">Sin firmar todavía.</p>'}</div>`;
     app.querySelector('#volver').onclick = () => vistaDia();
     app.querySelector('#pdfq').onclick = e => pdfQuiniela(q, e.currentTarget);
@@ -959,28 +963,28 @@ Hub.listo.then(async function () {
   const contar = (q, f) => q ? q.visitas.filter(f).length : 0;
   const hojaOrigenes = (os, conf) => os.flatMap(o => (conf ? [['conf', 'Conf']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: o, s: t, v: q => contar(q, x => x.origen === o && tiene(x, r)) })))
     .concat([{ g: 'Total ventas', s: '', v: q => contar(q, x => tiene(x, 'venta')) }]);
+  // Dispositivos de los instaladores (Juan, 01/12): no suman «Otro…» (lo escrito a mano), desincrustadores ni enfriadores
+  const CUENTAN = new Set((window.QN_ARTICULOS || []).filter(([c]) => !['Desincrustador', 'Enfriador'].includes(c)).flatMap(([, ps]) => ps.map(p => p.n)));
   const pct = (g, a, b) => ({ g, s: '%', pct: [a, b] });
   const MANUAL_TEL = ['Registros móviles', 'MKT'].flatMap(o => ['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map(t => ({ g: o, s: t, m: true })));
   const MANUAL_MAIL = ['MKT', 'Demos com'].flatMap(o => ['CED', 'NUL', 'ERR', 'NO LOC', 'DEMO', 'VENT'].map(t => ({ g: o, s: t, m: true })));
   const HOJAS_DEF = {
     com: { nombre: 'Comerciales', deleg: true, cols: () => hojaOrigenes(ORIGENES_COM, true), texto: 'Sale sola de las quinielas: confirmados, nulos, demos y ventas de cada comercial por origen del cliente.' },
     vip: { nombre: 'VIP', cols: () => hojaOrigenes(ORIGENES_VIP), texto: 'Sale sola de las quinielas de los VIP, por sus orígenes.' },
-    // Como su cuadro (NUEVOS y ANTIGUOS) más «Mant»; CED = todas las visitas, Demo y Venta son lo que se marca, y los % son sobre CED. Las visitas sin nuevo/antiguo (antes de la 3.3) van por su origen y solo salen si las hay
-    tec: { nombre: 'Consultores técnicos', cols: (qs = []) => {
-      const cols = [], ceds = [], demo = x => tiene(x, 'demo') || (!x.cliTipo && tiene(x, 'venta'));   // en las antiguas no se podían marcar las dos: su venta lleva la demo
+    // Como su cuadro (NUEVOS y ANTIGUOS) más «Mant»; CED = todas las visitas, Demo y Venta son lo que se marca, y los % son sobre CED. Sin la columna «Sin indicar» (Juan, 01/12): nuevo o antiguo es obligatorio
+    tec: { nombre: 'Consultores técnicos', cols: () => {
+      const cols = [], ceds = [];
       const grupo = (g, es) => { const ced = cols.length; ceds.push(ced); const n = (t, f) => cols.push({ g, s: t, v: q => contar(q, x => es(x) && f(x)) }), por = (t, f) => { n(t, f); cols.push(pct(g, cols.length - 1, ced)); };
-        n('CED', () => true); n('Mant', x => tiene(x, 'mant')); por('Nul', x => tiene(x, 'nulo')); por('No loc', x => tiene(x, 'noloc')); por('Demo', demo); por('Vent', x => tiene(x, 'venta')); };
+        n('CED', () => true); n('Mant', x => tiene(x, 'mant')); por('Nul', x => tiene(x, 'nulo')); por('No loc', x => tiene(x, 'noloc')); por('Demo', x => tiene(x, 'demo')); por('Vent', x => tiene(x, 'venta')); };
       grupo('Nuevos', x => x.cliTipo === 'nuevo'); grupo('Antiguos', x => x.cliTipo === 'antiguo');
-      const sin = [...new Set(qs.flatMap(q => q.visitas.filter(v => !v.cliTipo).map(v => v.origen || '')))];
-      sin.forEach(o => grupo('Sin indicar' + (o ? ' · ' + o : ''), x => !x.cliTipo && (x.origen || '') === o));
-      cols.push({ g: 'Total ventas', s: 'N.º', v: q => contar(q, x => tiene(x, 'venta')) }, { g: 'Total ventas', s: '%', pct: [cols.length, ceds] });
+      cols.push({ g: 'Total ventas', s: 'N.º', v: q => contar(q, x => x.cliTipo && tiene(x, 'venta')) }, { g: 'Total ventas', s: '%', pct: [cols.length, ceds] });
       return cols;
     }, texto: 'Sale sola de las quinielas de los consultores técnicos, como su cuadro: clientes nuevos y antiguos. CED son todas las visitas; Demo y Ventas, lo marcado en cada una; los porcentajes son sobre CED.' },
-    inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro.', cols: () => [
+    inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro. En Dispositivos no suman los desincrustadores, los enfriadores ni lo escrito a mano en «Otro».', cols: () => [
       { g: 'Instalaciones', s: '', v: q => q ? q.visitas.length : 0 },
       { g: 'Nulos', s: 'N.º', v: q => contar(q, x => x.resultado === 'nulo') }, pct('Nulos', 1, 0),
       { g: 'Realizadas', s: 'N.º', v: q => contar(q, x => x.resultado === 'hecha') }, pct('Realizadas', 3, 0),
-      { g: 'Dispositivos', s: '', v: q => q ? q.visitas.reduce((t, x) => t + (x.articulos || []).filter(a => a.nombre).length, 0) : 0 },   // como en el cuadro (allí se escribe el aparato: Voqua…)
+      { g: 'Dispositivos', s: '', v: q => q ? q.visitas.reduce((t, x) => t + (x.articulos || []).filter(a => CUENTAN.has(a.nombre)).length, 0) : 0 },   // como en el cuadro (allí se escribe el aparato: Voqua…)
       { g: 'Demos', s: 'N.º', v: q => contar(q, x => x.demo) }, pct('Demos', 6, 0),
       { g: 'Venta mantenimiento', s: 'N.º', v: q => contar(q, x => x.ventaMant) }, pct('Venta mantenimiento', 8, 0)] },
     tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat([{ g: 'Total', s: '', suma: [4, 9] }]), texto: '«Registros móviles» se rellena sola desde TELEOPERADORAS al dar el OK y se puede corregir; MKT, a mano. Total = producidas de Registros móviles + MKT.' },
@@ -993,8 +997,11 @@ Hub.listo.then(async function () {
   // Qué hojas ve cada uno
   const hojasVisibles = () => COORD ? [COORD] : GLOBAL ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'] : JEFE && K.verHojas ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'].filter(h => K.verHojas.includes(h)) : JEFE && K.equipoJefe ? [hojaDeEquipo(K.equipoJefe)] : ['com'];
   const puedeEditar = h => HOJAS_DEF[h].manual && (COORD === h || ADMIN);
-  const OG_HOJA = { 'Registros móviles': 'og-reg', 'MKT': 'og-mkt', 'Autocaptado': 'og-aut', 'Guía': 'og-gui', 'VIP': 'og-vip', 'VIP Biofy': 'og-vib', 'Mantenimiento': 'og-man', 'Demos com': 'og-aut',
+  const OG_HOJA = { 'Registros móviles': 'og-reg', 'MKT': 'og-mkt', 'Autocaptado': 'og-aut', 'VIP': 'og-vip', 'VIP Biofy': 'og-vib', 'VIP Especial': 'og-gui', 'Mantenimiento': 'og-man', 'Demos com': 'og-aut',
     'Nuevos': 'og-reg', 'Antiguos': 'og-man', 'Instalaciones': 'og-reg', 'Nulos': 'og-nul', 'Realizadas': 'og-aut', 'Dispositivos': 'og-gui', 'Demos': 'og-mkt', 'Venta mantenimiento': 'og-man' };
+  // Mailing (Juan, 01/12): estas dos personas salen de la hoja desde diciembre; los días anteriores se conservan
+  const HASTA_HOJA = { mail: { '00057c0c6ade': '2026-11-30', 'e753eac60e5f': '2026-11-30' } };
+  const sale = (p, d) => !p.hasta || d <= p.hasta;
   const DIAS_L = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
   let diaHoja = '';   // filtro por día de las hojas (Juan, 30/11): '' = toda la semana
   let hojaSel = null, modoHoja = 'semana', mesHoja = hoyISO().slice(0, 7);
@@ -1056,7 +1063,7 @@ Hub.listo.then(async function () {
     let personas = [], valor = () => null, datosHoja = null;
     try {
       if (D.manual) {
-        personas = (K.hojas && K.hojas[hojaSel]) || [];
+        personas = ((K.hojas && K.hojas[hojaSel]) || []).map(p => ({ ...p, hasta: (HASTA_HOJA[hojaSel] || {})[p.uid] })).filter(p => dias.some(d => sale(p, d)));
         const lunes = [...new Set(dias.map(lunesDe))], semanas = {};
         await Promise.all(lunes.map(async l => { semanas[l] = await leeHoja(hojaSel, l); }));
         if (modoHoja === 'semana') datosHoja = semanas[semana];
@@ -1064,7 +1071,7 @@ Hub.listo.then(async function () {
       } else {
         const rs = (await rutas(true)).filter(p => dias.some(d => p.endsWith(`/${d}.json`)));
         const qs = Object.values(await variasDe(rs)).filter(q => q && hojaDeQ(q) === hojaSel && (!D.deleg || !(JEFE && K.verHojas) || delegs.includes(q.delegacion)) && (!D.deleg || delegFiltro === 'Todas' || q.delegacion === delegFiltro));
-        cols = D.cols(qs);
+        cols = D.cols();
         // En el orden de la lista de ACCESOS (como en el papel) y, detrás, quien no esté en ella
         const lista = (K.equipo || []).map(m => m.nombre);
         const nombres = [...new Set(qs.map(q => q.comercial))].sort((a, b) => ((lista.indexOf(a) + 1) || 999) - ((lista.indexOf(b) + 1) || 999) || a.localeCompare(b));
@@ -1090,12 +1097,12 @@ Hub.listo.then(async function () {
     const totalesDia = [];
     if (modoHoja === 'semana') {
       for (const d of dias) {
-        const vals = personas.map(p => valor(p, d) || (editable ? cols.map(() => 0) : null));
+        const ps = personas.filter(p => sale(p, d)), vals = ps.map(p => valor(p, d) || (editable ? cols.map(() => 0) : null));
         totalesDia.push(sumaFilas(cols, vals.map(v => v || vacio)));
-        cuerpo += filaDia(d, d === dias[0]) + personas.map((p, i) => fila(p, vals[i], i, d, editable)).join('') + totFila('Totales', vals.map(v => v || vacio));
+        cuerpo += filaDia(d, d === dias[0]) + ps.map((p, i) => fila(p, vals[i], i, d, editable)).join('') + totFila('Totales', vals.map(v => v || vacio));
       }
     } else {   // mes: una fila por persona con todo el mes
-      const vals = personas.map(p => sumaFilas(cols, dias.map(d => valor(p, d) || vacio)));
+      const vals = personas.map(p => sumaFilas(cols, dias.map(d => (sale(p, d) && valor(p, d)) || vacio)));
       cuerpo = personas.map((p, i) => fila(p, vals[i], i, null, false)).join('');
       totalesDia.push(sumaFilas(cols, vals));
     }
@@ -1107,7 +1114,11 @@ Hub.listo.then(async function () {
         <div class="no-imprimir" style="display:flex;gap:8px;align-items:center"><span class="estado-g" id="estadoH"></span><button class="btn chico sec" type="button" id="csv">${ic('excel')}Descargar Excel</button><button class="btn chico sec" type="button" onclick="print()">${ic('imprimir')}Imprimir</button></div></div>
       <div class="tabla-c hoja-c"><table class="t hoja-t"><thead><tr><th rowspan="2"></th><th rowspan="2">Nombre</th>${grupos.map(g => g.n === 1 && !g.s ? `<th class="g ${og(g)}" rowspan="2">${esc(g.g)}</th>` : `<th class="g ${og(g)}" colspan="${g.n}">${esc(g.g)}</th>`).join('')}</tr>
         <tr>${cols.map((x, k) => (grupos.find(g => g.g === x.g).n === 1 && !x.s) ? '' : `<th class="n ${og(x)} ${k === 0 || cols[k - 1].g !== x.g ? 'bl' : ''}">${esc(x.s)}</th>`).join('')}</tr></thead>
-        <tbody>${cuerpo}${unDia ? '' : `${modoHoja === 'semana' ? `<tr class="dia"><td colspan="${2 + cols.length}">Total semanal</td></tr>` : ''}${totFila(modoHoja === 'semana' ? 'Total' : 'Total del mes', totalesDia)}`}</tbody></table></div>`;
+        <tbody>${cuerpo}${unDia ? '' : `${modoHoja === 'semana' ? `<tr class="dia"><td colspan="${2 + cols.length}">Total semanal</td></tr>` : ''}${totFila(modoHoja === 'semana' ? 'Total' : 'Total del mes', totalesDia)}`}</tbody></table></div><div class="solo-imprimir" id="totImp"></div>`;
+    // Al imprimir, una hoja más con los totales del periodo por persona (Juan, 01/12). Se hace al momento, con lo último escrito. En el mes, la propia hoja ya son los totales
+    window.onbeforeprint = () => { const z = c.isConnected && c.querySelector('#totImp'); if (!z || modoHoja !== 'semana') return;
+      const ts = personas.map(p => sumaFilas(cols, dias.map(d => (sale(p, d) && valor(p, d)) || vacio)));
+      z.innerHTML = `<h1 style="font-size:16px">${esc(titulo)} · Totales</h1><p>${esc(periodo)}</p><table class="t hoja-t">${c.querySelector('.hoja-t thead').outerHTML}<tbody>${personas.map((p, i) => fila(p, ts[i], i, null, false)).join('')}${totFila('Total', ts)}</tbody></table>`; };
     c.querySelector('#csv').onclick = e => excelHoja({ D, cols, personas, dias, valor, titulo, periodo }, e.currentTarget);
     if (editable) enlazaEdicion(c, datosHoja, cols);
   }
@@ -1329,11 +1340,11 @@ Hub.listo.then(async function () {
         cols.forEach((c, j) => { if (!c.pct && !c.suma) ws.getCell(fila, C0 + j).value = vals && vals[j] ? vals[j] : null; });
         calcula(fila);
       };
-      const semanal = dias.length <= 5;
+      const semanal = dias.length <= 5, filasDe = new Map(personas.map(p => [p, []]));
       if (semanal) {
         dias.forEach(d => {
-          const ini = fila, filasDia = Math.max(personas.length, 1);
-          for (let i = 0; i < filasDia; i++, fila++) ponFila(personas[i], i, personas[i] ? valor(personas[i], d) : null);
+          const ps = personas.filter(p => sale(p, d)), ini = fila, filasDia = Math.max(ps.length, 1);
+          for (let i = 0; i < filasDia; i++, fila++) { if (ps[i]) filasDe.get(ps[i]).push(fila); ponFila(ps[i], i, ps[i] ? valor(ps[i], d) : null); }
           ws.mergeCells(ini, 1, fila - 1, 1); ws.getCell(ini, 1).value = DIAS[(new Date(d + 'T12:00:00').getDay() + 6) % 7] + '\n' + fechaCorta(d);
           ws.getCell(ini, 1).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; ws.getCell(ini, 1).font = { bold: true };
           ws.getCell(fila, 1).value = 'TOTALES'; sumaRango(fila, ini, fila - 1); calcula(fila); pinta(fila, gris2); ws.mergeCells(fila, 1, fila, 3);
@@ -1342,12 +1353,33 @@ Hub.listo.then(async function () {
         ws.getCell(fila, 1).value = dias.length === 1 ? 'TOTAL DEL DÍA' : 'TOTAL SEMANAL'; sumaLista(fila, totales);
       } else {
         const ini = fila;
-        personas.forEach((p, i) => { const tot = cols.map((c, j) => dias.reduce((t, d) => t + ((valor(p, d) || [])[j] || 0), 0)); ponFila(p, i, tot); fila++; });
+        personas.forEach((p, i) => { const tot = cols.map((c, j) => dias.reduce((t, d) => t + (((sale(p, d) && valor(p, d)) || [])[j] || 0), 0)); filasDe.get(p).push(fila); ponFila(p, i, tot); fila++; });
         ws.getCell(fila, 1).value = 'TOTAL DEL MES'; if (personas.length) sumaRango(fila, ini, fila - 1);
       }
       calcula(fila); ws.mergeCells(fila, 1, fila, 3); pinta(fila, gris);
       for (let rr = 5; rr <= fila; rr++) for (let cc = 1; cc <= ult; cc++) { const ce = ws.getCell(rr, cc); ce.border = borde; if (cc > 3) ce.alignment = { horizontal: 'center', vertical: 'middle' }; }
       ws.views = [{ state: 'frozen', ySplit: 4 }];
+      // Pestaña TOTALES (Juan, 01/12): todo el periodo elegido (día, semana o mes), por persona y en total. Suma las celdas de la primera pestaña
+      const wt = wb.addWorksheet('TOTALES', { pageSetup: { ...ws.pageSetup, orientation: cols.length > 18 ? 'landscape' : 'portrait' } }), HT = `'${ws.name}'!`, ultT = ult - 1;   // A n.º, B nombre y las columnas
+      wt.columns = [{ width: 5 }, { width: 26 }].concat(cols.map((c, i) => ({ width: ws.getColumn(C0 + i).width })));
+      const pon = (f, cc, v) => { const ce = wt.getCell(f, cc); ce.value = v; return ce; };
+      wt.mergeCells(1, 1, 1, ultT); pon(1, 1, 'TOTALES · HOJA DE PRODUCCIÓN ' + D.nombre.toUpperCase()).font = { bold: true, size: 14 }; wt.getCell(1, 1).alignment = { horizontal: 'center' };
+      wt.mergeCells(2, 1, 2, ultT); pon(2, 1, [titulo.replace(/^Hoja de producción · /, ''), periodo].join(' · ').toUpperCase()).font = { bold: true };
+      wt.mergeCells(3, 1, 4, 1); wt.mergeCells(3, 2, 4, 2); pon(3, 2, 'NOMBRE');
+      for (let a = 0; a < cols.length;) { let n = 1; while (a + n < cols.length && cols[a + n].g === cols[a].g) n++;
+        if (n === 1 && !cols[a].s) wt.mergeCells(3, 3 + a, 4, 3 + a); else { if (n > 1) wt.mergeCells(3, 3 + a, 3, 2 + a + n); for (let j = 0; j < n; j++) pon(4, 3 + a + j, cols[a + j].s.toUpperCase()); }
+        pon(3, 3 + a, cols[a].g.toUpperCase()); a += n; }
+      const sumas = personas.map(p => sumaFilas(cols, dias.map(d => (sale(p, d) && valor(p, d)) || cols.map(() => null)))), totT = sumaFilas(cols, sumas), fT = 5 + personas.length;
+      const ponT = (f, vals, base) => cols.forEach((c, i) => { const ce = wt.getCell(f, 3 + i), L = k => col(3 + k) + f;
+        if (c.pct) { const b = baseP(c, vals); ce.value = { formula: `IFERROR(${L(c.pct[0])}/SUM(${[].concat(c.pct[1]).map(L).join(',')}),"")`, result: b ? vals[c.pct[0]] / b : '' }; ce.numFmt = '0%'; }
+        else ce.value = { formula: c.suma ? `SUM(${c.suma.map(L).join(',')})` : base(i), result: vals[i] || 0 }; });
+      personas.forEach((p, n) => { pon(5 + n, 1, (n + 1) + 'º'); pon(5 + n, 2, p.nombre); ponT(5 + n, sumas[n], i => `SUM(${filasDe.get(p).map(f => HT + col(C0 + i) + f).join(',')})`); });
+      wt.mergeCells(fT, 1, fT, 2); pon(fT, 1, dias.length === 1 ? 'TOTAL DEL DÍA' : semanal ? 'TOTAL DE LA SEMANA' : 'TOTAL DEL MES');
+      ponT(fT, totT, i => personas.length ? `SUM(${col(3 + i)}5:${col(3 + i)}${fT - 1})` : '0');
+      for (let f = 3; f <= fT; f++) for (let cc = 1; cc <= ultT; cc++) { const ce = wt.getCell(f, cc); ce.border = borde;
+        if (f < 5 || f === fT) { ce.fill = gris; ce.font = { bold: true, size: f < 5 ? 9 : 11 }; }
+        if (f < 5 || cc > 2) ce.alignment = { horizontal: 'center', vertical: 'middle', wrapText: f < 5 }; }
+      wt.views = [{ state: 'frozen', ySplit: 4 }];
       const buf = await wb.xlsx.writeBuffer();
       bajaBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Hoja de produccion ${D.nombre} ${dias.length === 1 ? 'dia ' + dias[0] : semanal ? 'semana ' + dias[0] : dias[0].slice(0, 7)}.xlsx`);
     });
