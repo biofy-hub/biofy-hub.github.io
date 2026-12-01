@@ -54,7 +54,7 @@ select.campo{appearance:none;background-image:linear-gradient(45deg,transparent 
 .seg input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
 .seg input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
 .seg.res input[value="conf"]:checked+span{background:var(--brand);border-color:var(--brand)}
-.seg.res input[value="nulo"]:checked+span,.seg.res input[value="noloc"]:checked+span{background:var(--ink-3);border-color:var(--ink-3)}
+.seg.res input[value="nulo"]:checked+span,.seg.res input[value="noloc"]:checked+span,.seg.res input[value="pend"]:checked+span{background:var(--ink-3);border-color:var(--ink-3)}
 .seg.res input[value="demo"]:checked+span{background:var(--warn);border-color:var(--warn)}
 .seg.res input[value="venta"]:checked+span{background:var(--good);border-color:var(--good)}
 /* «¿Es tu coche?» (Juan, 26/11): obligatoria, con un cochecito que va andando */
@@ -95,7 +95,7 @@ select.campo{appearance:none;background-image:linear-gradient(45deg,transparent 
 .visita small{color:var(--ink-3);font-size:12.5px;display:block;margin-top:2px}
 .visita .imp{font-weight:800;font-size:15px;white-space:nowrap}
 .estado{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;display:inline-block;margin-top:6px}
-.estado.nulo,.estado.noloc{background:var(--surface-3);color:var(--ink-2)}
+.estado.nulo,.estado.noloc,.estado.pend{background:var(--surface-3);color:var(--ink-2)}
 .estado.demo{background:var(--warn-soft);color:var(--warn)}
 .estado.conf,.estado.mant{background:var(--brand-soft);color:var(--brand-ink)}
 .estado.venta{background:var(--good-soft);color:var(--good)}
@@ -332,9 +332,9 @@ Hub.listo.then(async function () {
     });
   }
   // «Confirmado» (Juan, 25/11): entra y entrega el economizador, pero no llega a hacer la demo. Orden: Confirmado · Nulo · Demo · Venta
-  const RES = { conf: 'Confirmado', mant: 'Mantenimiento', nulo: 'Nulo', noloc: 'Ilocalizable', demo: 'Demo', venta: 'Venta' };
+  const RES = { conf: 'Confirmado', mant: 'Mantenimiento', pend: 'Pendiente', nulo: 'Nulo', noloc: 'Ilocalizable', demo: 'Demo', venta: 'Venta' };
   // Hasta dos resultados por visita (Juan, 26/11; p. ej. Confirmado y Demo): «resultado» es el más avanzado y «resultado2» el otro. Cuentan los dos.
-  const ORDEN_RES = Object.keys(RES);
+  const ORDEN_RES = Object.keys(RES);   // «Pendiente» (pend, consultores técnicos, Juan, 01/12) es un resultado sin venta; «Venta pendiente» (estado pte) es una venta
   const DOBLE = ['conf', 'demo'];   // en comerciales, la única pareja que se puede marcar a la vez
   const parejaOk = (a, b) => ![a, b].includes('noloc') && (a === 'mant' || b === 'mant') || (esTec(Q) && [a, b].includes('demo') && [a, b].includes('venta')) || (DOBLE.includes(a) && DOBLE.includes(b));   // «Mantenimiento» (consultores técnicos) va con cualquier otro, menos Ilocalizable (Juan, 30/11)
   // Consultores técnicos (Juan, 30/11): Mantenimiento, Demo y Venta se pueden marcar a la vez (hasta tres: resultado, resultado2 y resultado3)
@@ -464,7 +464,7 @@ Hub.listo.then(async function () {
       return { nulos: v.filter(x => x.resultado === 'nulo').length, ventas: vm.length, conf: ok.length, pte: v.filter(x => x.resultado === 'pte').length,
         hechas: ok.length, importe: v.reduce((s, x) => s + num(x.importe), 0), cuota: v.reduce((s, x) => s + num(x.cuota1), 0) };
     }
-    return { confirmados: v.filter(x => tiene(x, 'conf')).length, mants: v.filter(x => tiene(x, 'mant')).length, ilocs: v.filter(x => tiene(x, 'noloc')).length, nulos: v.filter(x => tiene(x, 'nulo')).length, demos: v.filter(x => tiene(x, 'demo')).length, ventas: ven.length,
+    return { confirmados: v.filter(x => tiene(x, 'conf')).length, mants: v.filter(x => tiene(x, 'mant')).length, ilocs: v.filter(x => tiene(x, 'noloc')).length, pends: v.filter(x => tiene(x, 'pend')).length, nulos: v.filter(x => tiene(x, 'nulo')).length, demos: v.filter(x => tiene(x, 'demo')).length, ventas: ven.length,
       conf: ven.filter(x => x.estado !== 'pte').length, pte: ven.filter(x => x.estado === 'pte').length,
       importe: ven.reduce((s, x) => s + num(x.importe), 0), cuota: ven.reduce((s, x) => s + num(x.cuota1), 0) };
   };
@@ -577,7 +577,7 @@ Hub.listo.then(async function () {
       ${Q.firmada ? `<div class="aviso-q bien">${ic('ok')}<span>Firmada el ${new Date(Q.firmada).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${Q.firmadaPor ? ' por ' + esc(Q.firmadaPor) : ''}.${Q.corregida ? ` Corregida después por ${esc(Q.corregidaPor || 'un administrador')} el ${new Date(Q.corregida).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.` : ''} ${esc(notaTarde(Q))} ${cerrada ? 'Han pasado más de 24 horas, así que ya no se puede cambiar. Si hay que corregir algo, pídeselo a un administrador.' : ADMIN && PARA ? 'Puedes corregirla: la firma se mantiene y queda apuntado que la has cambiado tú.' : 'Si cambias algo, habrá que volver a firmarla.' + (ADMIN ? '' : esVip(Q) ? ' Como VIP, puedes cambiarla también pasadas 24 horas (queda apuntado).' : ' Se puede cambiar hasta 24 horas después de firmarla.')}</span></div>` : ''}
       <div class="card bloque" style="animation-delay:80ms"><h2>${ic('hoja')}Resumen</h2><div class="resumen">
         <div><small>Visitas</small><b>${Q.visitas.length}</b></div>${esInst(Q) ? `<div class="ven"><small>Realizadas</small><b>${r.hechas}</b></div><div><small>Nulas</small><b>${r.nulos}</b></div><div><small>Pendientes</small><b>${r.pte}</b></div>
-        <div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>` : `${esTec(Q) || r.mants ? `<div class="cnf"><small>Mant.</small><b>${r.mants}</b></div>` : ''}${esTec(Q) || r.ilocs ? `<div><small>Ilocaliz.</small><b>${r.ilocs}</b></div>` : ''}${conConf(Q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div>
+        <div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>` : `${esTec(Q) || r.mants ? `<div class="cnf"><small>Mant.</small><b>${r.mants}</b></div>` : ''}${esTec(Q) || r.ilocs ? `<div><small>Ilocaliz.</small><b>${r.ilocs}</b></div>` : ''}${esTec(Q) || r.pends ? `<div><small>Pendientes</small><b>${r.pends}</b></div>` : ''}${conConf(Q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div>
         <div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}
         <div><small>Importe total</small><b style="font-size:17px">${euros(r.importe)}</b></div><div><small>1.ª cuota</small><b style="font-size:17px">${euros(r.cuota)}</b></div></div></div>
       ${conConf(Q) ? `<div class="card bloque" id="cocheCard" style="animation-delay:100ms"><div class="coche-q${Q.coche ? '' : ' falta'}">
@@ -624,7 +624,7 @@ Hub.listo.then(async function () {
       ${num(v.importe) ? `<span class="imp">${euros(num(v.importe))}</span>` : ''}</button>`;
     return `<button type="button" class="visita ${v.resultado}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
       <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, v.origen, CLI_TIPO[v.cliTipo], v.oferta].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}
-      ${resultadosDe(v).map(r => `<span class="estado ${r}">${RES[r]}</span>`).join(' ') || '<span class="estado">—</span>'}${v.resultado === 'venta' ? ` <span class="estado ${v.estado === 'pte' ? 'pte' : 'venta'}">${v.estado === 'pte' ? 'Pendiente' : 'Cerrada'}</span>` : ''}${ventasDe(v).slice(1).map((x, n) => `<small style="margin-top:6px"><b style="display:inline;font-size:inherit">Venta ${n + 2}:</b> ${esc([x.oferta, (x.articulos || []).map(a => a.nombre).join(', '), euros(num(x.importe)), x.estado === 'pte' ? 'Pendiente' : 'Cerrada'].filter(Boolean).join(' · '))}</small>`).join('')}</span>
+      ${resultadosDe(v).map(r => `<span class="estado ${r}">${RES[r]}</span>`).join(' ') || '<span class="estado">—</span>'}${v.resultado === 'venta' ? ` <span class="estado ${v.estado === 'pte' ? 'pte' : 'venta'}">${v.estado === 'pte' ? 'Venta pendiente' : 'Cerrada'}</span>` : ''}${ventasDe(v).slice(1).map((x, n) => `<small style="margin-top:6px"><b style="display:inline;font-size:inherit">Venta ${n + 2}:</b> ${esc([x.oferta, (x.articulos || []).map(a => a.nombre).join(', '), euros(num(x.importe)), x.estado === 'pte' ? 'Venta pendiente' : 'Cerrada'].filter(Boolean).join(' · '))}</small>`).join('')}</span>
       ${v.resultado === 'venta' ? `<span class="imp">${euros(ventasDe(v).reduce((t, x) => t + num(x.importe), 0))}</span>` : ''}</button>`;
   }
   const pintaBarra = pintaEstado;
@@ -736,7 +736,7 @@ Hub.listo.then(async function () {
           <label class="c">1.ª cuota (€)<input class="campo" name="cuota1${z}" inputmode="decimal" value="${esc(conPuntos(x.cuota1))}"></label>
           ${inst ? '' : `<label class="c">N.º de cuotas<input class="campo" name="cuotas${z}" inputmode="numeric" value="${esc(x.cuotas || '')}"></label>`}</div>
         <div class="c">Forma de cobro (1.ª cuota)${radios('cobro' + z, COBROS.filter(o => !inst || o !== 'Pago a instalador' || x.cobro === o).map(o => [o, o]), x.cobro)}</div>`;
-    const estadoHtml = (x, z = '') => `<div class="c">Estado de la venta${radios('estado' + z, [['conf', 'Cerrada'], ['pte', 'Pendiente']], x.estado || 'conf')}</div>`;
+    const estadoHtml = (x, z = '') => `<div class="c">Estado de la venta${radios('estado' + z, [['conf', 'Venta cerrada'], ['pte', 'Venta pendiente']], x.estado || 'conf')}</div>`;
     const ofertaHtml = (x, z = '') => `<div class="c">Tipo de oferta${radios('oferta' + z, ofertasDe().concat(x.oferta && !ofertasDe().includes(x.oferta) ? [x.oferta] : []).map(o => [o, o]), x.oferta)}</div>`;
     const articulos = artsHtml(v), cobro = cobroHtml(v), varias = esVip(Q) || (v.masVentas || []).length > 0;
     dlg.innerHTML = `<form class="dc ${!inst && v.resultado === 'venta' ? 'es-venta' : ''}" id="fv" novalidate>
@@ -755,7 +755,7 @@ Hub.listo.then(async function () {
       <div class="c">Origen del cliente${radios('origen', origenesDe().concat(v.origen && !origenesDe().includes(v.origen) ? [v.origen] : []).map(o => [o, o]), v.origen)}</div>
       ${esTec(Q) ? `<div class="c" id="cCli" ${v.origen ? '' : 'style="display:none"'}>Cliente nuevo o antiguo${radios('cliTipo', Object.entries(CLI_TIPO).map(([k, t]) => [k, t.toUpperCase()]), v.cliTipo)}</div>` : ''}
       ${ofertaHtml(v)}
-      <div class="c">Resultado${conConf(Q) ? ' <small class="muted" style="font-weight:500">(Confirmado y Demo se pueden marcar juntos)</small>' : esTec(Q) ? ' <small class="muted" style="font-weight:500">(Mantenimiento, Demo y Venta se pueden marcar juntos; Nulo, solo con Mantenimiento)</small>' : ''}${casillas('resultado', Object.entries(RES).filter(([k]) => k === 'conf' ? conConf(Q) || tiene(v, k) : k === 'mant' || k === 'noloc' ? esTec(Q) || tiene(v, k) : true), resultadosDe(v), 'res')}</div>
+      <div class="c">Resultado${conConf(Q) ? ' <small class="muted" style="font-weight:500">(Confirmado y Demo se pueden marcar juntos)</small>' : esTec(Q) ? ' <small class="muted" style="font-weight:500">(Mantenimiento, Demo y Venta se pueden marcar juntos; Nulo y Pendiente, solo con Mantenimiento. «Pendiente» es sin venta; si hay venta por cerrar, marca Venta y «Venta pendiente»)</small>' : ''}${casillas('resultado', Object.entries(RES).filter(([k]) => k === 'conf' ? conConf(Q) || tiene(v, k) : ['mant', 'noloc', 'pend'].includes(k) ? esTec(Q) || tiene(v, k) : true), resultadosDe(v), 'res')}</div>
       <div class="solo-venta">
         ${estadoHtml(v)}
         ${articulos}${cobro}${varias ? `<div id="masV"></div><button class="anadir" type="button" id="otraV" style="margin-top:14px">${ic('mas')}Sumar otra venta</button>` : ''}
@@ -951,10 +951,10 @@ Hub.listo.then(async function () {
     const tot = suma(vis), c = app.querySelector('#cuerpo');
     const cabecera = `<div class="card bloque"><h2>${ic('hoja')}${esc(tituloPeriodo())}${tipoFiltro ? ' · ' + esc(tipoFiltro) : ''}${comFiltro ? ' · ' + esc(comFiltro) : ''}</h2><div class="resumen">
         <div class="ven"><small>Firmadas</small><b>${cuenta(vis, 'si')}</b></div><div class="dem"><small>Sin firmar</small><b>${cuenta(vis, 'medio')}</b></div><div><small>Sin enviar</small><b style="color:var(--bad)">${cuenta(vis, 'no')}</b></div>
-        <div class="cnf"><small>Confirmados</small><b>${tot.confirmados || 0}</b></div>${tot.mants ? `<div class="cnf"><small>Mant.</small><b>${tot.mants}</b></div>` : ''}${tot.ilocs ? `<div><small>Ilocaliz.</small><b>${tot.ilocs}</b></div>` : ''}<div><small>Nulos</small><b>${tot.nulos || 0}</b></div><div><small>Demos</small><b>${tot.demos || 0}</b></div><div><small>Ventas</small><b>${tot.ventas || 0}</b></div><div><small>Importe</small><b style="font-size:17px">${euros(tot.importe)}</b></div></div></div>`;
+        <div class="cnf"><small>Confirmados</small><b>${tot.confirmados || 0}</b></div>${tot.mants ? `<div class="cnf"><small>Mant.</small><b>${tot.mants}</b></div>` : ''}${tot.ilocs ? `<div><small>Ilocaliz.</small><b>${tot.ilocs}</b></div>` : ''}${tot.pends ? `<div><small>Pendientes</small><b>${tot.pends}</b></div>` : ''}<div><small>Nulos</small><b>${tot.nulos || 0}</b></div><div><small>Demos</small><b>${tot.demos || 0}</b></div><div><small>Ventas</small><b>${tot.ventas || 0}</b></div><div><small>Importe</small><b style="font-size:17px">${euros(tot.importe)}</b></div></div></div>`;
     const avatar = n => `<span class="avq" data-n="${esc(n)}">${esc((n || '?').trim()[0])}</span>`;
     // Confirmados (25/11): siempre a los comerciales de Córdoba y Alicante; a los demás, solo si tienen alguno
-    const mini = (s, conf) => s ? `${conf || s.confirmados ? `<span class="c">${s.confirmados || 0} confirmados</span>` : ''}${s.mants ? `<span class="c">${s.mants} mantenimientos</span>` : ''}${s.ilocs ? `<span>${s.ilocs} ilocalizables</span>` : ''}<span>${s.nulos || 0} nulos</span>${s.hechas === undefined ? `<span class="d">${s.demos || 0} demos</span>` : ''}<span class="v">${s.ventas || 0} ventas</span>` : '';
+    const mini = (s, conf) => s ? `${conf || s.confirmados ? `<span class="c">${s.confirmados || 0} confirmados</span>` : ''}${s.mants ? `<span class="c">${s.mants} mantenimientos</span>` : ''}${s.ilocs ? `<span>${s.ilocs} ilocalizables</span>` : ''}${s.pends ? `<span>${s.pends} pendientes</span>` : ''}<span>${s.nulos || 0} nulos</span>${s.hechas === undefined ? `<span class="d">${s.demos || 0} demos</span>` : ''}<span class="v">${s.ventas || 0} ventas</span>` : '';
     let filas = [], html = '';
     if (desde === hasta || comFiltro) {
       // Un día (todas las personas) o una persona (todos sus días): una fila por quiniela
@@ -988,7 +988,7 @@ Hub.listo.then(async function () {
     c.querySelectorAll('.avq[data-n]').forEach(a => Hub.foto(a.dataset.n).then(u => { if (u) a.innerHTML = `<img src="${u}" alt="">`; }));
   }
   const resTexto = (q, v) => esInst(q) ? [RES_INST[v.resultado] || '', v.ventaMant && 'venta de mantenimiento' + (v.mantImporte ? ' (' + esc(mantTxt(v.mantImporte)) + ')' : '')].filter(Boolean).join(' · ')
-    : resultadosDe(v).map(r => RES[r]).join(' + ') + (v.resultado === 'venta' ? (v.estado === 'pte' ? ' · Pendiente' : ' · Cerrada') : '');
+    : resultadosDe(v).map(r => RES[r]).join(' + ') + (v.resultado === 'venta' ? (v.estado === 'pte' ? ' · Venta pendiente' : ' · Cerrada') : '');
   // Un administrador cambia el estado de un mantenimiento vendido. El color cambia al momento y se guarda por detrás (Juan, 01/12: iba lento):
   // se escribe directamente sobre la versión que ya se tiene y solo se vuelve a leer si alguien la ha cambiado. Varios cambios seguidos se juntan. La firma no se toca
   const colaEst = {};   // ruta → { q, pend, sube }
@@ -1031,10 +1031,10 @@ Hub.listo.then(async function () {
       <div class="tabla-c"><table class="t"><thead><tr><th>#</th><th>Cliente</th><th>Población</th><th>${esInst(q) ? 'Trabajo' : 'Oferta'}</th><th>Origen</th><th>Artículos (entrega)</th><th>Importe</th><th>1.ª cuota</th><th>Cobro</th>${esInst(q) ? '' : '<th class="n">Cuotas</th>'}<th>Resultado</th></tr></thead><tbody>
       ${q.visitas.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(v.cliente)}</td><td>${esc(v.poblacion)}</td><td>${esc(v.oferta || v.trabajo || '')}</td><td>${esc([v.origen, CLI_TIPO[v.cliTipo]].filter(Boolean).join(' · '))}</td>
         <td>${esc((v.articulos || []).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · '))}${esInst(q) && v.obs ? `<br><small class="muted">Obs.: ${esc(v.obs)}</small>` : ''}</td><td>${v.resultado === 'venta' || num(v.importe) ? euros(num(v.importe)) : ''}</td><td>${v.resultado === 'venta' || num(v.cuota1) ? euros(num(v.cuota1)) : ''}</td>
-        <td>${esc(v.cobro || '')}</td>${esInst(q) ? '' : `<td class="n">${esc(v.cuotas || '')}</td>`}<td>${resTexto(q, v)}${selEst(q, v, i)}</td></tr>` + ventasDe(v).slice(1).map((x, n) => `<tr><td></td><td>${esc(v.cliente)}<br><small class="muted">Venta ${n + 2}</small></td><td>${esc(v.poblacion)}</td><td>${esc(x.oferta || '')}</td><td>${esc(v.origen || '')}</td><td>${esc((x.articulos || []).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · '))}</td><td>${euros(num(x.importe))}</td><td>${euros(num(x.cuota1))}</td><td>${esc(x.cobro || '')}</td><td class="n">${esc(x.cuotas || '')}</td><td>Venta · ${x.estado === 'pte' ? 'Pendiente' : 'Cerrada'}</td></tr>`).join('')).join('') || '<tr><td colspan="11" class="cero">Sin visitas</td></tr>'}
+        <td>${esc(v.cobro || '')}</td>${esInst(q) ? '' : `<td class="n">${esc(v.cuotas || '')}</td>`}<td>${resTexto(q, v)}${selEst(q, v, i)}</td></tr>` + ventasDe(v).slice(1).map((x, n) => `<tr><td></td><td>${esc(v.cliente)}<br><small class="muted">Venta ${n + 2}</small></td><td>${esc(v.poblacion)}</td><td>${esc(x.oferta || '')}</td><td>${esc(v.origen || '')}</td><td>${esc((x.articulos || []).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · '))}</td><td>${euros(num(x.importe))}</td><td>${euros(num(x.cuota1))}</td><td>${esc(x.cobro || '')}</td><td class="n">${esc(x.cuotas || '')}</td><td>Venta · ${x.estado === 'pte' ? 'Venta pendiente' : 'Cerrada'}</td></tr>`).join('')).join('') || '<tr><td colspan="11" class="cero">Sin visitas</td></tr>'}
       <tr class="tot"><td colspan="6">Total</td><td>${euros(r.importe)}</td><td>${euros(r.cuota)}</td><td colspan="${esInst(q) ? 2 : 3}"></td></tr></tbody></table></div>
       <div class="card bloque" style="margin-top:14px"><h2>Resumen</h2><div class="resumen">${esInst(q) ? `<div><small>Nulos</small><b>${r.nulos}</b></div><div><small>Realizadas</small><b>${r.conf}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>`
-        : `${esTec(q) || r.mants ? `<div class="cnf"><small>Mant.</small><b>${r.mants}</b></div>` : ''}${esTec(q) || r.ilocs ? `<div><small>Ilocaliz.</small><b>${r.ilocs}</b></div>` : ''}${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}</div></div>
+        : `${esTec(q) || r.mants ? `<div class="cnf"><small>Mant.</small><b>${r.mants}</b></div>` : ''}${esTec(q) || r.ilocs ? `<div><small>Ilocaliz.</small><b>${r.ilocs}</b></div>` : ''}${esTec(q) || r.pends ? `<div><small>Pendientes</small><b>${r.pends}</b></div>` : ''}${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}</div></div>
       <div class="card bloque"><h2>Firma</h2>${q.firma ? `<img class="firma-img" src="${q.firma}" alt="Firma de ${esc(q.comercial)}"><p class="muted" style="font-size:13px;margin-top:6px">Firmada el ${new Date(q.firmada).toLocaleString('es-ES')}${q.firmadaPor ? ' por ' + esc(q.firmadaPor) + ', en nombre del comercial' : ''}${q.corregida ? `. Corregida después por ${esc(q.corregidaPor || 'un administrador')} el ${new Date(q.corregida).toLocaleString('es-ES')}` : ''}${q.cambiadaTarde ? '. ' + esc(notaTarde(q).trim()) : ''}</p>` : '<p class="muted">Sin firmar todavía.</p>'}</div>`;
     app.querySelectorAll('[data-est] select').forEach(sel => sel.onchange = async () => {
       const l = sel.parentElement, i = +l.dataset.est, e = sel.value, pon = x => { l.className = `sel-est e-${x || 'sin'} no-imprimir`; };
@@ -1127,11 +1127,11 @@ Hub.listo.then(async function () {
     tec: { nombre: 'Consultores técnicos', cols: () => {
       const cols = [], ceds = [];
       const grupo = (g, es) => { const ced = cols.length; ceds.push(ced); const n = (t, f) => cols.push({ g, s: t, v: q => contar(q, x => es(x) && f(x)) }), por = (t, f) => { n(t, f); cols.push(pct(g, cols.length - 1, ced)); };
-        n('CED', () => true); n('Mant', x => tiene(x, 'mant')); por('Nul', x => tiene(x, 'nulo')); por('No loc', x => tiene(x, 'noloc')); por('Demo', x => tiene(x, 'demo')); por('Vent', x => tiene(x, 'venta')); };
+        n('CED', () => true); n('Mant', x => tiene(x, 'mant')); por('Nul', x => tiene(x, 'nulo')); por('No loc', x => tiene(x, 'noloc')); por('Pend', x => tiene(x, 'pend')); por('Demo', x => tiene(x, 'demo')); por('Vent', x => tiene(x, 'venta')); };
       grupo('Nuevos', x => x.cliTipo === 'nuevo'); grupo('Antiguos', x => x.cliTipo === 'antiguo');
       cols.push({ g: 'Total ventas', s: 'N.º', v: q => contar(q, x => x.cliTipo && tiene(x, 'venta')) }, { g: 'Total ventas', s: '%', pct: [cols.length, ceds] });
       return cols;
-    }, texto: 'Sale sola de las quinielas de los consultores técnicos, como su cuadro: clientes nuevos y antiguos. CED son todas las visitas; Demo y Ventas, lo marcado en cada una; los porcentajes son sobre CED.' },
+    }, texto: 'Sale sola de las quinielas de los consultores técnicos, como su cuadro: clientes nuevos y antiguos. CED son todas las visitas; Pend, las que acaban en «Pendiente» (no son las ventas pendientes); Demo y Ventas, lo marcado en cada una; los porcentajes son sobre CED.' },
     inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro. En Dispositivos no suman los desincrustadores, los enfriadores ni lo escrito a mano en «Otro».', cols: () => [
       { g: 'Instalaciones', s: '', v: q => q ? q.visitas.length : 0 },
       { g: 'Nulos', s: 'N.º', v: q => contar(q, x => x.resultado === 'nulo') }, pct('Nulos', 1, 0),
@@ -1382,29 +1382,29 @@ Hub.listo.then(async function () {
           num(v.importe) ? euros(num(v.importe)) : '', num(v.cuota1) ? euros(num(v.cuota1)) : '', v.cobro || '', v.cuotas || '',
           X(v.resultado === 'hecha'), X(v.resultado === 'nulo'), '', v.ventaMant ? (v.mantImporte ? (MANT_OFERTAS[v.mantImporte] || '') + '\n' + v.mantImporte : 'X') : '', X(v.resultado === 'pte')])];
         const otras = ventasDe(v).slice(1).map((x, n) => { const b = x.articulos || []; return [v.cliente + `\n(VENTA ${n + 2})`, v.poblacion, x.oferta || '', v.origen, ...[0, 1, 2, 3].flatMap(k => [(b[k] && b[k].nombre) || '', X(b[k] && b[k].entrega)]),
-          euros(num(x.importe)), euros(num(x.cuota1)), x.cobro || '', x.cuotas || '', '', '', ...(tec ? [''] : []), '', 'X', X(x.estado === 'pte')]; });
+          euros(num(x.importe)), euros(num(x.cuota1)), x.cobro || '', x.cuotas || '', '', '', ...(tec ? ['', ''] : []), '', 'X', X(x.estado === 'pte')]; });
         return [[v.cliente, v.poblacion, v.oferta, v.origen + (v.cliTipo ? '\n' + CLI_TIPO[v.cliTipo].toUpperCase() : ''), art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
           venta ? euros(num(v.importe)) : '', venta ? euros(num(v.cuota1)) : '', venta ? v.cobro || '' : '', venta ? v.cuotas || '' : '',
-          X(tiene(v, tec ? 'mant' : 'conf')), X(tiene(v, 'nulo')), ...(tec ? [X(tiene(v, 'noloc'))] : []), X(tiene(v, 'demo')), X(venta), X(venta && v.estado === 'pte')], ...otras];
+          X(tiene(v, tec ? 'mant' : 'conf')), X(tiene(v, 'nulo')), ...(tec ? [X(tiene(v, 'noloc')), X(tiene(v, 'pend'))] : []), X(tiene(v, 'demo')), X(venta), X(venta && v.estado === 'pte')], ...otras];
       });
-      while (filas.length < 10) filas.push(new Array(tec ? 22 : inst ? 19 : 21).fill(''));
+      while (filas.length < 10) filas.push(new Array(tec ? 23 : inst ? 19 : 21).fill(''));
       const r = resumen(q);
-      filas.push([{ content: 'TOTAL', colSpan: 12, styles: { halign: 'right', fontStyle: 'bold' } }, { content: euros(r.importe), styles: { fontStyle: 'bold' } }, { content: euros(r.cuota), styles: { fontStyle: 'bold' } }, { content: '', colSpan: tec ? 8 : inst ? 5 : 7 }]);
+      filas.push([{ content: 'TOTAL', colSpan: 12, styles: { halign: 'right', fontStyle: 'bold' } }, { content: euros(r.importe), styles: { fontStyle: 'bold' } }, { content: euros(r.cuota), styles: { fontStyle: 'bold' } }, { content: '', colSpan: tec ? 9 : inst ? 5 : 7 }]);
       doc.autoTable({
         startY: 44, margin: { left: 10, right: 10 }, theme: 'grid',
-        head: [quita(['NOMBRE', 'POBLACIÓN', inst ? 'TRABAJO' : 'TIPO\nOFERTA', inst ? 'ESTADO\nV. MANT.' : 'ORIGEN\nCLIENTE', 'ARTÍCULO 1', 'ENTREGA', 'ARTÍCULO 2', 'ENTREGA', 'ARTÍCULO 3', 'ENTREGA', 'ARTÍCULO 4', 'ENTREGA', 'IMPORTE\nTOTAL', '1ª CUOTA', 'FORMA\nCOBRO', 'Nº\nCUOTAS', inst ? 'REALIZ.' : tec ? 'MANT.' : 'CONF', 'NULO', ...(tec ? ['ILOC.'] : []), 'DEMO', inst ? 'V.\nMANT.' : 'VENTA', 'PTE'])],
+        head: [quita(['NOMBRE', 'POBLACIÓN', inst ? 'TRABAJO' : 'TIPO\nOFERTA', inst ? 'ESTADO\nV. MANT.' : 'ORIGEN\nCLIENTE', tec ? 'ART. 1' : 'ARTÍCULO 1', 'ENTREGA', tec ? 'ART. 2' : 'ARTÍCULO 2', 'ENTREGA', tec ? 'ART. 3' : 'ARTÍCULO 3', 'ENTREGA', tec ? 'ART. 4' : 'ARTÍCULO 4', 'ENTREGA', 'IMPORTE\nTOTAL', '1ª CUOTA', 'FORMA\nCOBRO', 'Nº\nCUOTAS', inst ? 'REALIZ.' : tec ? 'MANT.' : 'CONF', 'NULO', ...(tec ? ['ILOC.', 'PTE'] : []), 'DEMO', inst ? 'V.\nMANT.' : 'VENTA', tec ? 'VENTA\nPTE' : 'PTE'])],
         body: filas,
         styles: { font: 'helvetica', fontSize: 6.6, cellPadding: 1.1, lineColor: N, lineWidth: 0.2, textColor: N, valign: 'middle', minCellHeight: 6.2 },
         headStyles: { fillColor: G, textColor: N, fontStyle: 'bold', halign: 'center', fontSize: 5.8, cellPadding: 0.7 },
-        columnStyles: inst ? Object.fromEntries([30, 17, 18, 20, 0, 12.5, 0, 12.5, 0, 12.5, 0, 12.5, 15, 13, 14, 10, 8.5, 14, 8.5].map((w, k) => [k, { ...(w ? { cellWidth: w } : {}), halign: k === 12 || k === 13 ? 'right' : k < 2 || !w ? 'left' : 'center' }])) : { 0: { cellWidth: tec ? 26 : 30 }, 1: { cellWidth: 17 }, 2: { cellWidth: tec ? 15.5 : 11, halign: 'center' }, 3: { cellWidth: tec ? 18.5 : 15, halign: 'center' }, 5: { cellWidth: 12.5, halign: 'center' }, 7: { cellWidth: 12.5, halign: 'center' }, 9: { cellWidth: 12.5, halign: 'center' }, 11: { cellWidth: 12.5, halign: 'center' }, 12: { cellWidth: 15, halign: 'right' }, 13: { cellWidth: 13, halign: 'right' }, 14: { cellWidth: 12, halign: 'center' }, 15: { cellWidth: 11, halign: 'center' }, 16: { cellWidth: 8.5, halign: 'center' }, 17: { cellWidth: 8.5, halign: 'center' }, 18: { cellWidth: 8.5, halign: 'center' }, 19: { cellWidth: 8.5, halign: 'center' }, 20: { cellWidth: 8.5, halign: 'center' }, ...(tec ? { 21: { cellWidth: 8.5, halign: 'center' } } : {}) }
+        columnStyles: inst ? Object.fromEntries([30, 17, 18, 20, 0, 12.5, 0, 12.5, 0, 12.5, 0, 12.5, 15, 13, 14, 10, 8.5, 14, 8.5].map((w, k) => [k, { ...(w ? { cellWidth: w } : {}), halign: k === 12 || k === 13 ? 'right' : k < 2 || !w ? 'left' : 'center' }])) : { 0: { cellWidth: tec ? 24 : 30 }, 1: { cellWidth: tec ? 15.8 : 17 }, 2: { cellWidth: tec ? 15.5 : 11, halign: 'center' }, 3: { cellWidth: tec ? 18.5 : 15, halign: 'center' }, 5: { cellWidth: tec ? 11.7 : 12.5, halign: 'center' }, 7: { cellWidth: tec ? 11.7 : 12.5, halign: 'center' }, 9: { cellWidth: tec ? 11.7 : 12.5, halign: 'center' }, 11: { cellWidth: tec ? 11.7 : 12.5, halign: 'center' }, 12: { cellWidth: 15, halign: 'right' }, 13: { cellWidth: 13, halign: 'right' }, 14: { cellWidth: 12, halign: 'center' }, 15: { cellWidth: 11, halign: 'center' }, 16: { cellWidth: 8.5, halign: 'center' }, 17: { cellWidth: 8.5, halign: 'center' }, 18: { cellWidth: 8.5, halign: 'center' }, 19: { cellWidth: 8.5, halign: 'center' }, 20: { cellWidth: 8.5, halign: 'center' }, ...(tec ? { 21: { cellWidth: 8.5, halign: 'center' }, 22: { cellWidth: 8.5, halign: 'center' } } : {}) }
       });
       // Resumen y firma
       let y = doc.lastAutoTable.finalY + 8;
       if (y > 170) { doc.addPage(); y = 20; }
       const yRes = y;
       doc.autoTable({ startY: y, margin: { left: 95 }, tableWidth: 107, theme: 'grid',
-        head: [[{ content: 'RESUMEN', colSpan: tec ? 10 : inst ? 6 : 8, styles: { halign: 'center' } }]],
-        body: [inst ? ['NULOS', r.nulos, 'REALIZ.', r.conf, 'V. MANT.', r.ventas] : [tec ? 'MANT.' : 'CONF', tec ? r.mants : r.confirmados, 'NULOS', r.nulos, ...(tec ? ['ILOC.', r.ilocs] : []), 'DEMOS', r.demos, 'VENTAS', r.ventas]],
+        head: [[{ content: 'RESUMEN', colSpan: tec ? 12 : inst ? 6 : 8, styles: { halign: 'center' } }]],
+        body: [inst ? ['NULOS', r.nulos, 'REALIZ.', r.conf, 'V. MANT.', r.ventas] : [tec ? 'MANT.' : 'CONF', tec ? r.mants : r.confirmados, 'NULOS', r.nulos, ...(tec ? ['ILOC.', r.ilocs, 'PTES.', r.pends] : []), 'DEMOS', r.demos, 'VENTAS', r.ventas]],
         styles: { fontSize: 8, lineColor: N, lineWidth: 0.2, textColor: N, halign: 'center' }, headStyles: { fillColor: [255, 255, 255], textColor: N, fontStyle: 'normal', fontSize: 9 } });
       y = doc.lastAutoTable.finalY + 10;
       if (q.firma) { try { doc.addImage(q.firma, 'PNG', 222, y - 6, 55, 18); } catch (e) {} }

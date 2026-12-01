@@ -33,9 +33,9 @@
                   { id: 'ver', nombre: 'Ver todas (quinielas y hojas de producción)' }, { id: 'todas', nombre: 'Admin (todo)' }],
     // Comunidad (Juan, 26/11): novedades para el personal. Editar = textos, imágenes, colores y qué pestañas se ven.
     comunidad:   [{ id: 'ver', nombre: 'Ver' }, { id: 'editar', nombre: 'Editar (contenido y qué pestañas se ven)' }],
-    // Teleoperadoras (Juan, 30/11): Teleoperadora = solo sus fichas; Admin = sube, reparte, revisa y da el OK;
-    // Coordinadora (3.2) = todo lo del admin y, además, recibe fichas y llama (Miriam).
-    teleoperadoras: [{ id: 'tele', nombre: 'Teleoperadora (solo sus fichas)' }, { id: 'coord', nombre: 'Coordinadora (administra y además llama)' }, { id: 'admin', nombre: 'Admin (administra, sin fichas propias)' }]
+    // Teleoperadoras (Juan, 01/12): Usuario = rellena las fichas que le dan; Jefe = sube, reparte, revisa, da el OK y tiene sus fichas (Miriam);
+    // Admin = administra y, además, Panel y exportar.
+    teleoperadoras: [{ id: 'tele', nombre: 'Usuario (rellena las fichas que le da el jefe)' }, { id: 'coord', nombre: 'Jefe (sube, reparte, revisa y tiene sus fichas)' }, { id: 'admin', nombre: 'Admin (administra, con Panel y exportar; sin fichas propias)' }]
   };
 
   // Llaves de cada persona según sus permisos. S = secretos de los módulos (solo los tienen el Mac y los administradores del Hub).
