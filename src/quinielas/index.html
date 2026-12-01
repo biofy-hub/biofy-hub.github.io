@@ -224,6 +224,7 @@ dialog h2{font-size:19px;font-weight:800}
 .estado.est-m::before,.sel-est::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ec);margin-right:6px}
 .sel-est{display:inline-flex;align-items:center;margin-top:6px;padding:0 4px 0 11px;border-radius:999px;border:1.5px solid var(--ec);background:color-mix(in srgb,var(--ec) 14%,var(--surface));transition:background .2s,border-color .2s}
 .sel-est select{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:color-mix(in srgb,var(--ec) 80%,var(--ink));padding:8px 4px;cursor:pointer}
+.sel-est.guardando::before{animation:latEst .8s ease-in-out infinite}.sel-est.hecho{box-shadow:0 0 0 4px color-mix(in srgb,var(--ec) 25%,transparent)}@keyframes latEst{50%{opacity:.25;transform:scale(.6)}}
 .sel-est select option{color:#111;background:#fff}
 .seg.est-s input[value="act"]:checked+span{background:var(--good);border-color:var(--good)}
 .seg.est-s input[value="int"]:checked+span{background:var(--warn);border-color:var(--warn)}
@@ -988,20 +989,36 @@ Hub.listo.then(async function () {
   }
   const resTexto = (q, v) => esInst(q) ? [RES_INST[v.resultado] || '', v.ventaMant && 'venta de mantenimiento' + (v.mantImporte ? ' (' + esc(mantTxt(v.mantImporte)) + ')' : '')].filter(Boolean).join(' · ')
     : resultadosDe(v).map(r => RES[r]).join(' + ') + (v.resultado === 'venta' ? (v.estado === 'pte' ? ' · Pendiente' : ' · Cerrada') : '');
-  // Un administrador cambia el estado de un mantenimiento vendido: se lee la última versión, se cambia solo eso y se guarda. La firma no se toca
+  // Un administrador cambia el estado de un mantenimiento vendido. El color cambia al momento y se guarda por detrás (Juan, 01/12: iba lento):
+  // se escribe directamente sobre la versión que ya se tiene y solo se vuelve a leer si alguien la ha cambiado. Varios cambios seguidos se juntan. La firma no se toca
+  const colaEst = {};   // ruta → { q, pend, sube }
+  const guardandoEst = () => Object.values(colaEst).some(c => c.sube || Object.keys(c.pend).length);
   async function guardaEstado(q, i, e) {
-    await guardaYa();
-    const ruta = `q/${await carpeta(q.uid)}/${q.fecha}.json`, v = q.visitas[i];
-    const dueno = q.uid === K.uid ? { qk: K.propia } : (K.equipo || []).concat(K.jefes || []).find(m => m.uid === q.uid);
-    if (!dueno || !dueno.qk) throw new Error('Esta persona ya no está en QUINIELAS: no se puede cambiar su quiniela. Avisa a Claude.');
-    for (let n = 0; ; n++) {
-      const x = await lee(ruta), w = x.dato && x.dato.visitas[i];
-      if (!w || !w.ventaMant || w.cliente !== v.cliente || w.mantImporte !== v.mantImporte) throw new Error('Esta quiniela ha cambiado mientras tanto. Vuelve a la lista y ábrela otra vez.');
-      ponEstado(w, JSON.parse(JSON.stringify(w)), e); x.dato.guardada = new Date().toISOString(); x.dato.disp = DISP;
-      try { SHAS[ruta] = await escribe(ruta, x.dato, x.sha, `Quiniela ${q.fecha} (estado)`, dueno.qk); CACHE[ruta + '@' + SHAS[ruta]] = Promise.resolve(x.dato); Object.assign(v, w); return; }
-      catch (err) { if (!err.conflicto || n > 1) throw err; }
-    }
+    const ruta = `q/${await carpeta(q.uid)}/${q.fecha}.json`, c = colaEst[ruta] ||= { pend: {}, sube: null };
+    c.pend[i] = { e, cliente: q.visitas[i].cliente, imp: q.visitas[i].mantImporte };
+    return c.sube ||= (async () => {
+      try {
+        await guardaYa();
+        const dueno = q.uid === K.uid ? { qk: K.propia } : (K.equipo || []).concat(K.jefes || []).find(m => m.uid === q.uid);
+        if (!dueno || !dueno.qk) throw new Error('Esta persona ya no está en QUINIELAS: no se puede cambiar su quiniela. Avisa a Claude.');
+        while (Object.keys(c.pend).length) {
+          const lote = c.pend; c.pend = {}; let x = SHAS[ruta] && CACHE[ruta + '@' + SHAS[ruta]] ? { sha: SHAS[ruta], dato: await CACHE[ruta + '@' + SHAS[ruta]] } : null;
+          for (let n = 0; ; n++) {
+            if (!x || !x.dato) x = await lee(ruta);
+            const d = x.dato && JSON.parse(JSON.stringify(x.dato));
+            for (const [k, p] of Object.entries(lote)) { const w = d && d.visitas[k]; if (!w || !w.ventaMant || w.cliente !== p.cliente || w.mantImporte !== p.imp) throw new Error('Esta quiniela ha cambiado mientras tanto. Vuelve a la lista y ábrela otra vez.'); ponEstado(w, JSON.parse(JSON.stringify(w)), p.e); }
+            d.guardada = new Date().toISOString(); d.disp = DISP;
+            try {
+              SHAS[ruta] = await escribe(ruta, d, x.sha, `Quiniela ${q.fecha} (estado)`, dueno.qk); CACHE[ruta + '@' + SHAS[ruta]] = Promise.resolve(d);
+              for (const k of Object.keys(lote)) if (!c.pend[k]) Object.assign(q.visitas[k], d.visitas[k]);
+              break;
+            } catch (err) { if (!err.conflicto || n > 3) throw err; if (n) await new Promise(z => setTimeout(z, 700)); x = null; }
+          }
+        }
+      } catch (err) { c.pend = {}; throw err; } finally { c.sube = null; }
+    })();
   }
+  window.addEventListener('beforeunload', e => { if (guardandoEst()) { e.preventDefault(); e.returnValue = ''; } });
   const estMant = v => v.mantEstado && MANT_EST[v.mantEstado] ? v.mantEstado : 'sin';
   const puedeEst = q => ADMIN && esInst(q);
   const selEst = (q, v, i) => !v.ventaMant || !esInst(q) ? '' : puedeEst(q)
@@ -1020,9 +1037,10 @@ Hub.listo.then(async function () {
         : `${esTec(q) || r.mants ? `<div class="cnf"><small>Mant.</small><b>${r.mants}</b></div>` : ''}${esTec(q) || r.ilocs ? `<div><small>Ilocaliz.</small><b>${r.ilocs}</b></div>` : ''}${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}</div></div>
       <div class="card bloque"><h2>Firma</h2>${q.firma ? `<img class="firma-img" src="${q.firma}" alt="Firma de ${esc(q.comercial)}"><p class="muted" style="font-size:13px;margin-top:6px">Firmada el ${new Date(q.firmada).toLocaleString('es-ES')}${q.firmadaPor ? ' por ' + esc(q.firmadaPor) + ', en nombre del comercial' : ''}${q.corregida ? `. Corregida después por ${esc(q.corregidaPor || 'un administrador')} el ${new Date(q.corregida).toLocaleString('es-ES')}` : ''}${q.cambiadaTarde ? '. ' + esc(notaTarde(q).trim()) : ''}</p>` : '<p class="muted">Sin firmar todavía.</p>'}</div>`;
     app.querySelectorAll('[data-est] select').forEach(sel => sel.onchange = async () => {
-      const l = sel.parentElement, i = +l.dataset.est, antes = q.visitas[i].mantEstado || ''; app.querySelectorAll('[data-est] select').forEach(x => { x.disabled = true; });
-      try { await guardaEstado(q, i, sel.value); aviso('Estado guardado.'); } catch (e) { sel.value = antes; aviso(e.message, true); }
-      l.className = `sel-est e-${estMant(q.visitas[i])} no-imprimir`; app.querySelectorAll('[data-est] select').forEach(x => { x.disabled = false; });
+      const l = sel.parentElement, i = +l.dataset.est, e = sel.value, pon = x => { l.className = `sel-est e-${x || 'sin'} no-imprimir`; };
+      pon(e); l.classList.add('guardando');
+      try { await guardaEstado(q, i, e); if (sel.value === e) { l.classList.remove('guardando'); l.classList.add('hecho'); setTimeout(() => l.classList.remove('hecho'), 1200); } }
+      catch (err) { sel.value = q.visitas[i].mantEstado || ''; pon(sel.value); aviso(err.message, true); }
     });
     app.querySelector('#volver').onclick = () => pestana === 'buscar' ? vistaBuscar() : vistaDia();
     app.querySelector('#pdfq').onclick = e => pdfQuiniela(q, e.currentTarget);
