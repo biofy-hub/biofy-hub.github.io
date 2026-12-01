@@ -13,6 +13,7 @@
 <script src="../comun/nucleo.js"></script>
 <script src="../comun/volver.js"></script>
 <style>
+.lista .it .chip-baja{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--bad-soft);color:var(--bad)}
 .ac-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 22px}
 .ac-bot{display:flex;gap:10px;flex-wrap:wrap}
 .volver-bajas{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;margin-bottom:8px}
@@ -138,9 +139,10 @@ Hub.listo.then(async function () {
   /* ---------- Bajas: página aparte, para que no se mezclen con las altas (Juan, 20/11) ---------- */
   function pintaBajas() {
     const bajas = reg.usuarios.filter(u => u.baja);
-    app.innerHTML = `<div class="ac-cab"><div><a class="volver-bajas" href="#">${icono('atras')}Volver a Accesos</a><h1>Bajas</h1><p>Personas que ya no entran en el Hub. Se guardan para saber quién tuvo acceso y poder volver a darlas de alta.</p></div></div>
-      ${bajas.length ? `<div class="lista">${bajas.map(u => `<div class="it"><div><b>${esc(u.nombre)}</b> <span>· ${esc(u.rol || '')} · baja el ${esc(u.baja.split('-').reverse().join('/'))}</span></div><button class="btn sec chico" type="button" data-re="${reg.usuarios.indexOf(u)}">Volver a dar de alta</button></div>`).join('')}</div>` : '<p class="muted">No hay bajas.</p>'}
+    app.innerHTML = `<div class="ac-cab"><div><a class="volver-bajas" href="#">${icono('atras')}Volver a Accesos</a><h1>Bajas</h1><p>Personas que ya no entran en el Hub. Todo lo suyo se conserva y se sigue viendo, marcado como baja, hasta que pulses «Ocultar en las listas». Ocultar no borra nada: se puede volver a mostrar.</p></div></div>
+      ${bajas.length ? `<div class="lista">${bajas.map(u => `<div class="it"><div><b>${esc(u.nombre)}</b> <span>· ${esc(u.rol || '')} · <span class="chip-baja">Baja el ${esc(u.baja.split('-').reverse().join('/'))}</span>${u.oculta ? ' · Oculta en las listas' : ''}</span></div><button class="btn sec chico" type="button" data-oc="${reg.usuarios.indexOf(u)}" style="margin-left:auto">${u.oculta ? 'Mostrar en las listas' : 'Ocultar en las listas'}</button><button class="btn sec chico" type="button" data-re="${reg.usuarios.indexOf(u)}">Volver a dar de alta</button></div>`).join('')}</div>` : '<p class="muted">No hay bajas.</p>'}
       <footer>Biofy Hub · Accesos</footer>`;
+    app.querySelectorAll('[data-oc]').forEach(b => b.onclick = () => { const u = reg.usuarios[+b.dataset.oc]; if (u.oculta) delete u.oculta; else u.oculta = true; pintaBajas(); });
     app.querySelectorAll('[data-re]').forEach(b => b.onclick = () => realta(+b.dataset.re));
     barra();
   }
@@ -276,7 +278,7 @@ Hub.listo.then(async function () {
     const u = reg.usuarios[i];
     if (!confirm(`¿Volver a dar de alta a ${u.nombre}? Tendrá una contraseña nueva y los mismos permisos que tenía.`)) return;
     const pw = clavito(), p = await Hub.accesos.nuevaPersona(pw);
-    delete u.baja; u.id = p.id; u.k = p.k; u.alta = hoy(); claves[p.id] = { nombre: u.nombre, pw };
+    delete u.baja; delete u.oculta; u.id = p.id; u.k = p.k; u.alta = hoy(); claves[p.id] = { nombre: u.nombre, pw };
     vista();
   }
 
@@ -288,6 +290,7 @@ Hub.listo.then(async function () {
       if (!o) lineas.push('Alta: ' + u.nombre);
       else if (u.baja && !o.baja) lineas.push('Baja: ' + u.nombre);
       else if (!u.baja && o.baja) lineas.push('Vuelve a tener acceso: ' + u.nombre);
+      else if (!!u.oculta !== !!o.oculta) lineas.push((u.oculta ? 'Oculta en las listas: ' : 'Se ve en las listas: ') + u.nombre);
       else if (u.id !== o.id) lineas.push('Contraseña nueva: ' + u.nombre);
       else if (ord(u.webs) !== ord(o.webs)) lineas.push('Permisos cambiados: ' + u.nombre);
       else if ((u.usuario || '') !== (o.usuario || '')) lineas.push((o.usuario ? 'Usuario cambiado: ' : 'Usuario nuevo: ') + u.nombre);

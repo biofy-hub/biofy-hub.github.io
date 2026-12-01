@@ -35,7 +35,9 @@
     comunidad:   [{ id: 'ver', nombre: 'Ver' }, { id: 'editar', nombre: 'Editar (contenido y qué pestañas se ven)' }],
     // Teleoperadoras (Juan, 01/12): Usuario = rellena las fichas que le dan; Jefe = sube, reparte, revisa, da el OK y tiene sus fichas (Miriam);
     // Admin = administra y, además, Panel y exportar.
-    teleoperadoras: [{ id: 'tele', nombre: 'Usuario (rellena las fichas que le da el jefe)' }, { id: 'coord', nombre: 'Jefe (sube, reparte, revisa y tiene sus fichas)' }, { id: 'admin', nombre: 'Admin (administra, con Panel y exportar; sin fichas propias)' }]
+    teleoperadoras: [{ id: 'tele', nombre: 'Usuario (rellena las fichas que le da el jefe)' }, { id: 'coord', nombre: 'Jefe (sube, reparte, revisa y tiene sus fichas)' }, { id: 'admin', nombre: 'Admin (administra, con Panel y exportar; sin fichas propias)' }],
+    // Ventas de mantenimiento (Juan, 01/12): un solo permiso. Quien lo tiene ve las ventas y cambia su estado.
+    mantenimientos: [{ id: 'gestionar', nombre: 'Con acceso (ver y cambiar el estado)' }]
   };
 
   // Llaves de cada persona según sus permisos. S = secretos de los módulos (solo los tienen el Mac y los administradores del Hub).
@@ -54,8 +56,8 @@
       const Q = S.quinielas, eq = Q.equipo || [], sinQk = m => ({ uid: m.uid, nombre: m.nombre, rol: m.rol, tipo: m.tipo, equipo: m.equipo });
       L.quinielas = { t: Q.token, o: Q.owner, r: Q.repo, pub: Q.pub, vapid: Q.vapid || null, pubEq: Q.pubEq || {} };
       // Admin: lee todas y lleva la llave de cada usuario (para rellenarle la quiniela y que él pueda releerla).
-      if (w.quinielas === 'todas') Object.assign(L.quinielas, { priv: Q.priv, equipo: eq, jefes: Q.jefes || [], hk: Q.hk, hojas: Q.hojas });
-      if (w.quinielas === 'ver') Object.assign(L.quinielas, { priv: Q.priv, equipo: eq.map(sinQk), jefes: (Q.jefes || []).map(sinQk), hk: Q.hk, hojas: Q.hojas });
+      if (w.quinielas === 'todas') Object.assign(L.quinielas, { priv: Q.priv, equipo: eq, jefes: Q.jefes || [], bajas: Q.bajas || [], hk: Q.hk, hojas: Q.hojas });
+      if (w.quinielas === 'ver') Object.assign(L.quinielas, { priv: Q.priv, equipo: eq.map(sinQk), jefes: (Q.jefes || []).map(sinQk), bajas: (Q.bajas || []).map(m => ({ ...sinQk(m), baja: m.baja, oculta: m.oculta })), hk: Q.hk, hojas: Q.hojas });
       // Coordinadoras: solo su hoja (la llave de las hojas y su lista de chicas), sin llave para leer quinielas
       if (w.quinielas === 'hojatel' || w.quinielas === 'hojamail') { const h = w.quinielas === 'hojatel' ? 'tel' : 'mail'; Object.assign(L.quinielas, { hk: Q.hk, hojas: { [h]: (Q.hojas || {})[h] || [] }, soloHoja: h }); }
       // Jefe: su equipo se pone en HUB_CONTENIDO (hace falta saber quién es)
@@ -65,6 +67,9 @@
     // Teleoperadoras: lo propio de cada persona se añade en HUB_CONTENIDO. La de administrar lleva la llave de todas.
     if (S.teleoperadoras && S.teleoperadoras.token && ['tele', 'coord', 'admin'].includes(w.teleoperadoras)) { const T = S.teleoperadoras;
       L.teleoperadoras = { t: T.token, o: T.owner, r: T.repo, rol: w.teleoperadoras === 'tele' ? 'tele' : 'admin', ...(w.teleoperadoras !== 'tele' ? { ak: T.ak, gente: T.gente || [] } : {}) }; }
+    // Ventas de mantenimiento: solo la llave del equipo Instaladores y sus nombres; no abre las quinielas de los demás
+    if (S.quinielas && S.quinielas.token && w.mantenimientos === 'gestionar') { const Q = S.quinielas;
+      L.mantenimientos = { t: Q.token, o: Q.owner, r: Q.repo, privEq: (Q.privEq || {}).Instaladores || null, gente: Q.instaladores || [] }; }
     if (w.hub === 'admin') L.hub = { clave: S.hub.clave, gh: S.hub.gh || null };
     return L;
   };
@@ -82,6 +87,7 @@
     if (llaves.quinielas && webs.quinielas === 'jefe') {   // Jefe: solo su equipo (su llave de equipo y su lista)
       const Q = S.quinielas || {};
       Object.assign(llaves.quinielas, { equipoJefe: equipo, privEq: (Q.privEq || {})[equipo] || null,
+        bajas: (Q.bajas || []).filter(m => m.equipo === equipo).map(m => ({ uid: m.uid, nombre: m.nombre, rol: m.rol, tipo: m.tipo, equipo: m.equipo, baja: m.baja, oculta: m.oculta })),
         equipo: (Q.equipo || []).filter(m => m.equipo === equipo).map(m => ({ uid: m.uid, nombre: m.nombre, rol: m.rol, tipo: m.tipo, equipo: m.equipo })) });
     }
     // Hojas elegidas en ACCESOS para un jefe: la llave de cada equipo elegido (y, en las que van a mano, la de las hojas)
@@ -108,18 +114,23 @@
     for (const u of usuarios) if (!u.baja && u.webs && ['rellenar', 'todas', 'jefe'].includes(u.webs.quinielas) && !u.qk) u.qk = azar();
     for (const u of usuarios) if (g.HUB_TELE(u) && !u.tk) u.tk = azar();
     // Quien tuvo fichas sigue en la lista (activa: false), para poder ver lo que hizo
-    if (S && S.teleoperadoras) S.teleoperadoras.gente = usuarios.filter(u => u.tk).map(u => ({ uid: u.uid, nombre: u.nombre, tk: u.tk, activa: g.HUB_TELE(u) }));
+    if (S && S.teleoperadoras) S.teleoperadoras.gente = usuarios.filter(u => u.tk).map(u => ({ uid: u.uid, nombre: u.nombre, tk: u.tk, activa: g.HUB_TELE(u), ...(u.baja ? { baja: u.baja, oculta: !!u.oculta } : {}) }));
     if (S && S.quinielas) {
       // quien rellena quiniela (también una ficha sin acceso con «Usuario»: el admin se la rellena)
       const ficha = u => ({ uid: u.uid, nombre: u.nombre, rol: u.rol || '', tipo: u.tipo || '', equipo: g.HUB_EQUIPO_DE(u), qk: u.qk });
       S.quinielas.equipo = usuarios.filter(u => !u.baja && u.webs && u.webs.quinielas === 'rellenar').map(ficha);
       // jefes de equipo: el admin también puede rellenarles la quiniela (Juan, 24/11), aunque no salgan en la lista de quién la debe enviar
       S.quinielas.jefes = usuarios.filter(u => !u.baja && u.webs && u.webs.quinielas === 'jefe').map(ficha);
+      // Bajas (Juan, 01/12): lo suyo se sigue viendo, marcado como baja, hasta que en ACCESOS se oculte
+      S.quinielas.bajas = usuarios.filter(u => u.baja && u.qk).map(u => ({ ...ficha(u), baja: u.baja, oculta: !!u.oculta }));
+      // Instaladores de ahora y de antes (u.inst: lo ha sido), para VENTAS DE MANTENIMIENTO. Sin llaves personales.
+      for (const u of usuarios) if (u.qk && g.HUB_EQUIPO_DE(u) === 'Instaladores') u.inst = true;
+      S.quinielas.instaladores = usuarios.filter(u => u.inst).map(u => ({ uid: u.uid, nombre: u.nombre, ...(u.baja ? { baja: u.baja, oculta: !!u.oculta } : {}) }));
       // Quién sale en cada hoja de producción a mano, en el orden del registro (el de la hoja en papel). Con o sin acceso al Hub.
       S.quinielas.hojas = {};
       // orden: el de la hoja en papel si se dio (ordenHojas), y si no, el del registro
-      for (const h of Object.keys(g.HUB_HOJAS)) S.quinielas.hojas[h] = usuarios.map((u, i) => [u, i]).filter(([u]) => !u.baja && (u.hojas || []).includes(h))
-        .sort(([a, i], [b, j]) => ((a.ordenHojas || {})[h] ?? 1e3 + i) - ((b.ordenHojas || {})[h] ?? 1e3 + j)).map(([u]) => ({ uid: u.uid, nombre: u.nombre }));
+      for (const h of Object.keys(g.HUB_HOJAS)) S.quinielas.hojas[h] = usuarios.map((u, i) => [u, i]).filter(([u]) => !(u.baja && u.oculta) && (u.hojas || []).includes(h))
+        .sort(([a, i], [b, j]) => ((a.ordenHojas || {})[h] ?? 1e3 + i) - ((b.ordenHojas || {})[h] ?? 1e3 + j)).map(([u]) => ({ uid: u.uid, nombre: u.nombre, ...(u.baja ? { hasta: u.baja, baja: u.baja } : {}) }));
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

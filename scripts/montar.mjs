@@ -61,12 +61,14 @@ const LOGO = '/Users/diseno/formularios/src/logo-horizontal-blue.svg', LOGO_W = 
 /* 1. Copia de src/ */
 rmSync(out, { recursive: true, force: true });
 cpSync(join(raiz, 'src'), out, { recursive: true });
-for (const f of ['index.html', 'modulo.html', 'accesos/index.html', 'productos/index.html', 'quinielas/index.html', 'comunidad/index.html', 'teleoperadoras/index.html']) {
+for (const f of ['index.html', 'modulo.html', 'accesos/index.html', 'productos/index.html', 'quinielas/index.html', 'comunidad/index.html', 'teleoperadoras/index.html', 'mantenimientos/index.html']) {
   const p = join(out, f);
   writeFileSync(p, readFileSync(p, 'utf8').replace(/(src|href)="((\.\.\/)?comun\/[^"?]+\.(js|css))"/g, `$1="$2?v=${BUILD}"`));
 }
 
 { const p = join(out, 'teleoperadoras/index.html'); writeFileSync(p, readFileSync(p, 'utf8').replace(/(src|href)="(estilo\.css|almacen\.js|lector\.js)"/g, `$1="$2?v=${BUILD}"`)); }
+
+{ const p = join(out, 'mantenimientos/index.html'); writeFileSync(p, readFileSync(p, 'utf8').replace('href="estilo.css"', `href="estilo.css?v=${BUILD}"`)); }
 
 /* 2. Módulos. Cada cambio tiene que encontrar su sitio exacto; si no, se para (el código original cambió). */
 function modulo(nombre, html, cambios) {
@@ -365,7 +367,9 @@ for (const { u, contenido, kk } of resumen) {
   const hubSoloAdmin = !abreK?.llaves?.hub || contenido.admin;
   const eliminadasSoloAdmin = !abreK?.llaves?.fichas?.admin || contenido.permisos.fichas === 'admin';
   const teleSoloLoSuyo = ['admin', 'coord'].includes(contenido.permisos.teleoperadoras) || !(abreK?.llaves?.teleoperadoras?.ak || abreK?.llaves?.teleoperadoras?.gente);
-  const bueno = teleSoloLoSuyo && bien && !sobran.length && verSinEscritura && hubSoloAdmin && eliminadasSoloAdmin;
+  // Ventas de mantenimiento: nunca la llave que abre todas las quinielas ni las llaves personales
+  const mantJusto = !abreK?.llaves?.mantenimientos || (!abreK.llaves.mantenimientos.priv && !JSON.stringify(abreK.llaves.mantenimientos).includes('"qk"'));
+  const bueno = mantJusto && teleSoloLoSuyo && bien && !sobran.length && verSinEscritura && hubSoloAdmin && eliminadasSoloAdmin;
   if (!bueno) ok = false;
   console.log(`${bueno ? 'OK ' : 'MAL'} ${contenido.perfil.padEnd(36)} ${contenido.admin ? '[admin Hub] ' : ''}${pw ? '' : '(contraseña solo en el Excel) '}llaves: ${Object.keys(abreK?.llaves || {}).map(m => m + ' (' + contenido.permisos[m] + ')').join(', ') || 'ninguna'}`);
 }
