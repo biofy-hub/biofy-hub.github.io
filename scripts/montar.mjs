@@ -61,14 +61,14 @@ const LOGO = '/Users/diseno/formularios/src/logo-horizontal-blue.svg', LOGO_W = 
 /* 1. Copia de src/ */
 rmSync(out, { recursive: true, force: true });
 cpSync(join(raiz, 'src'), out, { recursive: true });
-for (const f of ['index.html', 'modulo.html', 'accesos/index.html', 'productos/index.html', 'quinielas/index.html', 'comunidad/index.html', 'teleoperadoras/index.html', 'mantenimientos/index.html']) {
+for (const f of ['index.html', 'modulo.html', 'accesos/index.html', 'productos/index.html', 'quinielas/index.html', 'comunidad/index.html', 'teleoperadoras/index.html', 'mantenimientos/index.html', 'novedades/index.html']) {
   const p = join(out, f);
   writeFileSync(p, readFileSync(p, 'utf8').replace(/(src|href)="((\.\.\/)?comun\/[^"?]+\.(js|css))"/g, `$1="$2?v=${BUILD}"`));
 }
 
 { const p = join(out, 'teleoperadoras/index.html'); writeFileSync(p, readFileSync(p, 'utf8').replace(/(src|href)="(estilo\.css|almacen\.js|lector\.js)"/g, `$1="$2?v=${BUILD}"`)); }
 
-{ const p = join(out, 'mantenimientos/index.html'); writeFileSync(p, readFileSync(p, 'utf8').replace('href="estilo.css"', `href="estilo.css?v=${BUILD}"`)); }
+for (const m of ['mantenimientos', 'novedades']) { const p = join(out, m + '/index.html'); writeFileSync(p, readFileSync(p, 'utf8').replace('href="estilo.css"', `href="estilo.css?v=${BUILD}"`)); }
 
 /* 2. Módulos. Cada cambio tiene que encontrar su sitio exacto; si no, se para (el código original cambió). */
 function modulo(nombre, html, cambios) {
@@ -254,6 +254,15 @@ if (process.argv.includes('--comunidad-ver-todos')) for (const u of usuarios) {
   u.webs.comunidad = 'ver';
   historial.push({ fecha: new Date().toISOString().slice(0, 10), quien: 'Claude', que: `${u.nombre}: Comunidad (ver), petición de Juan para todo el equipo` });
 }
+// Novedades (Juan, 02/12): una llave por grupo (y la de «Todos»), creadas una vez y guardadas en los secretos del Hub. Usa el almacén de las quinielas (n/).
+{ const NG = ['todos', ...Object.keys(globalThis.HUB_NOV_GRUPOS || {})]; if (NG.length < 8) falla('Novedades: no encuentro los grupos en perfiles.js');
+  HB.novedades = HB.novedades || {}; let nuevas = 0; for (const gk of NG) if (!HB.novedades[gk]) { HB.novedades[gk] = randomBytes(32).toString('base64'); nuevas++; }
+  if (nuevas) { writeFileSync(arg('hub'), JSON.stringify(HB, null, 1)); console.log(`Novedades: ${nuevas} llaves creadas y guardadas en el archivo de claves`); } }
+// Los administradores del Hub publican (la primera vez; si después se les cambia en ACCESOS, se respeta).
+for (const u of usuarios) if (!u.baja && u.webs && u.webs.hub === 'admin' && u.webs.novedades === undefined) {
+  u.webs.novedades = 'publicar'; u.novDada = true;
+  historial.push({ fecha: new Date().toISOString().slice(0, 10), quien: 'Claude', que: `${u.nombre}: Novedades (publicar), por ser administrador del Hub` });
+}
 // Teleoperadoras (Juan, 30/11): los administradores del Hub lo administran. --teleop-coord "NOMBRE" (una vez) pone a alguien de «Coordinadora».
 if (TL) for (const u of usuarios) if (!u.baja && u.webs && !u.webs.teleoperadoras && u.webs.hub === 'admin') {
   u.webs.teleoperadoras = 'admin';
@@ -268,6 +277,7 @@ const secretos = {
     pubEq: Object.fromEntries(Object.entries(QN.equipos).map(([e, k]) => [e, k.pub])), privEq: Object.fromEntries(Object.entries(QN.equipos).map(([e, k]) => [e, k.priv])), hk: QN.hk } } : {}),
   fichas: { ver: HB.fichas.ver, admin: HB.fichas.admin },
   ...(QN && QN.token ? { comunidad: { o: QN.owner, r: QN.repo, t: QN.token, k: HB.comunidad } } : {}),
+  ...(QN && QN.token ? { novedades: { o: QN.owner, r: QN.repo, t: QN.token, k: HB.novedades } } : {}),
   pizarra: { read_token: PZ.read_token, write_token: PZ.write_token },
   dashboard: { read_token: DB.read_token, write_token: DB.write_token },
   formularios: { token: FM.token, priv: FM.claves.priv },
@@ -369,11 +379,13 @@ for (const { u, contenido, kk } of resumen) {
   const teleSoloLoSuyo = ['admin', 'coord'].includes(contenido.permisos.teleoperadoras) || !(abreK?.llaves?.teleoperadoras?.ak || abreK?.llaves?.teleoperadoras?.gente);
   // Ventas de mantenimiento: nunca la llave que abre todas las quinielas ni las llaves personales
   const mantJusto = !abreK?.llaves?.mantenimientos || (!abreK.llaves.mantenimientos.priv && !JSON.stringify(abreK.llaves.mantenimientos).includes('"qk"'));
-  const bueno = mantJusto && teleSoloLoSuyo && bien && !sobran.length && verSinEscritura && hubSoloAdmin && eliminadasSoloAdmin;
+  // Novedades: con «Ver», solo la llave de «Todos» y la de su grupo
+  const nv = abreK?.llaves?.novedades, novJusto = !nv || contenido.permisos.novedades === 'publicar' || (Object.keys(nv.k).length <= 2 && !!nv.k.todos && Object.keys(nv.k).every(x => x === 'todos' || x === nv.grupo));
+  const bueno = novJusto && mantJusto && teleSoloLoSuyo && bien && !sobran.length && verSinEscritura && hubSoloAdmin && eliminadasSoloAdmin;
   if (!bueno) ok = false;
   console.log(`${bueno ? 'OK ' : 'MAL'} ${contenido.perfil.padEnd(36)} ${contenido.admin ? '[admin Hub] ' : ''}${pw ? '' : '(contraseña solo en el Excel) '}llaves: ${Object.keys(abreK?.llaves || {}).map(m => m + ' (' + contenido.permisos[m] + ')').join(', ') || 'ninguna'}`);
 }
-const enClaro = [PZ.read_token, PZ.write_token, DB.read_token, DB.write_token, FM.token, FM.claves.priv.d, CURSO, HB.clave, HB.gh, HB.fichas.ver, HB.fichas.admin, HB.fotosClave, HB.comunidad, TL && TL.token, TL && TL.ak, ...usuarios.map(u => u.tk), QN && QN.token, QN && QN.priv.d, QN && QN.vapid && QN.vapid.priv, QN && QN.hk, ...(QN ? Object.values(QN.equipos).map(k => k.priv.d) : []), ...usuarios.map(u => u.k), ...usuarios.map(u => u.qk), ...accesos.map(u => u.pw)].filter(Boolean);
+const enClaro = [PZ.read_token, PZ.write_token, DB.read_token, DB.write_token, FM.token, FM.claves.priv.d, CURSO, HB.clave, HB.gh, HB.fichas.ver, HB.fichas.admin, HB.fotosClave, HB.comunidad, ...Object.values(HB.novedades || {}), TL && TL.token, TL && TL.ak, ...usuarios.map(u => u.tk), QN && QN.token, QN && QN.priv.d, QN && QN.vapid && QN.vapid.priv, QN && QN.hk, ...(QN ? Object.values(QN.equipos).map(k => k.priv.d) : []), ...usuarios.map(u => u.k), ...usuarios.map(u => u.qk), ...accesos.map(u => u.pw)].filter(Boolean);
 const archivos = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? archivos(p) : [p]; });
 for (const f of archivos(out)) {
   const t = readFileSync(f, 'utf8');

@@ -37,8 +37,15 @@
     // Admin = administra y, además, Panel y exportar.
     teleoperadoras: [{ id: 'tele', nombre: 'Usuario (rellena las fichas que le da el jefe)' }, { id: 'coord', nombre: 'Jefe (sube, reparte, revisa y tiene sus fichas)' }, { id: 'admin', nombre: 'Admin (administra, con Panel y exportar; sin fichas propias)' }],
     // Ventas de mantenimiento (Juan, 01/12): un solo permiso. Quien lo tiene ve las ventas y cambia su estado.
-    mantenimientos: [{ id: 'gestionar', nombre: 'Con acceso (ver y cambiar el estado)' }]
+    mantenimientos: [{ id: 'gestionar', nombre: 'Con acceso (ver y cambiar el estado)' }],
+    // Novedades (Juan, 02/12): ofertas y avisos del trabajo. Ver = las publicaciones de su grupo; Publicar = además publicar y elegir para quién.
+    novedades: [{ id: 'ver', nombre: 'Ver (las de su grupo)' }, { id: 'publicar', nombre: 'Publicar (y elegir quién lo ve)' }]
   };
+  // Novedades: para quién es cada publicación. Cada grupo tiene su propia llave: quien no es del grupo no puede abrirla.
+  g.HUB_NOV_GRUPOS = { com: 'Comerciales', vip: 'Comerciales VIP', tec: 'Consultores técnicos', inst: 'Instaladores', tel: 'Teleoperadoras', mail: 'Mailing', ofi: 'Oficina (administración, dirección y marketing)' };
+  g.HUB_NOV_GRUPO = u => { const t = u.tipo || '';
+    return /VIP/i.test(t) ? 'vip' : /Consultor/i.test(t) ? 'tec' : /Instalador/i.test(t) ? 'inst' : /Mailing/i.test(t) ? 'mail' : /Teleoperadora/i.test(t) ? 'tel'
+      : /^(Comercial|Jefe de equipo)$/i.test(t) ? 'com' : 'ofi'; };
 
   // Llaves de cada persona según sus permisos. S = secretos de los módulos (solo los tienen el Mac y los administradores del Hub).
   g.HUB_LLAVES = function (w, S) {
@@ -70,6 +77,9 @@
     // Ventas de mantenimiento: solo la llave del equipo Instaladores y sus nombres; no abre las quinielas de los demás
     if (S.quinielas && S.quinielas.token && w.mantenimientos === 'gestionar') { const Q = S.quinielas;
       L.mantenimientos = { t: Q.token, o: Q.owner, r: Q.repo, privEq: (Q.privEq || {}).Instaladores || null, gente: Q.instaladores || [] }; }
+    // Novedades: todos llevan la llave de «Todos»; la de su grupo se pone en HUB_CONTENIDO. Quien publica lleva todas.
+    if (S.novedades && S.novedades.t && ['ver', 'publicar'].includes(w.novedades)) { const N = S.novedades;
+      L.novedades = { t: N.t, o: N.o, r: N.r, k: w.novedades === 'publicar' ? { ...N.k } : { todos: N.k.todos } }; }
     if (w.hub === 'admin') L.hub = { clave: S.hub.clave, gh: S.hub.gh || null };
     return L;
   };
@@ -102,7 +112,8 @@
     if (llaves.quinielas && ['rellenar', 'jefe'].includes(webs.quinielas)) { const Q = S.quinielas || {};
       llaves.quinielas.companeros = (Q.equipo || []).concat(Q.jefes || []).filter(m => m.equipo === equipo && m.uid !== u.uid).map(m => m.nombre); }
     if (llaves.teleoperadoras) llaves.teleoperadoras.yo = g.HUB_TELE(u) ? { uid: u.uid, nombre: u.nombre, tk: u.tk || null } : null;
-    if (llaves.comunidad) llaves.comunidad.uid = u.uid;   // para el voto (un voto por persona; no se guarda quién es)
+    if (llaves.comunidad) llaves.comunidad.uid = u.uid;
+    if (llaves.novedades && webs.novedades === 'ver') { const gr = g.HUB_NOV_GRUPO(u); llaves.novedades.k[gr] = S.novedades.k[gr]; llaves.novedades.grupo = gr; }   // para el voto (un voto por persona; no se guarda quién es)
     if (S.fotos) llaves.fotos = { k: S.fotos };   // fotos de las personas (Juan, 23/11): las ve todo el Hub
     return { nombre: dispositivo ? u.nombre : u.nombre.split(' ')[0], nombreCompleto: u.nombre, perfil: u.rol || '', admin: webs.hub === 'admin', permisos: webs, llaves };
   };
@@ -111,6 +122,8 @@
   // Antes de publicar: quien tiene Quinielas y aún no tiene su llave propia, la recibe (al azar, 32 bytes en base64).
   // y quien ve todas recibe la lista de quién tiene que rellenarla (para ver quién la ha enviado y quién no).
   g.HUB_PREPARA = function (usuarios, azar, S) {
+    // Novedades (Juan, 02/12: «darle acceso a todos»): cada persona con acceso la recibe una vez, con «Ver». Si en ACCESOS se le quita, no vuelve.
+    for (const u of usuarios) if (!u.baja && !u.sinAcceso && u.webs && !/dispositivo/i.test(u.rol || '') && u.webs.novedades === undefined && !u.novDada) { u.webs.novedades = u.webs.hub === 'admin' ? 'publicar' : 'ver'; u.novDada = true; }
     for (const u of usuarios) if (!u.baja && u.webs && ['rellenar', 'todas', 'jefe'].includes(u.webs.quinielas) && !u.qk) u.qk = azar();
     for (const u of usuarios) if (g.HUB_TELE(u) && !u.tk) u.tk = azar();
     // Quien tuvo fichas sigue en la lista (activa: false), para poder ver lo que hizo
