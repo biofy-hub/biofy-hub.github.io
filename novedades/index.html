@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Novedades · Biofy Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comun/estilo.css?v=mx5zpug6">
+<link rel="stylesheet" href="estilo.css?v=mx5zpug6">
+<script src="../comun/config.js?v=mx5zpug6"></script>
+<script src="../comun/perfiles.js?v=mx5zpug6"></script>
+<script src="../comun/nucleo.js?v=mx5zpug6"></script>
+<script src="../comun/volver.js?v=mx5zpug6"></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* NOVEDADES (Juan, 02/12/2026): ofertas, avisos y novedades del trabajo.
+   Cada publicación se cifra con su propia llave, y esa llave va cerrada solo con la llave de los grupos elegidos
+   (o con la de «Todos»). Quien no es del grupo no recibe su llave y no puede abrirla. Todo va en el almacén privado (carpeta n/). */
+(async function () {
+  await Hub.listo;
+  if (!Hub.sesion() || !Hub.puede('novedades')) { location.replace('../index.html'); return; }
+  Hub.cabecera('Novedades', 'megafono');
+  const app = document.getElementById('app'), esc = Hub.esc;
+  const K = Hub.llave('novedades');
+  if (!K || !K.t || !K.k || !K.k.todos) { app.innerHTML = '<main class="nv"><div class="card vacio"><b>Novedades</b>Falta la llave de Novedades. Vuelve a entrar en el Hub.</div></main>'; return; }
+  const ED = Hub.permiso('novedades') === 'publicar';
+  const GRUPOS = window.HUB_NOV_GRUPOS || {};
+
+  /* ---------- Iconos ---------- */
+  const SV = {
+    mega:'<path d="M3 10v4h3l7 4V6L6 10z"/><path d="M16 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
+    etiqueta:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+    aviso:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+    birrete:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c3 2.5 9 2.5 12 0v-4.5M22 9v6"/>',
+    caja:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+    gente:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.6.1 4.4 1.7 5 4.8"/>',
+    mas:'<path d="M12 5v14M5 12h14"/>', lapiz:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    papelera:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', cruz:'<path d="M6 6l12 12M18 6L6 18"/>',
+    bajar:'<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>', pdf:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    lupa:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/>', cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    pin:'<path d="M9 4h6l-1 5 4 4H6l4-4zM12 13v8"/>', recargar:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>'
+  };
+  const s = (n, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SV[n] || ''}</svg>`;
+  // Tipos de publicación, cada uno con su color
+  const CATS = { oferta: ['Oferta', 'etiqueta', '#ff7a1a', '#d4480c'], aviso: ['Aviso', 'aviso', '#2968fe', '#1d4fd0'], formacion: ['Formación', 'birrete', '#8b5cf6', '#5326bd'],
+    producto: ['Producto', 'caja', '#12a8b8', '#0a6f7a'], equipo: ['Equipo', 'gente', '#22a861', '#0f6b3c'] };
+  const cv = c => { const x = CATS[c] || CATS.aviso; return `--c1:${x[2]};--c2:${x[3]}`; };
+
+  /* ---------- Almacén (carpeta n/ del almacén privado) ---------- */
+  const API = `https://api.github.com/repos/${K.o}/${K.r}/contents`, H = { Authorization: 'Bearer ' + K.t, Accept: 'application/vnd.github+json' };
+  const u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const b64 = b => { let t = ''; const a = new Uint8Array(b); for (let i = 0; i < a.length; i += 8192) t += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(t); };
+  const azar = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const RUTA = 'n/indice.json';
+  let IDX = { v: 1, pubs: [] }, SHA = null, fallo = '';
+  const claro = m => /fetch|network|load failed/i.test(m) ? 'Sin conexión: no se ha podido completar. Revisa internet y vuelve a intentarlo.' : m;
+  async function leeIndice() {
+    const r = await fetch(`${API}/${RUTA}?t=${Date.now()}`, { headers: H, cache: 'no-store' });
+    if (r.status === 404) { IDX = { v: 1, pubs: [] }; SHA = null; return; }
+    if (!r.ok) throw new Error('No se pueden leer las novedades (' + r.status + ')');
+    const j = await r.json(); IDX = JSON.parse(new TextDecoder().decode(u8(j.content.replace(/\n/g, '')))); SHA = j.sha;
+  }
+  // Guarda un cambio: se vuelve a leer, se aplica y, si otra persona ha guardado justo a la vez, se repite
+  async function cambiaIndice(cambio, msg) {
+    for (let i = 0; i < 3; i++) {
+      await leeIndice(); const n = JSON.parse(JSON.stringify(IDX)); cambio(n);
+      const r = await fetch(`${API}/${RUTA}`, { method: 'PUT', headers: H, body: JSON.stringify({ message: 'Novedades: ' + msg, content: b64(new TextEncoder().encode(JSON.stringify(n))), ...(SHA ? { sha: SHA } : {}) }) });
+      if (r.ok) { SHA = (await r.json()).content.sha; IDX = n; return; }
+      if (r.status !== 409 && r.status !== 422) throw new Error('No se ha podido guardar (' + r.status + '). Revisa la conexión.');
+    }
+    throw new Error('Otra persona está publicando a la vez. Vuelve a intentarlo en un momento.');
+  }
+  // Abrir una publicación: con la llave de alguno de sus grupos se saca su llave propia, y con ella el contenido
+  const ABIERTAS = {};
+  async function abre(p) {
+    if (ABIERTAS[p.id] && ABIERTAS[p.id].m === p.m.c) return ABIERTAS[p.id].x;
+    for (const [g, w] of Object.entries(p.w || {})) {
+      if (!K.k[g]) continue;
+      const ck = await Hub.cifra.abre(K.k[g], w); if (!ck) continue;
+      const t = await Hub.cifra.abre(ck, p.m); if (!t) continue;
+      const x = { ...JSON.parse(t), ck };
+      ABIERTAS[p.id] = { m: p.m.c, x }; return x;
+    }
+    return null;
+  }
+  async function subeCifrado(bytes, ck, msg) {
+    const key = await crypto.subtle.importKey('raw', u8(ck), 'AES-GCM', false, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)), todo = new Uint8Array(12 + ct.length);
+    todo.set(iv); todo.set(ct, 12);
+    const ruta = 'n/f/' + azar(10) + '.bin';
+    const r = await fetch(`${API}/${ruta}`, { method: 'PUT', headers: H, body: JSON.stringify({ message: 'Novedades: ' + msg, content: b64(todo) }) });
+    if (!r.ok) throw new Error('No se ha podido subir el archivo (' + r.status + ')');
+    return ruta;
+  }
+  const ARCH = {};
+  function archivo(ruta, ck, tipo) {
+    if (!ruta) return Promise.resolve(null);
+    if (!ARCH[ruta]) { ARCH[ruta] = (async () => {
+      const r = await fetch(`${API}/${ruta}`, { headers: { Authorization: H.Authorization, Accept: 'application/vnd.github.raw' }, cache: 'force-cache' });
+      if (!r.ok) throw new Error('No se puede cargar el archivo (' + r.status + ')');
+      return URL.createObjectURL(new Blob([await Hub.cifra.abreBinario(ck, await r.arrayBuffer())], { type: tipo }));
+    })(); ARCH[ruta].catch(() => delete ARCH[ruta]); }
+    return ARCH[ruta];
+  }
+  // Imagen: como mucho 2400 px de lado (para que se lea bien un flyer en el móvil), en JPEG
+  async function preparaImagen(f) {
+    const bm = await createImageBitmap(f), k = Math.min(1, 2400 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+    return new Uint8Array(await (await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88))).arrayBuffer());
+  }
+
+  /* ---------- Utilidades ---------- */
+  const toast = (t, mal) => { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast' + (mal ? ' mal' : ''); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), mal ? 6000 : 2800); };
+  const hoy = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const fecha = (f, o = { day: 'numeric', month: 'long' }) => { const d = new Date(f + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('es-ES', o); };
+  const caducada = x => !!x.hasta && x.hasta < hoy();
+  const lineas = t => String(t || '').split('\n').map(x => x.trim().replace(/^[-•·*]\s*/, '')).filter(Boolean);
+  // «Etiqueta: texto» → la etiqueta en negrita
+  const punto = t => { const m = t.match(/^([^:]{2,40}):\s+(.+)$/); return m ? `<b>${esc(m[1])}:</b> ${esc(m[2])}` : esc(t); };
+  const nombreArchivo = (t, ext) => ('Novedad - ' + (t || 'archivo')).replace(/[\\/:*?"<>|]+/g, '').slice(0, 80) + ext;
+  let vistas = []; try { vistas = JSON.parse(Hub.lee('nv_vistas') || '[]'); } catch (e) {}
+  const yaVistas = new Set(vistas);
+  let F = { cat: '', como: '' }, LISTA = [];
+
+  /* ---------- Pintar ---------- */
+  function marco() {
+    app.innerHTML = `<main class="nv">
+      <section class="nv-hero"><div class="ht"><small>Vida de empresa</small><h1>${s('mega')}Novedades</h1><p>Ofertas, avisos y todo lo nuevo del trabajo, para cada equipo.</p></div>
+        <div class="acc"><button class="b2 blanco" data-a="recargar" aria-label="Actualizar">${s('recargar')}</button>${ED ? `<button class="b2 blanco" data-a="nueva">${s('mas')}Nueva publicación</button>` : ''}</div></section>
+      <div id="filtros"></div><div id="lista"><div class="carga"><i></i></div></div></main>`;
+  }
+  async function carga() {
+    try { await leeIndice(); fallo = ''; } catch (e) { fallo = claro(e.message); }
+    const abiertas = await Promise.all(IDX.pubs.map(async p => { const x = await abre(p).catch(() => null); return x ? { p, x } : null; }));
+    LISTA = abiertas.filter(Boolean);
+    pinta();
+  }
+  // «Ver como» (solo quien publica): enseña lo que vería ese grupo
+  const loVe = (y, como) => !como || y.p.w.todos || !!y.p.w[como];
+  function visibles() { return LISTA.filter(y => (ED || !caducada(y.x)) && loVe(y, F.como)).filter(y => !F.como || !caducada(y.x))
+    .sort((a, b) => (b.x.fija ? 1 : 0) - (a.x.fija ? 1 : 0) || (b.p.f || '').localeCompare(a.p.f || '') || b.p.id.localeCompare(a.p.id)); }
+  function pinta() {
+    const base = visibles(), l = base.filter(y => !F.cat || y.x.cat === F.cat);
+    const cuenta = c => base.filter(y => y.x.cat === c).length, hay = Object.keys(CATS).filter(cuenta);
+    document.getElementById('filtros').innerHTML = (base.length || (ED && LISTA.length) ? `<div class="nv-filtros"><button class="chipf ${!F.cat ? 'on' : ''}" data-cat="">Todas <em>${base.length}</em></button>${hay.map(c => `<button class="chipf ${F.cat === c ? 'on' : ''}" style="${cv(c)}" data-cat="${c}"><i></i>${CATS[c][0]} <em>${cuenta(c)}</em></button>`).join('')}
+      ${ED ? `<label class="como">Ver como<select data-a="como"><option value="">Quien publica (todo)</option>${Object.entries(GRUPOS).map(([k, n]) => `<option value="${k}" ${F.como === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}</div>` : '')
+      + (F.como ? `<div class="aviso-como">Así lo ve el grupo <b>${esc(GRUPOS[F.como])}</b>: solo lo que es para «Todos» o para su grupo, sin las caducadas.</div>` : '') + (fallo ? `<div class="err">${esc(fallo)}</div>` : '');
+    const z = document.getElementById('lista');
+    if (!l.length) { z.innerHTML = `<div class="card vacio">${s('mega')}<b>${LISTA.length && (F.cat || F.como) ? 'Nada con este filtro' : 'Todavía no hay novedades'}</b>${ED ? 'Pulsa «Nueva publicación» para subir la primera.' : 'Cuando haya ofertas o avisos para ti, saldrán aquí.'}</div>`; return; }
+    z.innerHTML = `<div class="nv-lista">${l.map((y, i) => tarjeta(y, i)).join('')}</div>`;
+    z.querySelectorAll('[data-img]').forEach(async im => { const y = LISTA.find(q => q.p.id === im.dataset.img); try { im.src = await archivo(y.x.img, y.x.ck, 'image/jpeg'); } catch (e) { im.alt = 'No se ha podido cargar la imagen'; } });
+    // Lo que acaba de verse deja de ser «Nuevo» la próxima vez
+    const ids = LISTA.map(y => y.p.id); Hub.guarda('nv_vistas', JSON.stringify([...new Set([...vistas, ...ids])].slice(-300)));
+  }
+  function tarjeta(y, i) {
+    const { p, x } = y, c = CATS[x.cat] || CATS.aviso, pts = (x.puntos || []), cad = caducada(x);
+    const para = p.w.todos ? ['Todos'] : Object.keys(p.w).map(g => (GRUPOS[g] || g).replace(/ \(.*\)$/, ''));
+    return `<article class="card pub ${x.fija ? 'fija' : ''} ${cad ? 'caduca' : ''} ${x.img ? '' : 'sin-img'}" style="${cv(x.cat)};animation-delay:${Math.min(i, 8) * 70}ms">
+      ${x.img ? `<div class="media" data-a="zoom" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="Ver la imagen en grande"><img data-img="${esc(p.id)}" alt="${esc(x.titulo)}"><span class="lupa">${s('lupa')}</span></div>` : ''}
+      <div class="tx"><div class="meta"><span class="cat">${s(c[1])}${c[0]}</span><span class="fecha">${esc(fecha(p.f))}</span>${!yaVistas.has(p.id) ? '<span class="nuevo">Nuevo</span>' : ''}${x.fija ? `<span class="dest">${s('pin')}Destacada</span>` : ''}</div>
+        <h2>${esc(x.titulo)}</h2>${x.texto ? `<p class="intro">${esc(x.texto)}</p>` : ''}
+        ${pts.length ? `<ul class="puntos">${pts.map((t, j) => `<li style="animation-delay:${200 + j * 80}ms"><span>${punto(t)}</span></li>`).join('')}</ul>` : ''}
+        ${x.hasta ? `<div class="hasta ${cad ? 'mal' : ''}">${s('cal')}${cad ? 'Terminó el ' : 'Válida hasta el '}${esc(fecha(x.hasta, { day: 'numeric', month: 'long', year: 'numeric' }))}</div>` : ''}
+        <div class="botones">${x.img ? `<button class="b2" data-a="bajar" data-id="${esc(p.id)}">${s('bajar')}Descargar imagen</button>` : ''}${x.pdf ? `<button class="b2" data-a="pdf" data-id="${esc(p.id)}">${s('pdf')}Descargar PDF</button>` : ''}</div>
+        ${ED ? `<div class="ed"><div class="para">Para:${para.map(n => `<span>${esc(n)}</span>`).join('')}${cad ? '<span style="background:var(--bad-soft);color:var(--bad)">Caducada: no se ve</span>' : ''}</div>
+          <button class="b2" data-a="editar" data-id="${esc(p.id)}">${s('lapiz')}Editar</button><button class="b2 pel" data-a="quitar" data-id="${esc(p.id)}">${s('papelera')}Quitar</button></div>` : ''}
+      </div></article>`;
+  }
+
+  /* ---------- Acciones ---------- */
+  const deId = id => LISTA.find(y => y.p.id === id);
+  async function descarga(y, que) {
+    try {
+      const u = que === 'pdf' ? await archivo(y.x.pdf, y.x.ck, 'application/pdf') : await archivo(y.x.img, y.x.ck, 'image/jpeg');
+      const a = document.createElement('a'); a.href = u; a.download = nombreArchivo(y.x.titulo, que === 'pdf' ? '.pdf' : '.jpg'); document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { toast(claro(e.message), true); }
+  }
+  async function zoom(y) {
+    const d = document.createElement('dialog'); d.className = 'zoom'; d.innerHTML = '<div class="carga"><i></i></div>'; document.body.appendChild(d);
+    d.onclick = () => { d.close(); d.remove(); }; d.showModal();
+    try { d.innerHTML = `<img src="${await archivo(y.x.img, y.x.ck, 'image/jpeg')}" alt="${esc(y.x.titulo)}">`; } catch (e) { d.close(); d.remove(); toast(claro(e.message), true); }
+  }
+  async function quitar(y) {
+    if (!confirm(`¿Quitar «${y.x.titulo}»? Dejará de verse para todos.`)) return;
+    try { await cambiaIndice(n => { n.pubs = n.pubs.filter(q => q.id !== y.p.id); }, 'quitar «' + y.x.titulo + '»'); toast('Publicación quitada'); await carga(); }
+    catch (e) { toast(claro(e.message), true); }
+  }
+  app.addEventListener('click', e => {
+    const b = e.target.closest('[data-a],[data-cat]'); if (!b) return;
+    if (b.dataset.cat !== undefined) { F.cat = b.dataset.cat; pinta(); return; }
+    const a = b.dataset.a, y = b.dataset.id && deId(b.dataset.id);
+    if (a === 'nueva') formulario(null);
+    if (a === 'recargar') { document.getElementById('lista').innerHTML = '<div class="carga"><i></i></div>'; carga(); }
+    if (a === 'editar' && y) formulario(y);
+    if (a === 'quitar' && y) quitar(y);
+    if (a === 'zoom' && y) zoom(y);
+    if ((a === 'bajar' || a === 'pdf') && y) descarga(y, a);
+  });
+  app.addEventListener('keydown', e => { const m = e.target.closest('.media'); if (m && e.key === 'Enter') zoom(deId(m.dataset.id)); });
+  app.addEventListener('change', e => { if (e.target.dataset.a === 'como') { F.como = e.target.value; F.cat = ''; pinta(); } });
+
+  /* ---------- Publicar y editar (perfil «Publicar») ---------- */
+  const campo = (et, html, ayuda = '') => `<div class="fld"><span>${esc(et)}</span>${html}${ayuda ? `<small>${esc(ayuda)}</small>` : ''}</div>`;
+  function formulario(y) {
+    const x = y ? y.x : { cat: 'oferta', titulo: '', texto: '', puntos: [], hasta: '', fija: false }, w = y ? y.p.w : { todos: 1 };
+    const d = document.createElement('dialog'); d.className = 'dl';
+    d.innerHTML = `<div class="hd"><h3>${y ? 'Editar publicación' : 'Nueva publicación'}</h3><button class="ib" data-x="1" aria-label="Cerrar">${s('cruz')}</button></div><form class="bd" onsubmit="return false">
+      <div class="dos">${campo('Tipo', `<select name="cat">${Object.entries(CATS).map(([k, c]) => `<option value="${k}" ${x.cat === k ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>`)}${campo('Válida hasta (opcional)', `<input type="date" name="hasta" value="${esc(x.hasta || '')}">`, 'Después de ese día deja de verse')}</div>
+      ${campo('Título', `<input type="text" name="titulo" maxlength="90" value="${esc(x.titulo)}" placeholder="Ej.: 2×1 en ósmosis: la Vatten, de regalo">`)}
+      ${campo('Explicación corta', `<textarea name="texto" rows="3" maxlength="400" placeholder="Una o dos frases">${esc(x.texto || '')}</textarea>`)}
+      ${campo('Puntos clave', `<textarea name="puntos" rows="5" placeholder="Una línea por punto. Ej.: Válida con: Bio, Plus y Ultra">${esc((x.puntos || []).join('\n'))}</textarea>`, 'Una línea por punto. Si empieza por «Algo:», esa parte sale en negrita')}
+      ${campo('Imagen', `<div class="archivo"><div class="th" id="thImg">${x.img ? '<i class="carga peq"><i></i></i>' : 'Sin imagen'}</div><div><label class="b2">Elegir imagen<input type="file" name="img" accept="image/*" hidden></label>${x.img ? ' <label class="sw" style="margin-top:8px"><input type="checkbox" name="sinImg"><i></i>Quitar la imagen</label>' : ''}<div class="nom" id="nomImg"></div></div></div>`)}
+      ${campo('PDF (opcional)', `<div class="archivo"><div><label class="b2">${s('pdf')}${x.pdf ? 'Cambiar PDF' : 'Elegir PDF'}<input type="file" name="pdf" accept="application/pdf" hidden></label>${x.pdf ? ' <label class="sw" style="margin-top:8px"><input type="checkbox" name="sinPdf"><i></i>Quitar el PDF</label>' : ''}<div class="nom" id="nomPdf">${x.pdf ? 'Ya tiene un PDF' : ''}</div></div></div>`, 'Por ejemplo, el flyer para imprimir. Como mucho 15 MB')}
+      ${campo('¿Quién lo ve?', `<div class="grupos"><label class="todos"><input type="checkbox" name="g" value="todos" ${w.todos ? 'checked' : ''}>Todo el equipo</label>${Object.entries(GRUPOS).map(([k, n]) => `<label><input type="checkbox" name="g" value="${k}" ${!w.todos && w[k] ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div>`, 'Quien no esté en los grupos elegidos no puede abrirla. Quien publica lo ve todo')}
+      <label class="sw"><input type="checkbox" name="fija" ${x.fija ? 'checked' : ''}><i></i>Destacarla arriba del todo</label>
+    </form><div class="ft"><button class="b2" data-x="1">Cancelar</button><button class="b2 pri" data-ok="1">${y ? 'Guardar' : 'Publicar'}</button></div>`;
+    document.body.appendChild(d);
+    const f = d.querySelector('form'), cierra = () => { d.close(); d.remove(); };
+    if (x.img) archivo(x.img, x.ck, 'image/jpeg').then(u => { d.querySelector('#thImg').innerHTML = `<img src="${u}" alt="">`; }).catch(() => { d.querySelector('#thImg').textContent = 'Imagen'; });
+    f.img.onchange = () => { const a = f.img.files[0]; if (!a) return; d.querySelector('#thImg').innerHTML = `<img src="${URL.createObjectURL(a)}" alt="">`; d.querySelector('#nomImg').textContent = a.name; };
+    f.pdf.onchange = () => { const a = f.pdf.files[0]; d.querySelector('#nomPdf').textContent = a ? a.name : ''; };
+    f.addEventListener('change', e => { if (e.target.name !== 'g') return; const t = f.querySelector('[name=g][value=todos]');
+      if (e.target === t && t.checked) f.querySelectorAll('[name=g]:not([value=todos])').forEach(c => { c.checked = false; });
+      if (e.target !== t && e.target.checked) t.checked = false; });
+    d.addEventListener('click', async e => {
+      if (e.target.closest('[data-x]')) { cierra(); return; }
+      const b = e.target.closest('[data-ok]'); if (!b) return;
+      b.disabled = true; b.textContent = y ? 'Guardando…' : 'Publicando…';
+      try { await guarda(y, f); cierra(); } catch (er) { toast(claro(er.message), true); b.disabled = false; b.textContent = y ? 'Guardar' : 'Publicar'; }
+    });
+    d.showModal();
+  }
+  async function guarda(y, f) {
+    const titulo = f.titulo.value.trim(), gs = [...f.querySelectorAll('[name=g]:checked')].map(c => c.value);
+    if (!titulo) throw new Error('Escribe un título.');
+    if (!gs.length) throw new Error('Elige quién lo ve: todo el equipo o algún grupo.');
+    const img = f.img.files[0], pdf = f.pdf.files[0];
+    if (!y && !img && !f.texto.value.trim()) throw new Error('Pon una imagen o una explicación.');
+    if (pdf && pdf.size > 15e6) throw new Error('El PDF pesa más de 15 MB.');
+    // Llave propia de la publicación (la misma al editar, para no volver a subir los archivos)
+    const ck = y ? y.x.ck : b64(crypto.getRandomValues(new Uint8Array(32)));
+    const x = { cat: f.cat.value, titulo, texto: f.texto.value.trim(), puntos: lineas(f.puntos.value), hasta: f.hasta.value || '', fija: f.fija.checked,
+      img: y && !(f.sinImg && f.sinImg.checked) ? y.x.img || null : null, pdf: y && !(f.sinPdf && f.sinPdf.checked) ? y.x.pdf || null : null,
+      por: y ? y.x.por : Hub.sesion().nombreCompleto || Hub.sesion().nombre, ...(y ? { editada: hoy(), editadaPor: Hub.sesion().nombreCompleto || Hub.sesion().nombre } : {}) };
+    if (img) x.img = await subeCifrado(await preparaImagen(img), ck, 'imagen');
+    if (pdf) x.pdf = await subeCifrado(new Uint8Array(await pdf.arrayBuffer()), ck, 'PDF');
+    const w = {}; for (const g of gs.includes('todos') ? ['todos'] : gs) { if (!K.k[g]) throw new Error('Te falta la llave de un grupo. Vuelve a entrar en el Hub.'); w[g] = await Hub.cifra.cierra(K.k[g], ck); }
+    const m = await Hub.cifra.cierra(ck, JSON.stringify(x)), id = y ? y.p.id : 'n' + Date.now().toString(36) + azar(2);
+    await cambiaIndice(n => {
+      const nueva = { id, f: y ? y.p.f : hoy(), w, m };
+      const i = n.pubs.findIndex(q => q.id === id); if (i >= 0) n.pubs[i] = nueva; else n.pubs.unshift(nueva);
+    }, (y ? 'editar «' : 'publicación «') + titulo + '»');
+    if (x.fija) for (const q of LISTA.filter(q => q.x.fija && q.p.id !== id)) await desfija(q);
+    if (!y) { vistas.push(id); yaVistas.add(id); Hub.guarda('nv_vistas', JSON.stringify(vistas)); }
+    toast(y ? 'Cambios guardados' : 'Publicado'); await carga();
+  }
+  // Solo una destacada a la vez
+  async function desfija(q) {
+    const m = await Hub.cifra.cierra(q.x.ck, JSON.stringify({ ...q.x, ck: undefined, fija: false }));
+    await cambiaIndice(n => { const p = n.pubs.find(z => z.id === q.p.id); if (p) p.m = m; }, 'quitar destacada');
+  }
+
+  marco(); carga();
+})();
+</script>
+</body>
+</html>
