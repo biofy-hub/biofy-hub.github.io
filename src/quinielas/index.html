@@ -341,7 +341,7 @@ Hub.listo.then(async function () {
   // Hasta dos resultados por visita (Juan, 26/11; p. ej. Confirmado y Demo): «resultado» es el más avanzado y «resultado2» el otro. Cuentan los dos.
   const ORDEN_RES = Object.keys(RES);   // «Pendiente» (pend, consultores técnicos, Juan, 01/12) es un resultado sin venta; «Venta pendiente» (estado pte) es una venta
   const DOBLE = ['conf', 'demo'];   // en comerciales, la única pareja que se puede marcar a la vez
-  const parejaOk = (a, b) => ![a, b].includes('noloc') && (a === 'mant' || b === 'mant') || (esTec(Q) && [a, b].includes('demo') && [a, b].includes('venta')) || (DOBLE.includes(a) && DOBLE.includes(b));   // «Mantenimiento» (consultores técnicos) va con cualquier otro, menos Ilocalizable (Juan, 30/11)
+  const parejaOk = (a, b) => ![a, b].includes('noloc') && (a === 'mant' || b === 'mant') || (esTec(Q) && [a, b].includes('demo') && [a, b].includes('venta')) || (DOBLE.includes(a) && DOBLE.includes(b)) || (conConf(Q) && [a, b].every(r => ['conf', 'demo', 'venta'].includes(r)));   // comerciales: Venta va con Confirmado y Demo (Juan, 02/12)   // «Mantenimiento» (consultores técnicos) va con cualquier otro, menos Ilocalizable (Juan, 30/11)
   // Consultores técnicos (Juan, 30/11): Mantenimiento, Demo y Venta se pueden marcar a la vez (hasta tres: resultado, resultado2 y resultado3)
   const tiene = (v, r) => v.resultado === r || v.resultado2 === r || v.resultado3 === r;
   const resultadosDe = v => [v.resultado, v.resultado2, v.resultado3].filter(Boolean).sort((a, b) => ORDEN_RES.indexOf(a) - ORDEN_RES.indexOf(b));
@@ -768,7 +768,7 @@ Hub.listo.then(async function () {
       <div class="c">Origen del cliente${radios('origen', origenesDe().concat(v.origen && !origenesDe().includes(v.origen) ? [v.origen] : []).map(o => [o, o]), v.origen)}</div>
       ${esTec(Q) ? `<div class="c" id="cCli" ${v.origen ? '' : 'style="display:none"'}>Cliente nuevo o antiguo${radios('cliTipo', Object.entries(CLI_TIPO).map(([k, t]) => [k, t.toUpperCase()]), v.cliTipo)}</div>` : ''}
       ${ofertaHtml(v)}
-      <div class="c">Resultado${conConf(Q) ? ' <small class="muted" style="font-weight:500">(Confirmado y Demo se pueden marcar juntos)</small>' : esTec(Q) ? ' <small class="muted" style="font-weight:500">(Mantenimiento, Demo y Venta se pueden marcar juntos; Nulo y Pendiente, solo con Mantenimiento. «Pendiente» es sin venta; si hay venta por cerrar, marca Venta y «Venta pendiente»)</small>' : ''}${casillas('resultado', Object.entries(RES).filter(([k]) => k === 'conf' ? conConf(Q) || tiene(v, k) : ['mant', 'noloc', 'pend'].includes(k) ? esTec(Q) || tiene(v, k) : true), resultadosDe(v), 'res')}</div>
+      <div class="c">Resultado${conConf(Q) ? ' <small class="muted" style="font-weight:500">(Confirmado y Demo se pueden marcar juntos; al marcar Venta se marcan solos Confirmado y Demo)</small>' : esTec(Q) ? ' <small class="muted" style="font-weight:500">(Mantenimiento, Demo y Venta se pueden marcar juntos; Nulo y Pendiente, solo con Mantenimiento. «Pendiente» es sin venta; si hay venta por cerrar, marca Venta y «Venta pendiente»)</small>' : ''}${casillas('resultado', Object.entries(RES).filter(([k]) => k === 'conf' ? conConf(Q) || tiene(v, k) : ['mant', 'noloc', 'pend'].includes(k) ? esTec(Q) || tiene(v, k) : true), resultadosDe(v), 'res')}</div>
       <div class="solo-venta">
         ${estadoHtml(v)}
         ${articulos}${cobro}${varias ? `<div id="masV"></div><button class="anadir" type="button" id="otraV" style="margin-top:14px">${ic('mas')}Sumar otra venta</button>` : ''}
@@ -805,6 +805,8 @@ Hub.listo.then(async function () {
     if (!inst) f.querySelectorAll('input[name="resultado"]').forEach(x => x.onchange = () => {
       // Solo se pueden juntar Confirmado y Demo (Juan, 26/11); Nulo y Venta van siempre solos
       if (x.checked) f.querySelectorAll('input[name="resultado"]:checked').forEach(o => { if (o !== x && !parejaOk(o.value, x.value)) o.checked = false; });
+      // Comerciales (Juan, 02/12): al marcar Venta se marcan solos Demo y Confirmado (se pueden desmarcar)
+      if (x.checked && x.value === 'venta' && conConf(Q)) f.querySelectorAll('input[name="resultado"][value="demo"], input[name="resultado"][value="conf"]').forEach(o => { o.checked = true; });
       f.classList.toggle('es-venta', !!f.querySelector('input[name="resultado"][value="venta"]:checked'));
     });
     dlg.querySelector('#cancelar').onclick = () => dlg.close();
