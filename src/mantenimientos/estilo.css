@@ -106,3 +106,6 @@ dd{font-weight:600}
   .vm-cab .fin{margin-left:0}.nav b{min-width:120px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 6 meses (Juan, 02/12) */
+.chip-6{display:inline-block;margin:6px 0 0 6px;font-size:11px;font-weight:800;border-radius:99px;padding:3px 9px;background:var(--bad);color:#fff;white-space:nowrap}
