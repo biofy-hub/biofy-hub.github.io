@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Ventas de mantenimiento · Biofy Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comun/estilo.css?v=mx5zxtyh">
+<link rel="stylesheet" href="estilo.css?v=mx5zxtyh">
+<script src="../comun/config.js?v=mx5zxtyh"></script>
+<script src="../comun/perfiles.js?v=mx5zxtyh"></script>
+<script src="../comun/nucleo.js?v=mx5zxtyh"></script>
+<script src="../comun/volver.js?v=mx5zxtyh"></script>
+</head>
+<body>
+<main><div id="app"><p class="muted">Abriendo las ventas de mantenimiento…</p></div></main>
+<dialog id="dlg"></dialog>
+<script>
+/* VENTAS DE MANTENIMIENTO (Juan, 01/12/2026): las ventas de mantenimiento de los instaladores, sacadas de sus quinielas.
+   No se copia nada: se leen las quinielas del almacén privado y el estado se guarda en la propia quiniela.
+   Solo lleva la llave del equipo Instaladores: no puede abrir las quinielas de los demás equipos.
+   Solo suman las activadas (Juan, 01/12: «solo las confirmadas»); sin estado = por confirmar. */
+Hub.listo.then(async function () {
+  if (!Hub.sesion() || !Hub.puede('mantenimientos')) { location.replace('../index.html'); return; }
+  Hub.cabecera('Mantenimientos', 'herramienta');
+  const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg'), { esc } = Hub, K = Hub.llave('mantenimientos');
+  if (!K || !K.t || !K.privEq) { app.innerHTML = '<div class="card">Vuelve a entrar en el Hub para abrir VENTAS DE MANTENIMIENTO.</div>'; return; }
+  const ADMIN = !!Hub.sesion().admin, YO = Hub.sesion().nombreCompleto || Hub.sesion().nombre;
+  const OF = { '9': 'Ozono', '15,95': 'Ósmosis', '24,95': 'Combo' };
+  const EST = { sin: 'Sin estado', act: 'Activado', int: 'Interrumpido', nulo: 'Nulo' }, PLE = { sin: 'Sin estado', act: 'Activadas', int: 'Interrumpidas', nulo: 'Nulas' };
+  const RES = { hecha: 'Realizada', nulo: 'Nula', pte: 'Pendiente' }, SUMA = e => e === 'act';
+  const num = s => { const n = parseFloat(String(s || '').replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+  const euros = n => { const [e, d] = Math.abs(n).toFixed(2).split('.'); return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d + ' €'; };
+  const sinT = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  const cap = s => String(s || '').toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu, x => x.toLocaleUpperCase('es'));
+  const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), dia = s => new Date(s + 'T12:00:00'), mas = (s, n) => { const d = dia(s); d.setDate(d.getDate() + n); return iso(d); };
+  const lunes = s => mas(s, -((dia(s).getDay() + 6) % 7)), finMes = s => { const d = dia(s.slice(0, 8) + '01'); d.setMonth(d.getMonth() + 1); d.setDate(0); return iso(d); };
+  const fD = (s, o = { day: 'numeric', month: 'short' }) => dia(s).toLocaleDateString('es-ES', o), fC = s => s.split('-').reverse().join('/');
+  const fH = t => new Date(t).toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const claro = m => /fetch|network|load failed/i.test(m) ? 'Sin conexión: no se ha podido completar. Revisa internet y vuelve a intentarlo.' : m;
+  const avisa = (t, mal) => { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast' + (mal ? ' mal' : ''); d.setAttribute('role', 'status'); d.textContent = t; (dlg.open ? dlg : document.body).append(d); setTimeout(() => d.remove(), 4200); };
+
+  /* ---------- Almacén. Se abre con la llave del equipo. Al guardar se conserva la llave de la quiniela y sus copias cerradas
+     (dirección, equipo y su dueño): así se cambia el estado sin tener la llave de nadie, también en las bajas. ---------- */
+  const API = `https://api.github.com/repos/${K.o}/${K.r}`, H = { Authorization: 'Bearer ' + K.t, Accept: 'application/vnd.github+json' };
+  const u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), b64 = b => { let t = ''; const a = new Uint8Array(b); for (let i = 0; i < a.length; i += 8192) t += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(t); };
+  const priv = await crypto.subtle.importKey('jwk', K.privEq, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+  async function llaveQ(env) {
+    const epk = await crypto.subtle.importKey('jwk', env.e.epk, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const ke = await crypto.subtle.deriveKey({ name: 'ECDH', public: epk }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.e.i) }, ke, u8(env.e.c)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  }
+  const abre = async env => { if (!env.e) return null; try { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.i) }, await llaveQ(env), u8(env.c)))); } catch (e) { return null; } };
+  const cierra = async (env, q) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { ...env, i: b64(iv), c: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await llaveQ(env), new TextEncoder().encode(JSON.stringify(q)))) }; };
+  const carpeta = async uid => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('biofy-quinielas/' + uid)))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+  const GENTE = {}; for (const g of K.gente || []) GENTE[await carpeta(g.uid)] = g;
+  // ARB: ruta → versión · QS: ruta → quiniela · MIO: lo recién escrito aquí (GitHub tarda unos segundos en darlo)
+  let ARB = {}, QS = {}, etag = null, ultima = 0, fallo = '', cargando = false; const CACHE = {}, MIO = {};
+  async function arbol() {
+    const r = await fetch(`${API}/git/trees/HEAD?recursive=1`, { headers: { ...H, ...(etag ? { 'If-None-Match': etag } : {}) }, cache: 'no-store' });
+    if (r.status === 304) return;
+    if (!r.ok) throw new Error('No se pueden leer las quinielas (' + r.status + '). Revisa la conexión.');
+    etag = r.headers.get('ETag'); ARB = {};
+    for (const x of (await r.json()).tree) { const m = x.path.match(/^q\/([0-9a-f]{16})\/(\d{4}-\d{2}-\d{2})\.json$/); if (m && GENTE[m[1]] && !GENTE[m[1]].oculta) ARB[x.path] = x.sha; }
+  }
+  async function trae() {   // devuelve true si hay algo nuevo en las fechas elegidas
+    await arbol(); const [a, b] = rango(); let nuevo = false;
+    const rs = Object.keys(ARB).filter(p => { const d = p.slice(-15, -5); return d >= a && d <= b; }), vale = p => !(MIO[p] && Date.now() - MIO[p] < 25e3), faltan = rs.filter(p => vale(p) && !CACHE[ARB[p]]);
+    for (let i = 0; i < faltan.length; i += 25) {
+      const l = faltan.slice(i, i + 25), shas = l.map(p => ARB[p]);
+      const r = await fetch('https://api.github.com/graphql', { method: 'POST', headers: { Authorization: 'Bearer ' + K.t, 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ query: `query{repository(owner:"${K.o}",name:"${K.r}"){${shas.map((s, n) => `a${n}:object(oid:"${s}"){...on Blob{text isTruncated}}`).join(' ')}}}` }) });
+      const j = r.ok ? await r.json() : null, x = j && j.data && j.data.repository;
+      if (!x) throw new Error('No se han podido abrir las quinielas (' + r.status + '). Revisa la conexión.');
+      await Promise.all(shas.map(async (s, n) => { const t = x['a' + n]; if (t && t.text && !t.isTruncated) CACHE[s] = { q: await abre(JSON.parse(t.text)) }; }));
+      const z = $('#cargando'); if (z) z.textContent = `Abriendo las quinielas… ${Math.min(i + 25, faltan.length)} de ${faltan.length}`;
+    }
+    for (const p of rs) { const c = CACHE[ARB[p]]; if (c && vale(p) && QS[p] !== c.q) { QS[p] = c.q; nuevo = true; } }
+    for (const p of Object.keys(QS)) if (!ARB[p] && vale(p)) { delete QS[p]; nuevo = true; }
+    ultima = Date.now(); fallo = ''; return nuevo;
+  }
+  const est = v => EST[v.mantEstado] ? v.mantEstado : 'sin';
+  function ventas() {
+    const l = [];
+    for (const [p, q] of Object.entries(QS)) if (q && /Instalador/i.test(q.tipo || '')) {
+      const g = GENTE[p.split('/')[1]];
+      (q.visitas || []).forEach((v, i) => { if (v.ventaMant) l.push({ id: p + '#' + i, p, i, q, v, f: q.fecha, g, e: est(v), of: OF[v.mantImporte] || 'Sin indicar', imp: num(v.mantImporte) }); });
+    }
+    return l.sort((a, b) => b.f.localeCompare(a.f) || a.g.nombre.localeCompare(b.g.nombre, 'es') || a.i - b.i);
+  }
+
+  /* ---------- Cambiar el estado: al momento en pantalla; se guarda por detrás y junta varios cambios de la misma quiniela ---------- */
+  const COLA = {}, ocupado = () => Object.values(COLA).some(c => c.sube);
+  const histDe = v => v.mantHist || (v.mantEstadoFecha ? [{ e: v.mantEstado || '', por: v.mantEstadoPor || '', f: v.mantEstadoFecha }] : []);
+  function apunta(v, e) {
+    if (e === (v.mantEstado || '')) return;
+    const f = new Date().toISOString();
+    v.mantHist = histDe(v).concat({ e, por: YO, f }); v.mantEstado = e; v.mantEstadoPor = YO; v.mantEstadoFecha = f;
+  }
+  function pone(x, e) {
+    const c = COLA[x.p] ||= { pend: {}, sube: null }; c.pend[x.i] = { e, cliente: x.v.cliente, imp: x.v.mantImporte };
+    return c.sube ||= (async () => {
+      try {
+        while (Object.keys(c.pend).length) {
+          const lote = c.pend; c.pend = {};
+          for (let n = 0; ; n++) {
+            const r = await fetch(`${API}/contents/${x.p}?t=${Date.now()}`, { headers: H, cache: 'no-store' });
+            if (!r.ok) throw new Error('No se puede leer la quiniela (' + r.status + '). Revisa la conexión.');
+            const j = await r.json(), env = JSON.parse(new TextDecoder().decode(u8(j.content.replace(/\n/g, '')))), q = await abre(env);
+            if (!q) throw new Error('No se puede abrir esta quiniela.');
+            for (const [k, y] of Object.entries(lote)) {
+              const v = q.visitas[k];
+              if (!v || !v.ventaMant || v.cliente !== y.cliente || v.mantImporte !== y.imp) { etag = null; delete MIO[x.p]; throw new Error('El instalador ha cambiado esta visita mientras tanto. Ya se ha actualizado la lista: revísala y vuelve a intentarlo.'); }
+              apunta(v, y.e);
+            }
+            q.guardadaQ = q.guardadaQ || q.guardada; q.guardada = new Date().toISOString(); q.disp = 'vm-' + Math.random().toString(36).slice(2, 8);
+            const w = await fetch(`${API}/contents/${x.p}`, { method: 'PUT', headers: H, body: JSON.stringify({ message: `Quiniela ${q.fecha} (estado)`, content: b64(new TextEncoder().encode(JSON.stringify(await cierra(env, q)))), sha: j.sha }) });
+            if (w.status === 409 || w.status === 422) { if (n > 4) throw new Error('El instalador está guardando a la vez. Prueba otra vez en unos segundos.'); await new Promise(z => setTimeout(z, 400 + 500 * n)); continue; }
+            if (!w.ok) throw new Error('No se ha podido guardar (' + w.status + '). Revisa la conexión.');
+            const s = (await w.json()).content.sha; CACHE[s] = { q }; ARB[x.p] = s; QS[x.p] = q; MIO[x.p] = Date.now(); etag = null; break;
+          }
+        }
+      } catch (err) { c.pend = {}; throw err; } finally { c.sube = null; }
+    })();
+  }
+  async function cambia(x, e) {
+    const pon = (k, g) => document.querySelectorAll(`[data-est="${x.id}"]`).forEach(b => { b.className = 'sel-est e-' + (k || 'sin') + (g ? ' guardando' : ''); b.querySelector('select').value = k; });
+    pon(e, true);
+    try { await pone(x, e); cuerpo(); if (dlg.open && dlg.dataset.id === x.id) ver(x.id); }
+    catch (err) { await trae().catch(() => {}); filtros(); cuerpo(); if (dlg.open && dlg.dataset.id === x.id) dlg.close(); avisa(claro(err.message), true); }
+  }
+  addEventListener('beforeunload', e => { if (ocupado()) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---------- Filtros ---------- */
+  const HOY = () => iso(new Date()), F = { r: 'mes', d: HOY(), a: HOY().slice(0, 8) + '01', b: HOY(), g: new Set(), p: new Set(), of: '', e: '', tr: '', fi: '', t: '', n: 100, m: 'per' };
+  const rango = () => F.r === 'todo' ? ['0000', '9999'] : F.r === 'lib' ? (F.a <= F.b ? [F.a, F.b] : [F.b, F.a]) : F.r === 'sem' ? [lunes(F.d), mas(lunes(F.d), 6)] : F.r === 'mes' ? [F.d.slice(0, 8) + '01', finMes(F.d)] : [F.d, F.d];
+  const titulo = () => { const [a, b] = rango(); return F.r === 'todo' ? 'Todas las fechas' : F.r === 'mes' ? cap(fD(a, { month: 'long' })) + ' ' + a.slice(0, 4) : F.r === 'dia' ? (a === HOY() ? 'Hoy, ' : '') + fD(a) : `${fD(a)} – ${fD(b)}`; };
+  const enFechas = () => { const [a, b] = rango(); return ventas().filter(x => x.f >= a && x.f <= b); };
+  const texto = x => sinT([x.v.cliente, x.v.poblacion, x.g.nombre, x.v.trabajo, x.of, x.v.mantImporte, x.v.obs, x.q.ruta, fC(x.f), EST[x.e], ...(x.v.articulos || []).map(a => a.nombre)].join(' '));
+  const pasa = (x, sinE) => (!F.g.size || F.g.has(x.g.uid)) && (!F.p.size || F.p.has(x.v.poblacion || '—')) && (!F.of || x.of === F.of) && (sinE || !F.e || x.e === F.e) && (!F.tr || x.v.trabajo === F.tr) && (!F.fi || (F.fi === 'si') === !!x.q.firmada) && sinT(F.t).split(/\s+/).filter(Boolean).every(w => texto(x).includes(w));
+  const hayF = () => F.g.size || F.p.size || F.of || F.e || F.tr || F.fi || F.t.trim();
+  const multi = (id, t, l, set, todos) => `<div class="multi"><span>${t}</span><details data-multi="${id}"><summary class="campo">${set.size ? (set.size === 1 ? esc((l.find(x => set.has(x[0])) || [, '1 elegido'])[1]) : set.size + ' elegidos') : todos}</summary><div class="mpan">${l.map(([v, x, n, baja]) => `<label><input type="checkbox" data-mv="${id}" value="${esc(v)}" ${set.has(v) ? 'checked' : ''}><span>${esc(x)}${baja ? '<span class="chip-baja">Baja</span>' : ''}</span><em>${n}</em></label>`).join('') || '<p class="muted" style="padding:8px">Nada en estas fechas.</p>'}</div></details></div>`;
+  const op = (v, l) => l.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  const chapaB = g => g.baja ? `<span class="chip-baja" title="Baja el ${fC(g.baja)}">Baja</span>` : '';
+  const selE = x => `<label class="sel-est e-${x.e}" data-est="${x.id}"><select aria-label="Estado de la venta de ${esc(x.v.cliente)}">${op(x.e === 'sin' ? '' : x.e, [['', 'Sin estado'], ['act', 'Activado'], ['int', 'Interrumpido'], ['nulo', 'Nulo']])}</select></label>`;
+  const lapersona = x => `<div class="pers"><span class="ini ${x.g.baja ? 'baja' : ''}" data-foto="${esc(x.g.nombre)}">${esc(x.g.nombre[0])}</span><span>${esc(cap(x.g.nombre))}${chapaB(x.g)}</span></div>`;
+
+  /* ---------- Pantalla ---------- */
+  let vistas = null;   // ventas ya vistas, para resaltar las que entran solas
+  function marco() {
+    const tabs = [['dia', 'Día'], ['sem', 'Semana'], ['mes', 'Mes'], ['todo', 'Todo'], ['lib', 'Fechas']];
+    app.innerHTML = `<div class="vm-cab"><div><h1>Ventas de mantenimiento</h1><p>Las que marcan los instaladores en su quiniela. El estado que pongas aquí se ve también en QUINIELAS.</p></div><div class="fin"><span class="vivo" id="vivo"></span><button class="btn sec" id="act">Actualizar</button>${ADMIN ? '<button class="btn" id="exc">Exportar a Excel</button>' : ''}</div></div>
+      <div class="card"><div class="per"><div class="tabs" role="group" aria-label="Periodo">${tabs.map(([k, t]) => `<button data-r="${k}" class="${F.r === k ? 'on' : ''}" aria-pressed="${F.r === k}">${t}</button>`).join('')}</div><div class="nav" id="nav"></div></div><div class="filtros" id="filtros"></div></div><div id="cuerpo"></div>`;
+    $('#act').onclick = () => { etag = null; refresca(true); };
+    if (ADMIN) $('#exc').onclick = e => exporta(e.currentTarget);
+    app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { F.r = b.dataset.r; F.n = 100; marco(); refresca(true); });
+    nav(); filtros(); cuerpo();
+  }
+  function nav() {
+    const z = $('#nav');
+    if (F.r === 'lib') { z.innerHTML = `<input class="campo" type="date" value="${F.a}" data-d="a" aria-label="Desde"><span>a</span><input class="campo" type="date" value="${F.b}" data-d="b" aria-label="Hasta">`; z.querySelectorAll('input').forEach(i => i.onchange = () => { if (!i.value) return; F[i.dataset.d] = i.value; refresca(true); }); return; }
+    if (F.r === 'todo') { z.innerHTML = `<b>${titulo()}</b>`; return; }
+    z.innerHTML = `<button aria-label="Anterior">‹</button><b>${titulo()}</b><button aria-label="Siguiente">›</button>`;
+    const [x, y] = z.querySelectorAll('button'), m = n => { if (F.r === 'mes') { const d = dia(F.d.slice(0, 8) + '01'); d.setMonth(d.getMonth() + n); F.d = iso(d); } else F.d = mas(F.d, n * (F.r === 'sem' ? 7 : 1)); F.n = 100; nav(); refresca(true); };
+    x.onclick = () => m(-1); y.onclick = () => m(1);
+  }
+  function filtros() {
+    const z = $('#filtros'); if (!z) return;
+    const L = enFechas(), cu = (k, v) => L.filter(x => k(x) === v).length, ab = (z.querySelector('details[open]') || { dataset: {} }).dataset.multi;
+    const gs = (K.gente || []).filter(g => !g.oculta && (!g.baja || F.g.has(g.uid) || L.some(x => x.g.uid === g.uid))).map(g => [g.uid, cap(g.nombre), cu(x => x.g.uid, g.uid), g.baja]).sort((a, b) => a[1].localeCompare(b[1], 'es'));
+    const ps = [...new Set(L.map(x => x.v.poblacion || '—').concat([...F.p]))].sort((a, b) => a.localeCompare(b, 'es')).map(p => [p, cap(p), cu(x => x.v.poblacion || '—', p)]);
+    const foco = document.activeElement && document.activeElement.id === 'ft' ? document.activeElement.selectionStart : null;
+    z.innerHTML = `<label>Buscar<input class="campo" id="ft" type="search" placeholder="Cliente, pueblo…" value="${esc(F.t)}" autocomplete="off"></label>${multi('g', 'Instalador', gs, F.g, 'Todos')}${multi('p', 'Pueblo', ps, F.p, 'Todos')}
+      <label>Oferta<select class="campo" data-f="of">${op(F.of, [['', 'Todas'], ...Object.entries(OF).sort((a, b) => num(a[0]) - num(b[0])).map(([k, t]) => [t, `${t} · ${k} €`]), ...(L.some(x => x.of === 'Sin indicar') || F.of === 'Sin indicar' ? [['Sin indicar', 'Sin indicar']] : [])])}</select></label>
+      <label>Estado<select class="campo" data-f="e">${op(F.e, [['', 'Todos'], ...Object.entries(EST)])}</select></label>
+      <label>Trabajo<select class="campo" data-f="tr">${op(F.tr, [['', 'Todos'], ['Instalación', 'Instalación'], ['Mantenimiento', 'Mantenimiento'], ['Incidencia', 'Incidencia']])}</select></label>
+      <label>Quiniela<select class="campo" data-f="fi">${op(F.fi, [['', 'Todas'], ['si', 'Firmada'], ['no', 'Sin firmar']])}</select></label>`;
+    if (ab) { const d = z.querySelector(`[data-multi="${ab}"]`); if (d) d.open = true; }
+    let t; const ft = $('#ft'); ft.oninput = () => { F.t = ft.value; clearTimeout(t); t = setTimeout(cuerpo, 160); };
+    if (foco !== null) { ft.focus(); ft.setSelectionRange(foco, foco); }
+    z.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { F[s.dataset.f] = s.value; F.n = 100; cuerpo(); });
+    z.querySelectorAll('[data-mv]').forEach(c => c.onchange = () => { const s = F[c.dataset.mv]; if (c.checked) s.add(c.value); else s.delete(c.value); F.n = 100; const k = c.dataset.mv, pos = c.closest('.mpan').scrollTop; filtros(); const m = $(`[data-multi="${k}"] .mpan`); if (m) m.scrollTop = pos; cuerpo(); });
+  }
+  document.addEventListener('pointerdown', e => document.querySelectorAll('.multi details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.multi details[open]').forEach(d => { d.open = false; }); });
+  const cifras = l => { const c = { act: 0, sin: 0, int: 0, nulo: 0, s: 0, eu: 0 }; l.forEach(x => { c[x.e]++; if (SUMA(x.e)) { c.s++; c.eu += x.imp; } }); return c; };
+  const MODOS = { per: ['Por instalador', x => x.g.uid, x => esc(cap(x.g.nombre)) + chapaB(x.g)], of: ['Por oferta', x => x.of, x => esc(x.of)], pue: ['Por pueblo', x => x.v.poblacion || '—', x => esc(cap(x.v.poblacion || 'Sin pueblo'))], tra: ['Por trabajo', x => x.v.trabajo, x => esc(x.v.trabajo)], dia: ['Por día', x => x.f, x => cap(fD(x.f, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))] };
+  const agrupa = (l, m) => { const g = new Map(); l.forEach(x => { const k = MODOS[m][1](x); if (g.has(k)) g.get(k).push(x); else g.set(k, [x]); }); const r = [...g.values()].map(y => [y[0], cifras(y)]); return m === 'dia' ? r.sort((a, b) => b[0].f.localeCompare(a[0].f)) : r.sort((a, b) => b[1].s - a[1].s); };
+  const filaG = (t, c, tot) => `<tr class="${tot ? 'tot' : ''}"><td>${t}</td><td class="n"><b>${c.s}</b></td><td class="n">${euros(c.eu)}</td>${['sin', 'int', 'nulo'].map(k => `<td class="n">${c[k]}</td>`).join('')}</tr>`;
+  function cuerpo() {
+    const z = $('#cuerpo'); if (!z) return; estadoVivo();
+    if (!ultima && !fallo) { z.innerHTML = '<div class="card vacio-v" id="cargando">Abriendo las quinielas…</div>'; return; }
+    const base = enFechas().filter(x => pasa(x, true)), l = base.filter(x => pasa(x)), c = cifras(base), cl = cifras(l);
+    const kp = (k, t, n, p, cls) => `<button class="${cls} ${F.e === k ? 'on' : ''}" data-k="${k}" aria-pressed="${F.e === k}"><small>${t}</small><b>${n}</b><em>${p}</em></button>`;
+    const euE = e => euros(base.filter(x => x.e === e).reduce((t, x) => t + x.imp, 0));
+    const nuevas = vistas ? new Set(l.map(x => x.id).filter(i => !vistas.has(i))) : new Set(); vistas = new Set([...(vistas || []), ...ventas().map(x => x.id)]);
+    z.innerHTML = (fallo ? `<div class="err">${esc(fallo)}</div>` : '')
+      + `<div class="kpis">${kp('act', 'Activadas (las que suman)', c.s, euros(c.eu) + ' en cuotas', 'k-tot e-act')}${kp('sin', 'Sin estado', c.sin, 'Por confirmar · ' + euE('sin'), 'e-sin')}${kp('int', 'Interrumpidas', c.int, 'No suman', 'e-int')}${kp('nulo', 'Nulas', c.nulo, 'No suman', 'e-nulo')}</div>
+      <div class="card"><div class="lt"><h2>${pl(l.length, 'venta', 'ventas')}</h2><span class="muted">${esc(titulo())}</span>${hayF() ? '<button class="btn sec fin" id="quita">Quitar filtros</button>' : ''}</div>`
+      + (l.length ? `<div class="tc"><table class="tv"><thead><tr><th>Fecha</th><th>Instalador</th><th>Cliente</th><th>Trabajo</th><th>Oferta</th><th>Estado</th><th>Quiniela</th></tr></thead><tbody>${l.slice(0, F.n).map(x => `<tr class="v ${x.e === 'int' || x.e === 'nulo' ? 'no' : ''} ${nuevas.has(x.id) ? 'nueva' : ''}" data-v="${x.id}" tabindex="0"><td class="fe">${fD(x.f)}</td><td class="in">${lapersona(x)}</td><td class="cl">${esc(cap(x.v.cliente))}<span class="sub">${esc(cap(x.v.poblacion))}</span></td><td class="tr">${esc(x.v.trabajo || '')}</td><td class="of"><b>${esc(x.of)}</b>${x.v.mantImporte ? ` · ${esc(x.v.mantImporte)} €` : ''}</td><td class="es">${selE(x)}</td><td class="fi">${x.q.firmada ? '<span class="chip si">Firmada</span>' : '<span class="chip med">Sin firmar</span>'}</td></tr>`).join('')}</tbody></table></div>${l.length > F.n ? `<p style="text-align:center;margin-top:14px"><button class="btn sec" id="mas">Ver ${Math.min(100, l.length - F.n)} más</button></p>` : ''}` : `<p class="vacio-v">${hayF() ? 'No hay ventas con estos filtros.' : 'No hay ventas de mantenimiento en estas fechas.'}</p>`) + '</div>'
+      + (l.length ? `<div class="card"><div class="lt"><div class="tabs">${Object.entries(MODOS).map(([k, m]) => `<button data-m="${k}" class="${F.m === k ? 'on' : ''}">${m[0]}</button>`).join('')}</div></div><div class="tc"><table class="tg"><thead><tr><th>${MODOS[F.m][0].replace('Por ', '').replace(/^./, y => y.toUpperCase())}</th><th class="n">Activadas</th><th class="n">Cuotas</th>${['sin', 'int', 'nulo'].map(k => `<th class="n">${PLE[k]}</th>`).join('')}</tr></thead><tbody>${agrupa(l, F.m).map(([x, y]) => filaG(MODOS[F.m][2](x), y)).join('')}${filaG('Total', cl, 1)}</tbody></table></div><p class="muted" style="font-size:12.5px;margin-top:10px">Solo suman las activadas. Sin estado = por confirmar.</p></div>` : '');
+    const porId = Object.fromEntries(l.map(x => [x.id, x]));
+    z.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { F.e = F.e === b.dataset.k ? '' : b.dataset.k; F.n = 100; filtros(); cuerpo(); });
+    z.querySelectorAll('[data-v]').forEach(t => { t.onclick = e => { if (!e.target.closest('.sel-est')) ver(t.dataset.v); }; t.onkeydown = e => { if (e.key === 'Enter' && e.target === t) ver(t.dataset.v); }; });
+    z.querySelectorAll('.sel-est').forEach(b => { b.querySelector('select').onchange = e => cambia(porId[b.dataset.est], e.target.value); });
+    z.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { F.m = b.dataset.m; cuerpo(); });
+    if ($('#quita')) $('#quita').onclick = () => { F.g.clear(); F.p.clear(); F.of = F.e = F.tr = F.fi = F.t = ''; filtros(); cuerpo(); };
+    if ($('#mas')) $('#mas').onclick = () => { F.n += 100; cuerpo(); };
+    z.querySelectorAll('[data-foto]').forEach(a => Hub.foto(a.dataset.foto).then(u => { if (u) a.innerHTML = `<img src="${u}" alt="">`; }));
+  }
+  function estadoVivo() { const v = $('#vivo'); if (!v) return; v.className = 'vivo' + (fallo ? ' mal' : ''); v.textContent = cargando ? 'Actualizando…' : fallo ? 'Sin conexión' : ultima ? 'En vivo · ' + new Date(ultima).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''; }
+  function ver(id) {
+    const x = ventas().find(y => y.id === id); if (!x) { dlg.close(); return; }
+    const v = x.v, h = histDe(v).slice().reverse();
+    const d = [['Instalador', esc(cap(x.g.nombre)) + chapaB(x.g)], ['Fecha', esc(fD(x.f, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, y => y.toUpperCase()))], ['Oferta', esc(x.of) + (v.mantImporte ? ` · ${esc(v.mantImporte)} €` : '')], ['Trabajo', esc(v.trabajo || '')], ['Resultado', RES[v.resultado] || ''], ['Pueblo', esc(cap(v.poblacion))], ['Ruta', esc(cap(x.q.ruta))], ['Delegación', esc(x.q.delegacion || '')],
+      ['Dispositivos', (v.articulos || []).map(a => esc(a.nombre)).join('<br>')], ['Importe cobrado', num(v.importe) ? euros(num(v.importe)) : ''], ['1.ª cuota', num(v.cuota1) ? euros(num(v.cuota1)) : ''], ['Forma de cobro', esc(v.cobro || '')], ['Quiniela', x.q.firmada ? 'Firmada el ' + fH(x.q.firmada) : 'Sin firmar todavía']].filter(y => y[1]);
+    dlg.dataset.id = id;
+    dlg.innerHTML = `<h2>${esc(cap(v.cliente))}</h2><div style="margin-top:10px">${selE(x)}</div><dl>${d.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${v.obs ? `<h3>Observaciones</h3><p>${esc(v.obs)}</p>` : ''}<h3>Historial del estado</h3>${h.length ? `<ul class="hist">${h.map(y => `<li class="e-${EST[y.e] ? y.e : 'sin'}"><b>${EST[y.e] || EST.sin}</b><span>${esc(cap(y.por))}<br>${fH(y.f)}</span></li>`).join('')}</ul>` : '<p class="muted">Todavía no lo ha cambiado nadie.</p>'}<div class="ab"><button class="btn sec" id="cerrar">Cerrar</button></div>`;
+    dlg.querySelector('select').onchange = e => cambia(x, e.target.value);
+    dlg.querySelector('#cerrar').onclick = () => dlg.close();
+    if (!dlg.open) dlg.showModal();
+  }
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+
+  /* ---------- Excel: solo los administradores del Hub (lleva nombres de clientes) ---------- */
+  async function exporta(b) {
+    const l = enFechas().filter(x => pasa(x)); if (!l.length) { avisa('No hay ventas que exportar con estos filtros.'); return; }
+    b.disabled = true;
+    try {
+      if (!window.XLSX) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = '../teleoperadoras/lib/xlsx.full.min.js'; s.onload = ok; s.onerror = () => mal(new Error('No se ha podido preparar el Excel.')); document.head.append(s); });
+      const w = XLSX.utils.book_new(), t = x => /^[=+@-]/.test(String(x || '')) ? "'" + x : x || '';
+      const hoja = (n, f) => { const h = XLSX.utils.aoa_to_sheet(f); h['!cols'] = f[0].map((_, i) => ({ wch: Math.min(44, Math.max(...f.map(r => String(r[i] ?? '').length)) + 2) })); h['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: f.length - 1, c: f[0].length - 1 } }) }; XLSX.utils.book_append_sheet(w, h, n); };
+      hoja('Ventas', [['Fecha', 'Instalador', 'Baja', 'Cliente', 'Pueblo', 'Trabajo', 'Oferta', 'Cuota (€)', 'Estado', 'Suma', 'Cambiado por', 'Cambiado el', 'Dispositivos', 'Observaciones', 'Quiniela'], ...l.map(x => [fC(x.f), x.g.nombre, x.g.baja ? fC(x.g.baja) : '', t(x.v.cliente), t(x.v.poblacion), x.v.trabajo || '', x.of, x.imp, EST[x.e], SUMA(x.e) ? 'Sí' : 'No', x.v.mantEstadoPor || '', x.v.mantEstadoFecha ? fH(x.v.mantEstadoFecha) : '', t((x.v.articulos || []).map(a => a.nombre).join(', ')), t(x.v.obs), x.q.firmada ? 'Firmada' : 'Sin firmar'])]);
+      const plano = h => { const d = document.createElement('div'); d.innerHTML = h.replace('<span class="chip-baja"', ' <span class="chip-baja"'); return d.textContent.replace(/ Baja$/, ' (baja)').trim(); };
+      for (const [k, n] of [['per', 'Por instalador'], ['of', 'Por oferta'], ['pue', 'Por pueblo']]) hoja(n, [[n.replace('Por ', '').replace(/^./, y => y.toUpperCase()), 'Activadas', 'Cuotas (€)', 'Sin estado', 'Interrumpidas', 'Nulas'], ...agrupa(l, k).map(([x, c]) => [t(plano(MODOS[k][2](x))), c.s, Math.round(c.eu * 100) / 100, c.sin, c.int, c.nulo])]);
+      hoja('Historial', [['Fecha de la venta', 'Instalador', 'Cliente', 'Estado', 'Quién', 'Cuándo'], ...l.flatMap(x => histDe(x.v).map(h => [fC(x.f), x.g.nombre, t(x.v.cliente), EST[h.e] || EST.sin, h.por || '', fH(h.f)]))]);
+      const [a, z] = rango(); XLSX.writeFile(w, `Ventas de mantenimiento ${F.r === 'todo' ? 'todo' : a === z ? a : a + ' a ' + z}.xlsx`);
+    } catch (e) { avisa(claro(e.message), true); }
+    b.disabled = false;
+  }
+
+  /* ---------- En vivo: cada minuto, si la página está a la vista ---------- */
+  let turno = 0;
+  async function refresca(pinta) {
+    const t = ++turno; cargando = true; estadoVivo(); let nuevo = false;
+    try { nuevo = await trae(); } catch (e) { if (t === turno) { fallo = claro(e.message); nuevo = true; } }
+    if (t !== turno) return; cargando = false;
+    const enUso = document.activeElement && document.activeElement.tagName === 'SELECT' && document.activeElement.closest('.sel-est');
+    if (pinta || (nuevo && !enUso && !ocupado())) { filtros(); cuerpo(); if (dlg.open && !enUso) ver(dlg.dataset.id); } else estadoVivo();
+  }
+  setInterval(() => { if (!document.hidden && !ocupado()) refresca(false); }, 60e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultima > 15e3 && !ocupado()) refresca(false); });
+  marco(); await refresca(true);
+});
+</script>
+</body>
+</html>
