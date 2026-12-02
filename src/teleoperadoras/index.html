@@ -88,7 +88,7 @@ Hub.listo.then(async function () {
   const aleat = () => Date.now().toString(36) + [...crypto.getRandomValues(new Uint8Array(4))].map(x => x.toString(16).padStart(2, '0')).join('');
   const limpiaF = f => { const o = {}; for (const c of ['id', 'nombre', 'tels', 'cp', 'poblacion', 'provincia', 'direccion', 'edad', 'nacimiento', 'sexo', 'nif', 'titulares', 'puntos', 'compras', 'ref', 'o', 'tipo', 'sub', 'rep', 'ya']) if (f[c] !== undefined && f[c] !== '') o[c] = f[c]; return o; };
   const entrega = (i, l, arr, de) => A.escribe(`e/${E[i].c}/${aleat()}.json`, { t: ahora(), dia: HOY, por: MIO, arr: !!arr, aQuien: E[i].n, ...(arr ? { deQuien: de } : {}), fichas: l.map(f => ({ ...limpiaF(f), hist: f.hist })) });
-  const guardaRuta = () => A.escribe('cfg/ruta.json', { rutas: RUTAS, aq: AQ }, (r, m) => m);
+  const guardaRuta = () => A.escribe('cfg/ruta.json', { rutas: RUTAS, aq: AQ }, (r, m) => ({ ...m, rutas: m.rutas.concat(((r && r.rutas) || []).filter(x => !m.rutas.some(y => y.n === x.n))) }));   // si otra persona añadió rutas (p. ej., las de Alicante, 02/12), no se pierden
   // Hoja de QUINIELAS: los días con el OK rellenan «Registros móviles» (CED, NUL, ERR, NO LOC, PROD)
   const valorHoja = (i, d) => { if (est(i, d) !== 'aceptada') return null; const c = cif(i, d); return [c.ced, c.nul, c.err, c.noloc, c.prod]; };
   async function aQuinielas(i, d) { const r = await A.hoja(lunesDe(d), [{ uid: E[i].uid, dia: d, v: valorHoja(i, d) }]); return r; }
