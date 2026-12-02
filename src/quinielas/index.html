@@ -628,7 +628,7 @@ Hub.listo.then(async function () {
   function tarjetaVisita(v, i) {
     const arts = (v.articulos || []).filter(a => a.nombre).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · ');
     if (esInst(Q)) return `<button type="button" class="visita ${v.resultado === 'hecha' ? 'venta' : v.resultado === 'pte' ? 'demo' : v.resultado}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
-      <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, v.trabajo].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}${v.obs ? `<small>Obs.: ${esc(v.obs)}</small>` : ''}
+      <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, conRecogido(v)].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}${v.obs ? `<small>Obs.: ${esc(v.obs)}</small>` : ''}
       <span class="estado ${v.resultado === 'hecha' ? 'venta' : v.resultado === 'pte' ? 'pte' : 'nulo'}">${RES_INST[v.resultado] || '—'}</span>${v.ventaMant ? ' <span class="estado venta">Venta de mantenimiento' + (v.mantImporte ? ' · ' + esc(mantTxt(v.mantImporte)) : '') + '</span>' + chapaMant(v) : ''}</span>
       ${num(v.importe) ? `<span class="imp">${euros(num(v.importe))}</span>` : ''}</button>`;
     return `<button type="button" class="visita ${v.resultado}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
@@ -732,7 +732,8 @@ Hub.listo.then(async function () {
     nv.mantHist = (v.mantHist || (v.mantEstadoFecha ? [{ e: v.mantEstado || '', por: v.mantEstadoPor || '', f: v.mantEstadoFecha }] : [])).concat({ e, por, f });   // historial (Juan, 01/12)
     nv.mantEstado = e; nv.mantEstadoPor = por; nv.mantEstadoFecha = f;
   }
-  const TRABAJOS = ['Instalación', 'Mantenimiento', 'Incidencia'];
+  const TRABAJOS = ['Instalación', 'Mantenimiento', 'Incidencia', 'Recogida'];   // Recogida (Juan, 02/12): con el producto que se recoge
+  const conRecogido = v => v.trabajo === 'Recogida' && v.recogido ? 'Recogida: ' + v.recogido : v.trabajo || '';
   const RES_INST = { hecha: 'Realizada', nulo: 'Nula', pte: 'Pendiente' };
   function editaVisita(i) {
     if (bloqueada(Q)) return toca();
@@ -758,6 +759,8 @@ Hub.listo.then(async function () {
         <label class="c">Población<input class="campo mayus" name="poblacion" value="${esc(v.poblacion)}" autocomplete="off" autocapitalize="characters"></label></div>
       ${inst ? `
       <div class="c">Tipo de trabajo${radios('trabajo', TRABAJOS.map(o => [o, o]), v.trabajo)}</div>
+      <label class="c" id="cRec" ${v.trabajo === 'Recogida' ? '' : 'hidden'}>Producto que recoge<select class="campo" name="recogido">${opcionesArt(v.recogido)}</select>
+        <input class="campo mayus otro-art" name="otroRec" placeholder="ESCRIBE EL PRODUCTO" autocomplete="off" autocapitalize="characters" value="${esOtro(v.recogido) ? esc(v.recogido) : ''}" ${esOtro(v.recogido) ? '' : 'hidden'}></label>
       <div class="c">Resultado${radios('resultado', Object.entries(RES_INST), v.resultado, 'res')}</div>
       <div class="c">Además<div class="seg"><label><input type="checkbox" name="ventaMant" ${v.ventaMant ? 'checked' : ''}><span>Ha vendido mantenimiento</span></label></div></div>
       <div id="cMant" ${v.ventaMant ? '' : 'style="display:none"'}><div class="c">Mantenimiento vendido${radios('mantImporte', Object.keys(MANT_OFERTAS).sort((a, b) => num(a) - num(b)).map(o => [o, mantTxt(o)]), v.mantImporte)}</div>${ADMIN ? `<div class="c" style="margin-top:12px">Estado de la venta <small class="muted" style="font-weight:500">(solo administradores)</small>${radios('mantEstado', [['', 'Sin estado']].concat(Object.entries(MANT_EST)), v.mantEstado || '', 'est-s')}</div>` : ''}</div>
@@ -798,6 +801,9 @@ Hub.listo.then(async function () {
     };
     if (masV) { (v.masVentas || []).forEach(sumaVenta); f.querySelector('#otraV').onclick = () => sumaVenta({}).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     if (inst) {   // el importe sale al marcar mantenimiento (Juan, 30/11)
+      const cRec = dlg.querySelector('#cRec'), sRec = f.elements.recogido, tRec = f.elements.otroRec;
+      f.querySelectorAll('input[name="trabajo"]').forEach(x => x.addEventListener('change', () => { cRec.hidden = f.elements.trabajo.value !== 'Recogida'; }));
+      sRec.onchange = () => { tRec.hidden = sRec.value !== OTRO; if (!tRec.hidden) tRec.focus(); };
       f.elements.ventaMant.onchange = () => { dlg.querySelector('#cMant').style.display = f.elements.ventaMant.checked ? '' : 'none'; };
     }
     const cCli = f.querySelector('#cCli');   // se despliega al elegir el origen
@@ -820,8 +826,8 @@ Hub.listo.then(async function () {
       const nv = { cliente: limpia(g('cliente')).trim(), poblacion: limpia(g('poblacion')).trim(), resultado: g('resultado') };
       let falta;
       if (inst) {
-        Object.assign(nv, { trabajo: g('trabajo'), ...(v.demo ? { demo: true } : {}), ventaMant: d.get('ventaMant') === 'on', articulos: arts(), importe: conPuntos(g('importe')), cuota1: conPuntos(g('cuota1')), cuotas: v.cuotas || '', cobro: g('cobro'), mantImporte: d.get('ventaMant') === 'on' ? g('mantImporte') : '', obs: g('obs') });
-        falta = [!nv.cliente && 'el cliente', !nv.trabajo && 'el tipo de trabajo', !nv.resultado && 'el resultado', nv.ventaMant && !nv.mantImporte && 'qué mantenimiento ha vendido'].filter(Boolean);
+        Object.assign(nv, { trabajo: g('trabajo'), ...(g('trabajo') === 'Recogida' ? { recogido: g('recogido') === OTRO ? limpia(g('otroRec')).trim() : g('recogido') } : {}), ...(v.demo ? { demo: true } : {}), ventaMant: d.get('ventaMant') === 'on', articulos: arts(), importe: conPuntos(g('importe')), cuota1: conPuntos(g('cuota1')), cuotas: v.cuotas || '', cobro: g('cobro'), mantImporte: d.get('ventaMant') === 'on' ? g('mantImporte') : '', obs: g('obs') });
+        falta = [!nv.cliente && 'el cliente', !nv.trabajo && 'el tipo de trabajo', nv.trabajo === 'Recogida' && !nv.recogido && 'el producto que recoge', !nv.resultado && 'el resultado', nv.ventaMant && !nv.mantImporte && 'qué mantenimiento ha vendido'].filter(Boolean);
         if (nv.ventaMant) ponEstado(nv, v, ADMIN ? g('mantEstado') : v.mantEstado || '');
       } else {
         const rs = d.getAll('resultado').map(String).sort((a, b) => ORDEN_RES.indexOf(a) - ORDEN_RES.indexOf(b)).slice(-3);
@@ -1045,7 +1051,7 @@ Hub.listo.then(async function () {
       <div class="q-cab"><div><h1>${esc(q.comercial)}</h1><p>Quiniela diaria · ${esc(fechaLarga(q.fecha))} · ${esc(q.delegacion)}${q.ruta ? ' · Ruta: ' + esc(q.ruta) : ''}${q.coche ? ' · Su coche: ' + (q.coche === 'si' ? 'Sí' : 'No') + (q.coche === 'no' && q.companero ? ' · Va con ' + esc(q.companero) : '') : ''}</p></div>
         <div class="no-imprimir" style="display:flex;gap:8px"><button class="btn chico" type="button" id="pdfq">${ic('excel')}Descargar PDF</button><button class="btn chico sec" type="button" id="impq">${ic('imprimir')}Imprimir</button></div></div>
       <div class="tabla-c"><table class="t"><thead><tr><th>#</th><th>Cliente</th><th>Población</th><th>${esInst(q) ? 'Trabajo' : 'Oferta'}</th><th>Origen</th><th>Artículos (entrega)</th><th>Importe</th><th>1.ª cuota</th><th>Cobro</th>${esInst(q) ? '' : '<th class="n">Cuotas</th>'}<th>Resultado</th></tr></thead><tbody>
-      ${q.visitas.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(v.cliente)}</td><td>${esc(v.poblacion)}</td><td>${esc(v.oferta || v.trabajo || '')}</td><td>${esc([v.origen, CLI_TIPO[v.cliTipo]].filter(Boolean).join(' · '))}</td>
+      ${q.visitas.map((v, i) => `<tr><td>${i + 1}</td><td>${esc(v.cliente)}</td><td>${esc(v.poblacion)}</td><td>${esc(v.oferta || conRecogido(v))}</td><td>${esc([v.origen, CLI_TIPO[v.cliTipo]].filter(Boolean).join(' · '))}</td>
         <td>${esc((v.articulos || []).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · '))}${esInst(q) && v.obs ? `<br><small class="muted">Obs.: ${esc(v.obs)}</small>` : ''}</td><td>${v.resultado === 'venta' || num(v.importe) ? euros(num(v.importe)) : ''}</td><td>${v.resultado === 'venta' || num(v.cuota1) ? euros(num(v.cuota1)) : ''}</td>
         <td>${esc(v.cobro || '')}</td>${esInst(q) ? '' : `<td class="n">${esc(v.cuotas || '')}</td>`}<td>${resTexto(q, v)}${selEst(q, v, i)}</td></tr>` + ventasDe(v).slice(1).map((x, n) => `<tr><td></td><td>${esc(v.cliente)}<br><small class="muted">Venta ${n + 2}</small></td><td>${esc(v.poblacion)}</td><td>${esc(x.oferta || '')}</td><td>${esc(v.origen || '')}</td><td>${esc((x.articulos || []).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · '))}</td><td>${euros(num(x.importe))}</td><td>${euros(num(x.cuota1))}</td><td>${esc(x.cobro || '')}</td><td class="n">${esc(x.cuotas || '')}</td><td>Venta · ${x.estado === 'pte' ? 'Venta pendiente' : 'Cerrada'}</td></tr>`).join('')).join('') || '<tr><td colspan="11" class="cero">Sin visitas</td></tr>'}
       <tr class="tot"><td colspan="6">Total</td><td>${euros(r.importe)}</td><td>${euros(r.cuota)}</td><td colspan="${esInst(q) ? 2 : 3}"></td></tr></tbody></table></div>
@@ -1081,7 +1087,7 @@ Hub.listo.then(async function () {
     }
     return (await Promise.all(rs.map(quinielaDe))).filter(Boolean);
   }
-  const textoVisita = (q, v) => sinT([v.cliente, v.poblacion, v.origen, CLI_TIPO[v.cliTipo], v.oferta, v.trabajo, v.obs, v.cobro, esInst(q) ? RES_INST[v.resultado] : resultadosDe(v).map(r => RES[r]).join(' '), v.ventaMant ? 'venta de mantenimiento ' + mantTxt(v.mantImporte) + ' ' + (MANT_EST[v.mantEstado] || '') : '',
+  const textoVisita = (q, v) => sinT([v.cliente, v.poblacion, v.origen, CLI_TIPO[v.cliTipo], v.oferta, v.trabajo, v.recogido, v.obs, v.cobro, esInst(q) ? RES_INST[v.resultado] : resultadosDe(v).map(r => RES[r]).join(' '), v.ventaMant ? 'venta de mantenimiento ' + mantTxt(v.mantImporte) + ' ' + (MANT_EST[v.mantEstado] || '') : '',
     [v].concat(v.masVentas || []).flatMap(x => [x.oferta, x.importe, ...(x.articulos || []).map(a => a.nombre)]).join(' ')].join(' '));
   let turnoBus = 0;
   async function vistaBuscar() {
@@ -1148,12 +1154,13 @@ Hub.listo.then(async function () {
       cols.push({ g: 'Total ventas', s: 'N.º', v: q => contar(q, x => x.cliTipo && tiene(x, 'venta')) }, { g: 'Total ventas', s: '%', pct: [cols.length, ceds] });
       return cols;
     }, texto: 'Sale sola de las quinielas de los consultores técnicos, como su cuadro: clientes nuevos y antiguos. CED son todas las visitas; Pend, las que acaban en «Pendiente» (no son las ventas pendientes); Demo y Ventas, lo marcado en cada una; los porcentajes son sobre CED.' },
-    inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro. En Dispositivos no suman los desincrustadores, los enfriadores ni lo escrito a mano en «Otro». En Venta mantenimiento solo suman las activadas.', cols: () => [
+    inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro. En Dispositivos no suman los desincrustadores, los enfriadores ni lo escrito a mano en «Otro». En Venta mantenimiento solo suman las activadas. Recogidas: las visitas de tipo «Recogida» (lo recogido no suma en Dispositivos).', cols: () => [
       { g: 'Instalaciones', s: '', v: q => q ? q.visitas.length : 0 },
       { g: 'Nulos', s: 'N.º', v: q => contar(q, x => x.resultado === 'nulo') }, pct('Nulos', 1, 0),
       { g: 'Realizadas', s: 'N.º', v: q => contar(q, x => x.resultado === 'hecha') }, pct('Realizadas', 3, 0),
       { g: 'Dispositivos', s: '', v: q => q ? q.visitas.reduce((t, x) => t + (x.articulos || []).filter(a => CUENTAN.has(a.nombre)).length, 0) : 0 },   // como en el cuadro (allí se escribe el aparato: Voqua…)
-      { g: 'Venta mantenimiento', s: 'N.º', v: q => contar(q, x => x.ventaMant && x.mantEstado === 'act') }, pct('Venta mantenimiento', 6, 0)] },
+      { g: 'Venta mantenimiento', s: 'N.º', v: q => contar(q, x => x.ventaMant && x.mantEstado === 'act') }, pct('Venta mantenimiento', 6, 0),
+      { g: 'Recogidas', s: '', v: q => contar(q, x => x.trabajo === 'Recogida') }] },   // Juan, 02/12
     tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat([{ g: 'Total', s: '', suma: [4, 9] }]), texto: '«Registros móviles» se rellena sola desde TELEOPERADORAS al dar el OK y se puede corregir; MKT, a mano. Total = producidas de Registros móviles + MKT.' },
     mail: { nombre: 'Mailing', manual: true, cols: () => MANUAL_MAIL.concat([{ g: 'Total', s: '', suma: [5, 11] }]), texto: 'La rellena la coordinadora de mailing. Total = ventas de MKT + Demos com.' }
   };
@@ -1394,7 +1401,7 @@ Hub.listo.then(async function () {
       const quita = f => inst ? f.filter((x, k) => k !== 15 && k !== 18) : f;
       const filas = q.visitas.flatMap(v => {
         const a = v.articulos || [], art = k => (a[k] && a[k].nombre) || '', ent = k => X(a[k] && a[k].entrega), venta = v.resultado === 'venta';
-        if (inst) return [quita([v.cliente, v.poblacion, v.trabajo || '', v.ventaMant ? (MANT_EST[v.mantEstado] || '').toUpperCase() : '', art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
+        if (inst) return [quita([v.cliente, v.poblacion, v.trabajo === 'Recogida' && v.recogido ? 'Recogida\n' + v.recogido : v.trabajo || '', v.ventaMant ? (MANT_EST[v.mantEstado] || '').toUpperCase() : '', art(0), ent(0), art(1), ent(1), art(2), ent(2), art(3), ent(3),
           num(v.importe) ? euros(num(v.importe)) : '', num(v.cuota1) ? euros(num(v.cuota1)) : '', v.cobro || '', v.cuotas || '',
           X(v.resultado === 'hecha'), X(v.resultado === 'nulo'), '', v.ventaMant ? (v.mantImporte ? (MANT_OFERTAS[v.mantImporte] || '') + '\n' + v.mantImporte : 'X') : '', X(v.resultado === 'pte')])];
         const otras = ventasDe(v).slice(1).map((x, n) => { const b = x.articulos || []; return [v.cliente + `\n(VENTA ${n + 2})`, v.poblacion, x.oferta || '', v.origen, ...[0, 1, 2, 3].flatMap(k => [(b[k] && b[k].nombre) || '', X(b[k] && b[k].entrega)]),

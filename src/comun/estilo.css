@@ -107,6 +107,7 @@ svg{flex:none}
 .estado{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
 .estado.uso{background:var(--good-soft);color:var(--good)}
 .estado.obra{background:var(--surface-3);color:var(--ink-2)}
+.mod .estado.nuevas{background:var(--bad);color:#fff;animation:pop .5s var(--ease) both}
 .mod.en-obra{background:repeating-linear-gradient(135deg,var(--surface) 0 14px,var(--surface-2) 14px 28px)}
 .mod.en-obra .ic{background:var(--brand-soft);color:var(--brand-ink)}
 .mod.en-obra .pie .ir{color:var(--ink-3)}

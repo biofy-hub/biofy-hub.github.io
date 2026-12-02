@@ -87,9 +87,24 @@
       <footer>Biofy Hub · Culligan Biofy</footer>`;
     app.appendChild(main);
     const bi = main.querySelector('#instalar'); if (bi) bi.onclick = Hub.anadirInicio;
-    textoComunidad(main);
+    textoComunidad(main); avisoNovedades(main);
   }
   // Comunidad (Juan, 26/11): el texto de su tarjeta lo escribe quien edita Comunidad (va cifrado con sus datos)
+  // Novedades (Juan, 02/12): la tarjeta avisa de cuántas publicaciones nuevas hay para esta persona (de su grupo, sin caducar y sin abrir)
+  async function avisoNovedades(main) {
+    const k = Hub.llave('novedades'), el = main.querySelector('a.mod[href*="novedades/"] .estado'); if (!k || !k.t || !k.k || !el) return;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${k.o}/${k.r}/contents/n/indice.json?t=${Date.now()}`, { headers: { Authorization: 'Bearer ' + k.t, Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+      if (!r.ok) return;
+      let vistas = []; try { vistas = JSON.parse(Hub.lee('nv_vistas') || '[]'); } catch (e) {}
+      const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); let n = 0;
+      for (const p of (await r.json()).pubs || []) {
+        if (vistas.includes(p.id)) continue;
+        for (const [g, w] of Object.entries(p.w || {})) { if (!k.k[g]) continue; const ck = await Hub.cifra.abre(k.k[g], w), t = ck && await Hub.cifra.abre(ck, p.m); if (!t) continue; const x = JSON.parse(t); if (!x.hasta || x.hasta >= hoy) n++; break; }
+      }
+      if (n) { el.textContent = n === 1 ? '1 nueva' : n + ' nuevas'; el.classList.add('nuevas'); }
+    } catch (e) {}
+  }
   async function textoComunidad(main) {
     const k = Hub.llave('comunidad'), el = main.querySelector('a.mod[href*="comunidad/"] p'); if (!k || !k.t || !el) return;
     try {
