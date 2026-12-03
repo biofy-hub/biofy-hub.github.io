@@ -396,6 +396,9 @@ Hub.listo.then(async function () {
     if (pr) { const ip = crypto.getRandomValues(new Uint8Array(12)); out.p = { i: b64(ip), c: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: ip }, await aes(u8(pr), 'encrypt'), k)) }; }
     return out;
   }
+  // Productos renombrados (03/12, Raquel: fuentes de sobremesa «Nombre Sobremesa»): las quinielas guardadas con el nombre viejo se leen con el nuevo
+  const RENOMBRADOS = { 'Pure Water Top': 'Pure Water Sobremesa' };
+  const renombra = q => { if (q && Array.isArray(q.visitas)) q.visitas.forEach(v => { if (RENOMBRADOS[v.recogido]) v.recogido = RENOMBRADOS[v.recogido]; [v].concat(v.masVentas || []).forEach(x => (x.articulos || []).forEach(a => { if (a && RENOMBRADOS[a.nombre]) a.nombre = RENOMBRADOS[a.nombre]; })); }); return q; };
   async function abre(env) {
     let k = null;
     try {
@@ -413,7 +416,7 @@ Hub.listo.then(async function () {
        } catch (e) {} }
       } else if (K.propia && env.p) k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.p.i) }, await aes(u8(K.propia), 'decrypt'), u8(env.p.c));
       if (!k) return null;
-      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.i) }, await aes(k, 'decrypt'), u8(env.c))));
+      return renombra(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.i) }, await aes(k, 'decrypt'), u8(env.c)))));
     } catch (e) { return null; }
   }
   // Carpeta de cada comercial: un código sacado de su identificador (no dice quién es).

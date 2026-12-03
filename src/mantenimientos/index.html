@@ -52,7 +52,10 @@ Hub.listo.then(async function () {
     const ke = await crypto.subtle.deriveKey({ name: 'ECDH', public: epk }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     return crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.e.i) }, ke, u8(env.e.c)), 'AES-GCM', false, ['encrypt', 'decrypt']);
   }
-  const abre = async env => { if (!env.e) return null; try { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.i) }, await llaveQ(env), u8(env.c)))); } catch (e) { return null; } };
+  // Productos renombrados (03/12, Raquel: fuentes de sobremesa «Nombre Sobremesa»): las quinielas guardadas con el nombre viejo se leen con el nuevo
+  const RENOMBRADOS = { 'Pure Water Top': 'Pure Water Sobremesa' };
+  const renombra = q => { if (q && Array.isArray(q.visitas)) q.visitas.forEach(v => { if (RENOMBRADOS[v.recogido]) v.recogido = RENOMBRADOS[v.recogido]; [v].concat(v.masVentas || []).forEach(x => (x.articulos || []).forEach(a => { if (a && RENOMBRADOS[a.nombre]) a.nombre = RENOMBRADOS[a.nombre]; })); }); return q; };
+  const abre = async env => { if (!env.e) return null; try { return renombra(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.i) }, await llaveQ(env), u8(env.c))))); } catch (e) { return null; } };
   const cierra = async (env, q) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { ...env, i: b64(iv), c: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await llaveQ(env), new TextEncoder().encode(JSON.stringify(q)))) }; };
   const carpeta = async uid => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('biofy-quinielas/' + uid)))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
   const GENTE = {}; for (const g of K.gente || []) GENTE[await carpeta(g.uid)] = g;
