@@ -336,6 +336,8 @@ a.votar.pz-ir svg{width:18px;height:18px}
 .mn .card.mio .e{animation:late 1.8s ease-in-out infinite}
 .cierre-mn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 0 10px;font-size:13px;font-weight:700;color:var(--ink-3)}
 .pz-expect{margin-top:12px;border-top:5px solid var(--c1)}
+.etq-o svg,.cierre-mn svg{width:15px;height:15px;flex:none}
+.pz-falta{font-size:13px;line-height:1.5;color:var(--ink-2)}.pz-falta b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
 .mn-adm .it{align-items:flex-start}
 .mn-adm small{display:block;line-height:1.45}
 </style>
@@ -724,6 +726,7 @@ a.votar.pz-ir svg{width:18px;height:18px}
         : mia < 0 ? `<p class="mini">No tienes pieza en este rompecabezas.</p>`
         : abiertas.has(mia) ? `<div class="aviso">${s('estrellas')}<span>Tu pieza ya está puesta (la de la estrella). ${n - abiertas.size === 1 ? 'Falta 1 pieza' : `Faltan ${n - abiertas.size} piezas`} para ver la imagen completa y los datos de la comida.</span></div>`
         : `<button class="votar" id="pzAbre">Desbloquear mi pieza ★</button>`}
+      ${ED && !hecho ? `<div class="card pad pz-falta"><b>Falta por poner su pieza (${n - abiertas.size})</b>${esc(z.piezas.filter((x, i) => !abiertas.has(i)).map(x => x.nombre).sort((a, b) => a.localeCompare(b, 'es')).join(', '))}<div class="mini" style="margin-top:6px">Solo lo ven quienes editan Comunidad.</div></div>` : ''}
       ${modoEd ? `<div class="pz-ed"><button class="b2" id="pzVer">${s('ojo')}${vistaPz === 'todo' ? 'Ver como el equipo' : 'Ver la imagen completa'}</button><span class="mini">Modo edición: ${abiertas.size} de ${n} piezas puestas.</span></div>` : ''}</div>`;
     const b = caja.querySelector('#pzAbre');
     if (b) b.onclick = async () => {
