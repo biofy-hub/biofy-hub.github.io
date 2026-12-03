@@ -634,7 +634,7 @@ a.votar.pz-ir svg{width:18px;height:18px}
         ${cuentaLot(p)}
         ${p.texto ? `<p class="s" style="margin-top:14px">${esc(p.texto)}</p>` : ''}</section>
         ${tarjetaTexto(p)}
-        <div class="sec-h"><b>Nuestro décimo</b></div><div class="dec-sec">${decimo(p)}${enlaceWA(p) ? `<a class="toca" href="${esc(enlaceWA(p))}" target="_blank" rel="noopener">${ic('chat')}${esc(p.tocaTexto || 'Toca el décimo para reservar el tuyo por WhatsApp')}</a>` : ''}</div>${pieza}`;
+        <div class="sec-h"><b>Nuestro décimo</b></div><div class="dec-sec">${decimo(p)}</div>${pieza}`;
     } else if (p.tipo === 'concurso') {
       h += banda() + sorteoSec(p) + fechasConcurso(p) + tarjetaTexto(p) + hielo(p) + pieza + (p.premio ? `<div class="aviso">${s('corona')}<span>${esc(p.premio)}</span></div>` : '')
         + `<div class="sec-h"><b>Los belenes</b></div><div id="votos"><div class="carga"><i></i></div></div>`;
