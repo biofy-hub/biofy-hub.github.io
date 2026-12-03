@@ -336,6 +336,10 @@ a.votar.pz-ir svg{width:18px;height:18px}
 .mn .card.mio .e{animation:late 1.8s ease-in-out infinite}
 .cierre-mn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 0 10px;font-size:13px;font-weight:700;color:var(--ink-3)}
 .pz-expect{margin-top:12px;border-top:5px solid var(--c1)}
+.pz-puntos .it{animation:entra .55s var(--ease) both;animation-delay:calc(var(--i) * 120ms);border-left:4px solid var(--c1);padding:14px 16px}
+.pz-puntos .it .di{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;box-shadow:0 6px 14px color-mix(in srgb,var(--c1) 35%,transparent);animation:late 2.6s ease-in-out infinite;animation-delay:calc(var(--i) * .5s)}
+.pz-puntos .it b{color:var(--c1);text-transform:uppercase;font-size:12px;letter-spacing:.09em;font-weight:900}
+.pz-puntos .it small{font-size:15.5px;color:var(--ink);font-weight:600;line-height:1.45}
 .etq-o svg,.cierre-mn svg{width:15px;height:15px;flex:none}
 .pz-falta{font-size:13px;line-height:1.5;color:var(--ink-2)}.pz-falta b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
 .mn-adm .it{align-items:flex-start}
@@ -705,7 +709,7 @@ a.votar.pz-ir svg{width:18px;height:18px}
   const datosFiesta = p => `<div class="datos" style="margin-bottom:12px">
       <div class="card dato"><span class="di">${s('cal')}</span><div><small>Cuándo</small><b>${p.fecha ? esc(fechaLarga(p.fecha)) : 'Fecha por confirmar'}${p.horaTexto ? ', ' + esc(p.horaTexto) : p.hora ? ', ' + esc(p.hora) : ''}</b></div></div>
       <div class="card dato"><span class="di">${s('pin')}</span><div><small>Dónde</small><b>${esc(p.lugar || 'Lugar por confirmar')}</b></div></div></div>
-    ${(p.puntos || []).length ? `<div class="card lista" style="margin-bottom:12px">${p.puntos.map(x => { const [a, b] = String(x).split('|').map(t => t.trim()); return `<div class="it"><span class="di">${s('estrellas')}</span><div><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</div></div>`; }).join('')}</div>` : ''}
+    ${(p.puntos || []).length ? `<div class="card lista pz-puntos" style="margin-bottom:12px">${p.puntos.map((x, i) => { const [a, b] = String(x).split('|').map(t => t.trim()), ico = /hora/i.test(a) ? 'reloj' : /lugar|dónde/i.test(a) ? 'pin' : /llegar/i.test(a) ? 'flecha' : 'estrellas'; return `<div class="it" style="--i:${i}"><span class="di">${s(ico)}</span><div><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</div></div>`; }).join('')}</div>` : ''}
     ${p.mapaQ ? `<div class="pz-mapa"><iframe loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${encodeURIComponent(p.mapaQ)}&output=embed" title="Mapa: ${esc(p.lugar || '')}"></iframe></div>` : ''}
     ${p.mapa ? `<a class="votar pz-ir" href="${esc(p.mapa)}" target="_blank" rel="noopener">${s('pin')}Cómo llegar</a>` : ''}`;
   async function activaFiesta(p, main) {
