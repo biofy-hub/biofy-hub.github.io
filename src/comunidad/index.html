@@ -326,6 +326,16 @@ a.votar.pz-ir svg{width:18px;height:18px}
 .mn .e{font-size:34px;display:block;margin-bottom:6px}
 .mn b{display:block;font-size:16.5px;font-weight:800}
 .mn-adm{margin-top:12px}
+.banda.con-fondo{background:#16181d}
+.banda>.bfondo{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;filter:blur(3px) brightness(.62) saturate(1.1);transform:scale(1.08)}
+.banda.con-fondo::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.45))}
+.mn .card{transition:transform .25s var(--ease),opacity .25s,background .25s}
+.mn.elegido .card:not(.mio){opacity:.55}
+.mn .card.mio{outline:4px solid var(--c1);background:color-mix(in srgb,var(--c1) 16%,var(--surface));transform:scale(1.03);box-shadow:0 12px 28px color-mix(in srgb,var(--c1) 30%,transparent)}
+.mn .sello-mn{display:inline-flex;align-items:center;gap:5px;margin-bottom:8px;padding:4px 11px;border-radius:30px;background:var(--c1);color:#fff;font-size:12px;font-weight:800;animation:pop .4s var(--ease) both}
+.mn .card.mio .e{animation:late 1.8s ease-in-out infinite}
+.cierre-mn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 0 10px;font-size:13px;font-weight:700;color:var(--ink-3)}
+.pz-expect{margin-top:12px;border-top:5px solid var(--c1)}
 .mn-adm .it{align-items:flex-start}
 .mn-adm small{display:block;line-height:1.45}
 </style>
@@ -669,7 +679,8 @@ a.votar.pz-ir svg{width:18px;height:18px}
      Menú: un voto por persona (c/v/menu-<pestaña>/), cada uno solo ve el suyo; quien edita ve todos, con nombre. */
   SV.candado = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
   const PZ_ID = p => 'puzle-' + p.id, MENU_ID = p => 'menu-' + p.id;
-  const menuAbierto = p => !!p.menu && Date.now() <= new Date(p.menu.hasta + 'T23:59:59').getTime();
+  const finMenu = p => new Date(p.menu.cierre || p.menu.hasta + 'T23:59:59').getTime(), menuAbierto = p => !!p.menu && Date.now() < finMenu(p);
+  const cierreTxt = p => { const d = new Date(finMenu(p)); return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + ' a las ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); };
   const codigoCom = async uid => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('biofy-comunidad/' + uid)))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
   let vistaPz = 'equipo';
   // Filas y columnas: si se puede, tantas celdas como piezas y con piezas lo más cuadradas posible
@@ -681,12 +692,13 @@ a.votar.pz-ir svg{width:18px;height:18px}
   }
   function vistaFiesta(p) {
     const z = p.puzzle;
-    return `<section class="banda">${decor(p.decor)}<div class="k">${esc(p.k || '')}</div><h2>${esc(p.cab || p.titulo)}</h2>${p.sub ? `<p class="s">${esc(p.sub)}</p>` : ''}
+    return `<section class="banda ${p.fondo ? 'con-fondo' : ''}">${p.fondo ? `<img class="bfondo" data-src="${esc(p.fondo)}" alt="">` : ''}${decor(p.decor)}<div class="k">${esc(p.k || '')}</div><h2>${esc(p.cab || p.titulo)}</h2>${p.sub ? `<p class="s">${esc(p.sub)}</p>` : ''}
         ${p.fecha ? `<div class="cd" style="margin-top:14px" data-cd="${esc(p.fecha)}" data-h="${esc(p.hora || '12:00')}" data-fin="¡Es hoy!"></div>` : ''}</section>
       <div class="sec-h"><b>${esc(z.titulo || 'El rompecabezas del equipo')}</b><span class="pz-n" id="pzN"></span></div>
       <div class="card pad"><p class="pz-tx">${esc(z.texto || '')}</p><div id="puzle"><div class="carga"><i></i></div></div></div>
       <div class="sec-h"><b>Los datos de la comida</b></div><div id="fiesta"></div>
-      ${p.menu ? `<div class="sec-h"><b>${esc(p.menu.titulo || 'Elige tu menú')}</b></div><div id="menu"><div class="carga"><i></i></div></div>` : ''}`;
+      ${p.expectativa ? `<div class="card pad texto pz-expect">${parrafos(p.expectativa)}</div>` : ''}
+      ${p.menu ? `<div class="sec-h"><b>${esc(p.menu.titulo || 'Elige tu menú')}</b></div>${menuAbierto(p) ? `<div class="cierre-mn">${s('reloj')}Se cierra en <div class="cd-mini" data-cd="${esc((p.menu.cierre || '').slice(0, 10) || p.menu.hasta)}" data-h="${esc((p.menu.cierre || '').slice(11, 16) || '23:59')}" data-fin="Cerrado"></div></div>` : ''}<div id="menu"><div class="carga"><i></i></div></div>` : ''}`;
   }
   const datosFiesta = p => `<div class="datos" style="margin-bottom:12px">
       <div class="card dato"><span class="di">${s('cal')}</span><div><small>Cuándo</small><b>${p.fecha ? esc(fechaLarga(p.fecha)) : 'Fecha por confirmar'}${p.horaTexto ? ', ' + esc(p.horaTexto) : p.hora ? ', ' + esc(p.hora) : ''}</b></div></div>
@@ -741,9 +753,9 @@ a.votar.pz-ir svg{width:18px;height:18px}
         <div class="it"><span class="di">${s('reloj')}</span><div><b>Sin elegir: ${sin.length}</b><small>${lista(sin)}</small></div></div></div><p class="mini" style="margin-top:6px">Solo lo ven quienes editan Comunidad. Cada persona solo ve lo que ha elegido.</p>`;
     }
     if (!document.body.contains(caja)) return;
-    caja.innerHTML = `<div class="aviso">${s('reloj')}<span>${abierto ? `Elige uno antes del ${esc(fechaLarga(p.menu.hasta))}. Puedes cambiarlo hasta entonces. Solo tú ves lo que eliges.` : `La elección del menú se cerró el ${esc(fechaLarga(p.menu.hasta))}.`}</span></div>
-      <div class="mn">${O.map((o, i) => `<div class="card ${mio === o.id ? 'mio' : ''}" style="animation-delay:${i * 80}ms"><span class="e">${esc(o.e || '🍽️')}</span><b>${esc(o.t)}</b>
-        ${abierto ? `<button class="votar ${mio === o.id ? 'ya' : ''}" data-menu="${esc(o.id)}">${mio === o.id ? 'Tu elección' : mio ? 'Cambiar a este' : 'Elegir'}</button>` : mio === o.id ? '<p class="mini" style="margin-top:8px">Tu elección</p>' : ''}</div>`).join('')}</div>${adm}`;
+    caja.innerHTML = `<div class="aviso">${s('reloj')}<span>${abierto ? `Elige uno antes del ${esc(cierreTxt(p))}. Puedes cambiarlo hasta entonces; después ya no se podrá. Solo tú ves lo que eliges.` : `La elección del menú se cerró el ${esc(cierreTxt(p))}.`}</span></div>
+      <div class="mn ${mio ? 'elegido' : ''}">${O.map((o, i) => `<div class="card ${mio === o.id ? 'mio' : ''}" style="animation-delay:${i * 80}ms">${mio === o.id ? `<span class="sello-mn">✓ Tu elección</span>` : ''}<span class="e">${esc(o.e || '🍽️')}</span><b>${esc(o.t)}</b>
+        ${abierto ? `<button class="votar ${mio === o.id ? 'ya' : ''}" data-menu="${esc(o.id)}">${mio === o.id ? 'Elegido' : mio ? 'Cambiar a este' : 'Elegir'}</button>` : ''}</div>`).join('')}</div>${adm}`;
     caja.onclick = async e => {
       const b = e.target.closest('[data-menu]'); if (!b || b.classList.contains('ya') || !menuAbierto(p)) return;
       caja.querySelectorAll('.votar').forEach(x => x.disabled = true);
