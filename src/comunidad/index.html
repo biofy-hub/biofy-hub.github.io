@@ -296,6 +296,38 @@ a.decimo:hover{box-shadow:0 22px 48px rgba(150,100,0,.32)}
 .recuerda b{display:block}
 .recuerda q{display:block;color:var(--ink-2);font-style:italic;margin:3px 0 8px}
 @media (prefers-reduced-motion:reduce){.decor{display:none}*{animation-duration:.01ms!important}}
+
+/* Comida de empresa: rompecabezas, menú y datos que se desbloquean (Juan, 03/12) */
+.pz{display:grid;grid-template-columns:repeat(var(--c),1fr);grid-template-rows:repeat(var(--r),1fr);width:100%;max-width:520px;margin:0 auto;border-radius:16px;overflow:hidden;background:var(--surface-3)}
+.pz i{position:relative;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--c1) 82%,#000),var(--c2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:#fff;font-style:normal}
+.pz i span{font-weight:900;font-size:clamp(11px,2.6vw,16px);opacity:.75}
+.pz i.ab{background-image:var(--img);background-size:calc(var(--c) * 100%) calc(var(--r) * 100%);background-color:var(--surface-3);animation:pz-pon .55s var(--ease) both;animation-delay:var(--d)}
+.pz i.mia{outline:3px solid #ffd66b;outline-offset:-3px;z-index:1}
+.pz i.mia:not(.ab){animation:late 1.6s ease-in-out infinite}
+.pz.hecho i{box-shadow:none;outline:0}
+.pz.hecho{box-shadow:0 0 0 4px color-mix(in srgb,var(--c1) 35%,transparent),var(--shadow-up)}
+@keyframes pz-pon{0%{opacity:0;transform:scale(.4) rotate(-12deg)}70%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+.pz-tx{color:var(--ink-2);font-size:14.5px;line-height:1.55;margin-bottom:14px}
+.pz-n{font-size:13px;font-weight:800;color:var(--c1)}
+.pz-pie{margin-top:14px;display:grid;gap:10px}
+.pz-ed{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pz-lock{display:flex;gap:14px;align-items:center}
+.pz-lock .di{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c1) 13%,var(--surface));color:var(--c1)}
+.pz-lock .di svg{width:22px;height:22px}
+.pz-lock b{display:block;font-size:15.5px}.pz-lock small{color:var(--ink-3);font-size:13px;line-height:1.45}
+.pz-nota{font-size:12.5px;font-weight:700;color:var(--ink-3);margin-bottom:8px}
+.pz-mapa{border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-bottom:12px;aspect-ratio:16/10;background:var(--surface-3)}
+.pz-mapa iframe{width:100%;height:100%;border:0;display:block}
+a.votar.pz-ir{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-top:0}
+a.votar.pz-ir svg{width:18px;height:18px}
+.mn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mn .card{padding:16px;text-align:center;animation:entra .5s var(--ease) both}
+.mn .card.mio{outline:3px solid var(--c1);outline-offset:-3px}
+.mn .e{font-size:34px;display:block;margin-bottom:6px}
+.mn b{display:block;font-size:16.5px;font-weight:800}
+.mn-adm{margin-top:12px}
+.mn-adm .it{align-items:flex-start}
+.mn-adm small{display:block;line-height:1.45}
 </style>
 </head>
 <body>
@@ -445,10 +477,11 @@ a.decimo:hover{box-shadow:0 22px 48px rgba(150,100,0,.32)}
     }
     return `<span class="brillo"></span><div class="decor ${tipo === 'confeti' ? 'confeti' : ''}">${h}</div>`;
   };
-  const visibles = () => D.pestanas.filter(p => !p.oculta);
+  const paraMi = p => !p.soloPara || p.soloPara.includes(K.uid);   // pestaña solo para algunas personas (Juan, 03/12)
+  const visibles = () => D.pestanas.filter(p => !p.oculta && paraMi(p));
   const deId = id => D.pestanas.find(p => p.id === id);
   let modoEd = ED && Hub.lee('cm_ed') === '1';
-  const mostrables = () => modoEd ? D.pestanas : visibles();
+  const mostrables = () => modoEd ? D.pestanas.filter(paraMi) : visibles();
   let actual = 'inicio', reloj = null;
 
   /* ---------- Pestañas ---------- */
@@ -493,6 +526,7 @@ a.decimo:hover{box-shadow:0 22px 48px rgba(150,100,0,.32)}
     const hs = main.querySelectorAll('.hielo');
     if (cds.length || hs.length) { const t = () => { cds.forEach(pintaCuenta); hs.forEach(pintaHielo); }; t(); reloj = setInterval(t, 1000); }
     if (p && p.tipo === 'concurso') { pintaVotos(p, main); activaSorteo(p, main); }
+    if (p && p.puzzle) { activaFiesta(p, main); pintaMenu(p, main); }
     window.scrollTo({ top: 0 });
   }
   function pintaCuenta(el) {
@@ -588,6 +622,8 @@ a.decimo:hover{box-shadow:0 22px 48px rgba(150,100,0,.32)}
     } else if (p.tipo === 'concurso') {
       h += banda() + sorteoSec(p) + fechasConcurso(p) + tarjetaTexto(p) + hielo(p) + pieza + (p.premio ? `<div class="aviso">${s('corona')}<span>${esc(p.premio)}</span></div>` : '')
         + `<div class="sec-h"><b>Los belenes</b></div><div id="votos"><div class="carga"><i></i></div></div>`;
+    } else if (p.tipo === 'evento' && p.puzzle) {
+      h += vistaFiesta(p);
     } else if (p.tipo === 'evento') {
       h += banda(p.fecha ? `<div class="cd" style="margin-top:14px" data-cd="${esc(p.fecha)}" data-h="${esc(p.hora || '14:00')}" data-fin="¡Es hoy!"></div>` : '')
         + `<div class="datos" style="margin-bottom:16px">
@@ -626,6 +662,95 @@ a.decimo:hover{box-shadow:0 22px 48px rgba(150,100,0,.32)}
     };
   }
 
+
+  /* ---------- Comida de empresa (Juan, 03/12) ----------
+     Rompecabezas con una pieza por persona (reparto guardado y cifrado en la pestaña). Cada uno desbloquea la suya
+     (c/s/puzle-<pestaña>/<código>); con todas puestas se ve la imagen y se desbloquean los datos de la comida.
+     Menú: un voto por persona (c/v/menu-<pestaña>/), cada uno solo ve el suyo; quien edita ve todos, con nombre. */
+  SV.candado = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+  const PZ_ID = p => 'puzle-' + p.id, MENU_ID = p => 'menu-' + p.id;
+  const menuAbierto = p => !!p.menu && Date.now() <= new Date(p.menu.hasta + 'T23:59:59').getTime();
+  const codigoCom = async uid => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('biofy-comunidad/' + uid)))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+  let vistaPz = 'equipo';
+  // Filas y columnas: si se puede, tantas celdas como piezas y con piezas lo más cuadradas posible
+  function rejilla(n, a) {
+    let m = null;
+    for (let c = 1; c <= n; c++) if (n % c === 0) { const d = Math.abs(Math.log((a / c) * (n / c))); if (!m || d < m.d) m = { c, r: n / c, d }; }
+    if (m && m.d <= Math.log(2.1)) return m;
+    const c = Math.max(1, Math.round(Math.sqrt(n * a))); return { c, r: Math.ceil(n / c) };
+  }
+  function vistaFiesta(p) {
+    const z = p.puzzle;
+    return `<section class="banda">${decor(p.decor)}<div class="k">${esc(p.k || '')}</div><h2>${esc(p.cab || p.titulo)}</h2>${p.sub ? `<p class="s">${esc(p.sub)}</p>` : ''}
+        ${p.fecha ? `<div class="cd" style="margin-top:14px" data-cd="${esc(p.fecha)}" data-h="${esc(p.hora || '12:00')}" data-fin="¡Es hoy!"></div>` : ''}</section>
+      <div class="sec-h"><b>${esc(z.titulo || 'El rompecabezas del equipo')}</b><span class="pz-n" id="pzN"></span></div>
+      <div class="card pad"><p class="pz-tx">${esc(z.texto || '')}</p><div id="puzle"><div class="carga"><i></i></div></div></div>
+      <div class="sec-h"><b>Los datos de la comida</b></div><div id="fiesta"></div>
+      ${p.menu ? `<div class="sec-h"><b>${esc(p.menu.titulo || 'Elige tu menú')}</b></div><div id="menu"><div class="carga"><i></i></div></div>` : ''}`;
+  }
+  const datosFiesta = p => `<div class="datos" style="margin-bottom:12px">
+      <div class="card dato"><span class="di">${s('cal')}</span><div><small>Cuándo</small><b>${p.fecha ? esc(fechaLarga(p.fecha)) : 'Fecha por confirmar'}${p.horaTexto ? ', ' + esc(p.horaTexto) : p.hora ? ', ' + esc(p.hora) : ''}</b></div></div>
+      <div class="card dato"><span class="di">${s('pin')}</span><div><small>Dónde</small><b>${esc(p.lugar || 'Lugar por confirmar')}</b></div></div></div>
+    ${(p.puntos || []).length ? `<div class="card lista" style="margin-bottom:12px">${p.puntos.map(x => { const [a, b] = String(x).split('|').map(t => t.trim()); return `<div class="it"><span class="di">${s('estrellas')}</span><div><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</div></div>`; }).join('')}</div>` : ''}
+    ${p.mapaQ ? `<div class="pz-mapa"><iframe loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${encodeURIComponent(p.mapaQ)}&output=embed" title="Mapa: ${esc(p.lugar || '')}"></iframe></div>` : ''}
+    ${p.mapa ? `<a class="votar pz-ir" href="${esc(p.mapa)}" target="_blank" rel="noopener">${s('pin')}Cómo llegar</a>` : ''}`;
+  async function activaFiesta(p, main) {
+    const z = p.puzzle, caja = main.querySelector('#puzle'), fi = main.querySelector('#fiesta'); if (!caja) return;
+    let sac;
+    try { sac = await leeSacados(PZ_ID(p)); } catch (e) { caja.innerHTML = `<div class="aviso">${s('info')}<span>${esc(e.message)}</span></div>`; return; }
+    const cods = await Promise.all(z.piezas.map(x => codigoDe(x.uid))), url = await imagen(z.imagen);
+    if (!document.body.contains(caja)) return;
+    const n = z.piezas.length, abiertas = new Set(z.piezas.map((x, i) => sac.has(cods[i]) ? i : -1).filter(i => i >= 0));
+    const mia = z.piezas.findIndex(x => x.uid === K.uid), hecho = abiertas.size >= n, ver = hecho || (modoEd && vistaPz === 'todo');
+    const { c, r } = rejilla(n, (z.ancho || 1) / (z.alto || 1));
+    main.querySelector('#pzN').textContent = `${abiertas.size} de ${n} piezas`;
+    caja.innerHTML = `<div class="pz ${hecho ? 'hecho' : ''}" style="--c:${c};--r:${r};aspect-ratio:${z.ancho || 1}/${z.alto || 1};${url ? `--img:url('${url}')` : ''}">${Array.from({ length: c * r }, (_, i) => {
+        const x = i % c, y = Math.floor(i / c), ab = i >= n || abiertas.has(i) || ver;
+        return `<i class="${ab ? 'ab' : ''} ${i === mia && !hecho ? 'mia' : ''}" style="background-position:${c > 1 ? x * 100 / (c - 1) : 0}% ${r > 1 ? y * 100 / (r - 1) : 0}%;--d:${(x + y) * 35}ms">${ab ? '' : `<span>${i === mia ? '★' : '?'}</span>`}</i>`;
+      }).join('')}</div>
+      <div class="pz-pie">${hecho ? `<div class="aviso">${s('estrellas')}<span><b>¡Lo hemos conseguido entre todos!</b> Ya están abajo todos los datos de la comida.</span></div>`
+        : mia < 0 ? `<p class="mini">No tienes pieza en este rompecabezas.</p>`
+        : abiertas.has(mia) ? `<div class="aviso">${s('estrellas')}<span>Tu pieza ya está puesta (la de la estrella). ${n - abiertas.size === 1 ? 'Falta 1 pieza' : `Faltan ${n - abiertas.size} piezas`} para ver la imagen completa y los datos de la comida.</span></div>`
+        : `<button class="votar" id="pzAbre">Desbloquear mi pieza ★</button>`}
+      ${modoEd ? `<div class="pz-ed"><button class="b2" id="pzVer">${s('ojo')}${vistaPz === 'todo' ? 'Ver como el equipo' : 'Ver la imagen completa'}</button><span class="mini">Modo edición: ${abiertas.size} de ${n} piezas puestas.</span></div>` : ''}</div>`;
+    const b = caja.querySelector('#pzAbre');
+    if (b) b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const r2 = await fetch(`${API}/c/s/${PZ_ID(p)}/${await codigoDe(K.uid)}`, { method: 'PUT', headers: H, body: JSON.stringify({ message: 'Comunidad: pieza del rompecabezas', content: btoa('1') }) });
+        if (!r2.ok && r2.status !== 422) throw new Error('No se ha podido poner tu pieza (' + r2.status + '). Inténtalo otra vez.');
+        toast('¡Tu pieza ya está en su sitio!');
+      } catch (e) { toast(e.message, true); }
+      activaFiesta(p, main);
+    };
+    const v = caja.querySelector('#pzVer'); if (v) v.onclick = () => { vistaPz = vistaPz === 'todo' ? 'equipo' : 'todo'; activaFiesta(p, main); };
+    if (fi) fi.innerHTML = hecho || modoEd ? (hecho ? '' : `<p class="pz-nota">Modo edición: el equipo verá esto cuando el rompecabezas esté completo.</p>`) + datosFiesta(p)
+      : `<div class="card pad pz-lock"><span class="di">${s('candado')}</span><div><b>Se desbloquean al completar el rompecabezas</b><small>Cuando todo el equipo haya puesto su pieza, aquí aparecerán el sitio, la hora y cómo llegar.</small></div></div>`;
+  }
+  async function pintaMenu(p, main) {
+    const caja = main.querySelector('#menu'); if (!caja || !p.menu) return;
+    let votos;
+    try { votos = await leeVotos(MENU_ID(p)); } catch (e) { caja.innerHTML = `<div class="aviso">${s('info')}<span>${esc(e.message)}</span></div>`; return; }
+    const yo = await miCodigo(), mio = (votos.find(v => v.quien === yo) || {}).a, abierto = menuAbierto(p), O = p.menu.opciones;
+    let adm = '';
+    if (ED) {   // quien edita ve todos los votos, con nombre
+      const gente = p.puzzle ? p.puzzle.piezas : [], cod = await Promise.all(gente.map(x => codigoCom(x.uid))), nom = Object.fromEntries(cod.map((c, i) => [c, gente[i].nombre]));
+      const de = id => votos.filter(v => v.a === id).map(v => nom[v.quien] || 'Persona sin pieza'), sin = gente.filter((x, i) => !votos.some(v => v.quien === cod[i])).map(x => x.nombre);
+      const lista = l => l.length ? esc(l.sort((a, b) => a.localeCompare(b, 'es')).join(', ')) : '—';
+      adm = `<div class="card lista mn-adm">${O.map(o => `<div class="it"><span class="di">${esc(o.e || '🍽️')}</span><div><b>${esc(o.t)}: ${de(o.id).length}</b><small>${lista(de(o.id))}</small></div></div>`).join('')}
+        <div class="it"><span class="di">${s('reloj')}</span><div><b>Sin elegir: ${sin.length}</b><small>${lista(sin)}</small></div></div></div><p class="mini" style="margin-top:6px">Solo lo ven quienes editan Comunidad. Cada persona solo ve lo que ha elegido.</p>`;
+    }
+    if (!document.body.contains(caja)) return;
+    caja.innerHTML = `<div class="aviso">${s('reloj')}<span>${abierto ? `Elige uno antes del ${esc(fechaLarga(p.menu.hasta))}. Puedes cambiarlo hasta entonces. Solo tú ves lo que eliges.` : `La elección del menú se cerró el ${esc(fechaLarga(p.menu.hasta))}.`}</span></div>
+      <div class="mn">${O.map((o, i) => `<div class="card ${mio === o.id ? 'mio' : ''}" style="animation-delay:${i * 80}ms"><span class="e">${esc(o.e || '🍽️')}</span><b>${esc(o.t)}</b>
+        ${abierto ? `<button class="votar ${mio === o.id ? 'ya' : ''}" data-menu="${esc(o.id)}">${mio === o.id ? 'Tu elección' : mio ? 'Cambiar a este' : 'Elegir'}</button>` : mio === o.id ? '<p class="mini" style="margin-top:8px">Tu elección</p>' : ''}</div>`).join('')}</div>${adm}`;
+    caja.onclick = async e => {
+      const b = e.target.closest('[data-menu]'); if (!b || b.classList.contains('ya') || !menuAbierto(p)) return;
+      caja.querySelectorAll('.votar').forEach(x => x.disabled = true);
+      try { await vota(MENU_ID(p), b.dataset.menu); toast('¡Menú elegido!'); } catch (er) { toast(er.message, true); }
+      pintaMenu(p, main);
+    };
+  }
 
   /* ---------- Sorteo de personajes del belén (Juan, 27/11) ----------
      El reparto ya está hecho y guardado (cifrado) en la pestaña; aquí solo se enseña, a partir de la hora fijada.
