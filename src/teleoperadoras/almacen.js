@@ -19,7 +19,7 @@ window.TLAlmacen = async function (K) {
   for (const g of gente) g.c = await carpeta(g.uid);
   const deCarpeta = Object.fromEntries(gente.map(g => [g.c, g]));
   // Con qué llave se abre cada ruta (null: no es para esta persona y ni se descarga)
-  const llaveDe = p => { const m = p.match(/^(?:e|d)\/([0-9a-f]{16})\/[\w-]+\.json$|^m\/([0-9a-f]{16})\.json$/); if (m) { const g = deCarpeta[m[1] || m[2]]; return g ? g.tk : null; } return K.ak && /^(b\/[\w-]+|cfg\/\w+)\.json$/.test(p) ? K.ak : null; };
+  const llaveDe = p => { const m = p.match(/^(?:e|d)\/([0-9a-f]{16})\/[\w-]+\.json$|^m\/([0-9a-f]{16})\.json$/); if (m) { const g = deCarpeta[m[1] || m[2]]; return g ? g.tk : null; } return K.ak && /^((?:b|g)\/[\w-]+|cfg\/\w+)\.json$/.test(p) ? K.ak : null; };
 
   /* Copia local de lo descargado (cifrado, tal cual está en GitHub), para no bajarlo cada vez */
   let db = null;

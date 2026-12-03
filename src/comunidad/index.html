@@ -340,6 +340,14 @@ a.votar.pz-ir svg{width:18px;height:18px}
 .pz-puntos .it .di{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;box-shadow:0 6px 14px color-mix(in srgb,var(--c1) 35%,transparent);animation:late 2.6s ease-in-out infinite;animation-delay:calc(var(--i) * .5s)}
 .pz-puntos .it b{color:var(--c1);text-transform:uppercase;font-size:12px;letter-spacing:.09em;font-weight:900}
 .pz-puntos .it small{font-size:15.5px;color:var(--ink);font-weight:600;line-height:1.45}
+.pz-lugar{position:relative;overflow:hidden;text-align:center;padding:28px 18px 24px;border-radius:24px;margin-bottom:12px;color:#fff;background:radial-gradient(ellipse at 50% 0%,var(--c1),var(--c2));box-shadow:0 16px 36px color-mix(in srgb,var(--c2) 40%,transparent);animation:pz-revela .9s var(--ease) both}
+.pz-lugar::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,255,255,.16) 25%,transparent 32% 70%,rgba(255,255,255,.12) 75%,transparent 82%);animation:gira 9s linear infinite}
+.pz-lugar .k2,.pz-lugar .nom,.pz-lugar small{position:relative;z-index:2}
+.pz-lugar .k2{display:block;font-size:12px;letter-spacing:.3em;font-weight:800;text-transform:uppercase;color:#ffe08a}
+.pz-lugar .nom{display:block;font-size:clamp(42px,10vw,72px);font-weight:900;letter-spacing:-1px;line-height:1.05;margin:8px 0 6px;text-shadow:0 6px 26px rgba(0,0,0,.28);animation:late 3.2s ease-in-out infinite}
+.pz-lugar small{display:inline-flex;gap:6px;align-items:center;font-size:16px;font-weight:700;opacity:.95}
+.pz-lugar small svg{width:18px;height:18px}
+@keyframes pz-revela{0%{opacity:0;transform:scale(.82)}60%{transform:scale(1.04)}100%{opacity:1;transform:none}}
 .etq-o svg,.cierre-mn svg{width:15px;height:15px;flex:none}
 .pz-falta{font-size:13px;line-height:1.5;color:var(--ink-2)}.pz-falta b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
 .mn-adm .it{align-items:flex-start}
@@ -706,7 +714,9 @@ a.votar.pz-ir svg{width:18px;height:18px}
       ${p.expectativa ? `<div class="card pad texto pz-expect">${parrafos(p.expectativa)}</div>` : ''}
       ${p.menu ? `<div class="sec-h"><b>${esc(p.menu.titulo || 'Elige tu menú')}</b></div>${menuAbierto(p) ? `<div class="cierre-mn">${s('reloj')}Se cierra en <div class="cd-mini" data-cd="${esc((p.menu.cierre || '').slice(0, 10) || p.menu.hasta)}" data-h="${esc((p.menu.cierre || '').slice(11, 16) || '23:59')}" data-fin="Cerrado"></div></div>` : ''}<div id="menu"><div class="carga"><i></i></div></div>` : ''}`;
   }
-  const datosFiesta = p => `<div class="datos" style="margin-bottom:12px">
+  // El nombre del sitio, en grande, al revelarse (Juan, 03/12: «darle protagonismo»)
+  const heroLugar = p => { const [nom, ciudad] = String(p.lugar || '').split(',').map(t => t.trim()); return nom ? `<div class="pz-lugar">${decor('confeti')}<span class="k2">¡Nos vamos a…!</span><b class="nom">${esc(nom)}</b>${ciudad ? `<small>${s('pin')}${esc(ciudad)}</small>` : ''}</div>` : ''; };
+  const datosFiesta = p => heroLugar(p) + `<div class="datos" style="margin-bottom:12px">
       <div class="card dato"><span class="di">${s('cal')}</span><div><small>Cuándo</small><b>${p.fecha ? esc(fechaLarga(p.fecha)) : 'Fecha por confirmar'}${p.horaTexto ? ', ' + esc(p.horaTexto) : p.hora ? ', ' + esc(p.hora) : ''}</b></div></div>
       <div class="card dato"><span class="di">${s('pin')}</span><div><small>Dónde</small><b>${esc(p.lugar || 'Lugar por confirmar')}</b></div></div></div>
     ${(p.puntos || []).length ? `<div class="card lista pz-puntos" style="margin-bottom:12px">${p.puntos.map((x, i) => { const [a, b] = String(x).split('|').map(t => t.trim()), ico = /hora/i.test(a) ? 'reloj' : /lugar|dónde/i.test(a) ? 'pin' : /llegar/i.test(a) ? 'flecha' : 'estrellas'; return `<div class="it" style="--i:${i}"><span class="di">${s(ico)}</span><div><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</div></div>`; }).join('')}</div>` : ''}

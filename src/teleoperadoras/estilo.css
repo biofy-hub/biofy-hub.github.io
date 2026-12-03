@@ -93,3 +93,9 @@ main:has(.trut),main:has(.tpan){max-width:1240px}
 /* «Fue un error de reparto» al pasar fichas (Juan, 02/12) */
 .corrP{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .corrP input{width:18px;height:18px;accent-color:var(--warn)}
+
+/* 03/12 (Juan): observaciones en varias líneas, «Ya tratada», ver ficha desde pendientes */
+textarea.nota{height:auto;min-height:72px;resize:vertical;line-height:1.45;padding:10px 12px;font:inherit}
+.chip.toc{background:#ece6ff;color:#5326bd}
+b.toc{color:#5326bd;font-weight:800}
+.mini.verp{margin-left:8px;font-size:11.5px;padding:2px 9px;vertical-align:middle}
