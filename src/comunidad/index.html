@@ -91,6 +91,25 @@
 .part .corona{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#ffd66b;color:#5a3d00;font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .barra{height:9px;border-radius:9px;background:var(--surface-3);overflow:hidden;margin:4px 0 4px}
 .barra i{display:block;height:100%;border-radius:9px;background:var(--c1);transition:width .8s var(--ease)}
+.votos-n{font-size:12px;color:var(--ink-2);opacity:.7;margin:6px 0 2px;letter-spacing:.01em}
+/* 5.19: galería «Detrás de las cámaras» y revelado de la comida */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-bottom:16px}
+.gal .gi{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--surface-3);cursor:zoom-in}
+.gal .gi img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s}
+.gal .gi img.ok{opacity:1}
+.gal .gi .ib{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff}
+.gal-ed{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+dialog.galz{border:0;padding:0;background:rgba(0,0,0,.92);max-width:100vw;max-height:100vh;width:100vw;height:100vh}
+dialog.galz img{position:absolute;inset:0;margin:auto;max-width:96vw;max-height:86vh;object-fit:contain}
+dialog.galz button{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:24px;cursor:pointer}
+dialog.galz .ant{left:10px}dialog.galz .sig{right:10px}
+dialog.galz .cerrar{top:22px;right:12px;transform:none;font-size:20px}
+dialog.galz .cnt{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#fff;font-size:13px;opacity:.8}
+.pz-rev{font-size:17px;padding:14px 22px;animation:pz-late 1.6s ease-in-out infinite}
+@keyframes pz-late{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.lluvia{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+.lluvia i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:lluvia linear forwards}
+@keyframes lluvia{to{transform:translateY(110vh) rotate(720deg)}}
 .mini{font-size:12.5px;color:var(--ink-3);font-weight:700}
 .votar{width:100%;margin-top:8px;height:42px;border-radius:12px;border:0;background:var(--c1);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
 .votar.ya{background:var(--surface-3);color:var(--ink-2)}
@@ -544,7 +563,8 @@ a.votar.pz-ir svg{width:18px;height:18px}
     if (sw) sw.onchange = () => { modoEd = sw.checked; Hub.guarda('cm_ed', modoEd ? '1' : null); desdeHash(); };
     main.onclick = clic;
     // imágenes
-    main.querySelectorAll('img[data-src]').forEach(async im => { const u = await imagen(im.dataset.src); if (u) { im.src = u; im.closest('.foto')?.classList.add('lista'); } else im.remove(); });
+    main.querySelectorAll('img[data-src]').forEach(async im => { const u = await imagen(im.dataset.src); if (u) { im.src = u; im.classList.add('ok'); im.closest('.foto')?.classList.add('lista'); } else im.remove(); });
+    const ga = main.querySelector('#galAdd'); if (ga) ga.onchange = e => { const f = [...e.target.files]; if (f.length) galSube(f); };
     // cuentas atrás
     const cds = main.querySelectorAll('[data-cd]');
     const hs = main.querySelectorAll('.hielo');
@@ -645,7 +665,7 @@ a.votar.pz-ir svg{width:18px;height:18px}
         <div class="sec-h"><b>Nuestro décimo</b></div><div class="dec-sec">${decimo(p)}</div>${pieza}`;
     } else if (p.tipo === 'concurso') {
       h += banda() + sorteoSec(p) + fechasConcurso(p) + tarjetaTexto(p) + hielo(p) + pieza + (p.premio ? `<div class="aviso">${s('corona')}<span>${esc(p.premio)}</span></div>` : '')
-        + `<div class="sec-h"><b>Los belenes</b></div><div id="votos"><div class="carga"><i></i></div></div>`;
+        + `<div class="sec-h"><b>Los belenes</b></div><div id="votos"><div class="carga"><i></i></div></div>` + galeria(p);
     } else if (p.tipo === 'evento' && p.puzzle) {
       h += vistaFiesta(p);
     } else if (p.tipo === 'evento') {
@@ -661,6 +681,41 @@ a.votar.pz-ir svg{width:18px;height:18px}
     }
     return h;
   }
+  /* ---------- Galería «Detrás de las cámaras» (Juan, 04/12; Biofy Hub 5.19) ----------
+     Fotos cifradas como las demás imágenes (c/img/). Nace oculta: solo la ve quien edita hasta que la muestre. */
+  function galeria(p) {
+    const g = p.galeria || [], oc = !!p.galeriaOculta;
+    if (!modoEd && (oc || !g.length)) return '';
+    return `<div class="sec-h"><b>${esc(p.galeriaTitulo || 'Detrás de las cámaras')}</b><span class="mini">${g.length} ${g.length === 1 ? 'foto' : 'fotos'}</span></div>`
+      + (modoEd ? `<div class="gal-ed">${oc ? `<span class="etq-o">${s('ojoNo')} Oculta: solo la ven quienes editan</span>` : ''}
+          <button class="b2" data-a="gal-vis">${s(oc ? 'ojo' : 'ojoNo')}${oc ? 'Mostrar la galería a todos' : 'Ocultar la galería'}</button>
+          <label class="b2">${s('foto')}Añadir fotos<input type="file" accept="image/*" multiple hidden id="galAdd"></label></div>` : '')
+      + (g.length ? `<div class="gal">${g.map((r, i) => `<div class="gi" data-gi="${i}"><img data-src="${esc(r)}" alt="Foto ${i + 1}" loading="lazy">${modoEd ? `<button class="ib" data-a="gal-quita" data-i="${i}" title="Quitar">${s('papelera')}</button>` : ''}</div>`).join('')}</div>`
+        : `<div class="card vacio2">Aún no hay fotos.</div>`);
+  }
+  async function galCambia(f, msg) {
+    const n = copia(D), q = n.pestanas.find(x => x.id === actual); f(q);
+    await guardaDatos(n, msg); desdeHash();
+  }
+  function galZoom(i) {
+    const p = deId(actual), g = (p && p.galeria) || []; if (!g.length) return;
+    const d = document.createElement('dialog'); d.className = 'galz';
+    d.innerHTML = `<img alt=""><button class="cerrar" aria-label="Cerrar">✕</button><button class="ant" aria-label="Anterior">‹</button><button class="sig" aria-label="Siguiente">›</button><div class="cnt"></div>`;
+    const im = d.querySelector('img'), ve = async k => { i = (k + g.length) % g.length; d.querySelector('.cnt').textContent = `${i + 1} de ${g.length}`; im.src = await imagen(g[i]) || ''; };
+    d.onclick = e => { if (e.target.closest('.ant')) ve(i - 1); else if (e.target.closest('.sig')) ve(i + 1); else { d.close(); d.remove(); } };
+    d.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') ve(i - 1); if (e.key === 'ArrowRight') ve(i + 1); });
+    let x0 = null; d.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    d.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) ve(dx < 0 ? i + 1 : i - 1); });
+    document.body.appendChild(d); d.showModal(); ve(i);
+  }
+  async function galSube(files) {
+    const rutas = [];
+    for (const [k, f] of [...files].entries()) {
+      toast(`Subiendo foto ${k + 1} de ${files.length}…`);
+      try { rutas.push(await subeImagen(f)); } catch (e) { toast(e.message, true); }
+    }
+    if (rutas.length) try { await galCambia(q => { q.galeria = [...(q.galeria || []), ...rutas]; if (!('galeriaOculta' in q)) q.galeriaOculta = true; }, `galería: ${rutas.length} fotos nuevas`); toast('Fotos añadidas'); } catch (e) { toast(e.message, true); }
+  }
   async function pintaVotos(p, main) {
     const caja = main.querySelector('#votos'); if (!caja) return;
     let votos = [];
@@ -671,10 +726,10 @@ a.votar.pz-ir svg{width:18px;height:18px}
     const abierta = p.votacion === 'abierta', res = p.votacion === 'resultados';
     caja.innerHTML = (p.votacion === 'cerrada' ? `<div class="aviso">${s('reloj')}<span>La votación se abrirá cuando estén las fotos de los dos belenes.</span></div>` : '')
       + `<div class="dos" style="margin-bottom:6px">${p.participantes.map((x, i) => {
-        const v = n(x.id), pc = total ? Math.round(v * 100 / total) : 0, gana = res && v === max && max > 0;
+        const v = n(x.id), gana = res && v === max && max > 0;   // 5.19 (Juan, 04/12): sin barra, solo el número y discreto
         return `<div class="card part ${mio === x.id ? 'mio' : ''}" style="animation-delay:${i * 80}ms">${gana ? `<span class="corona">${s('corona')} Favorito del público</span>` : ''}
           <b class="n">${esc(x.nombre)}</b><div class="foto">${x.foto ? `<img data-src="${esc(x.foto)}" alt="Belén de ${esc(x.nombre)}">` : 'Foto pendiente'}</div>
-          ${p.votacion !== 'cerrada' ? `<div class="barra"><i style="width:${pc}%"></i></div><div class="mini">${v} ${v === 1 ? 'voto' : 'votos'}${total ? ` · ${pc}%` : ''}</div>` : ''}
+          ${p.votacion !== 'cerrada' ? `<div class="votos-n">${v} ${v === 1 ? 'voto' : 'votos'}</div>` : ''}
           ${abierta ? `<button class="votar ${mio === x.id ? 'ya' : ''}" data-voto="${esc(x.id)}">${mio === x.id ? 'Tu voto' : mio ? 'Cambiar mi voto' : 'Votar'}</button>` : ''}</div>`;
       }).join('')}</div>`;
     caja.querySelectorAll('img[data-src]').forEach(async im => { const u = await imagen(im.dataset.src); if (u) im.src = u; });
@@ -729,19 +784,29 @@ a.votar.pz-ir svg{width:18px;height:18px}
     const cods = await Promise.all(z.piezas.map(x => codigoDe(x.uid))), url = await imagen(z.imagen);
     if (!document.body.contains(caja)) return;
     const n = z.piezas.length, abiertas = new Set(z.piezas.map((x, i) => sac.has(cods[i]) ? i : -1).filter(i => i >= 0));
-    const mia = z.piezas.findIndex(x => x.uid === K.uid), hecho = abiertas.size >= n, ver = hecho || (modoEd && vistaPz === 'todo');
+    // 5.19 (Juan, 04/12): quien edita puede «Revelar a todos» aunque falten piezas; entonces cada uno lo destapa con su botón y confeti
+    const completo = abiertas.size >= n, rev = !!p.revelada, visto = (rev && revVisto(p)) || (modoEd && revPrueba), pideBoton = !completo && (rev || modoEd) && !visto;
+    const mia = z.piezas.findIndex(x => x.uid === K.uid), hecho = completo || visto, ver = hecho || (modoEd && vistaPz === 'todo');
     const { c, r } = rejilla(n, (z.ancho || 1) / (z.alto || 1));
     main.querySelector('#pzN').textContent = `${abiertas.size} de ${n} piezas`;
     caja.innerHTML = `<div class="pz ${hecho ? 'hecho' : ''}" style="--c:${c};--r:${r};aspect-ratio:${z.ancho || 1}/${z.alto || 1};${url ? `--img:url('${url}')` : ''}">${Array.from({ length: c * r }, (_, i) => {
         const x = i % c, y = Math.floor(i / c), ab = i >= n || abiertas.has(i) || ver;
         return `<i class="${ab ? 'ab' : ''} ${i === mia && !hecho ? 'mia' : ''}" style="background-position:${c > 1 ? x * 100 / (c - 1) : 0}% ${r > 1 ? y * 100 / (r - 1) : 0}%;--d:${(x + y) * 35}ms">${ab ? '' : `<span>${i === mia ? '★' : '?'}</span>`}</i>`;
       }).join('')}</div>
-      <div class="pz-pie">${hecho ? `<div class="aviso">${s('estrellas')}<span><b>¡Lo hemos conseguido entre todos!</b> Ya están abajo todos los datos de la comida.</span></div>`
+      <div class="pz-pie">${completo ? `<div class="aviso">${s('estrellas')}<span><b>¡Lo hemos conseguido entre todos!</b> Ya están abajo todos los datos de la comida.</span></div>`
+        : visto ? `<div class="aviso">${s('estrellas')}<span><b>¡Comida revelada!</b> Ya están abajo todos los datos.</span></div>`
+        : pideBoton ? `<p class="pz-tx" style="margin:4px 0 10px">${rev ? '¡Ya está todo listo! Pulsa el botón y descubre dónde y cuándo nos vamos.' : 'Modo edición: así lo verá el equipo cuando pulses «Revelar a todos». Puedes probarlo (solo tú, no cuenta).'}</p><button class="votar pz-rev" id="pzRevela">${s('regalo')}¡Revelar la comida!</button>`
         : mia < 0 ? `<p class="mini">No tienes pieza en este rompecabezas.</p>`
         : abiertas.has(mia) ? `<div class="aviso">${s('estrellas')}<span>Tu pieza ya está puesta (la de la estrella). ${n - abiertas.size === 1 ? 'Falta 1 pieza' : `Faltan ${n - abiertas.size} piezas`} para ver la imagen completa y los datos de la comida.</span></div>`
         : `<button class="votar" id="pzAbre">Desbloquear mi pieza ★</button>`}
       ${ED && !hecho ? `<div class="card pad pz-falta"><b>Falta por poner su pieza (${n - abiertas.size})</b>${esc(z.piezas.filter((x, i) => !abiertas.has(i)).map(x => x.nombre).sort((a, b) => a.localeCompare(b, 'es')).join(', '))}<div class="mini" style="margin-top:6px">Solo lo ven quienes editan Comunidad.</div></div>` : ''}
-      ${modoEd ? `<div class="pz-ed"><button class="b2" id="pzVer">${s('ojo')}${vistaPz === 'todo' ? 'Ver como el equipo' : 'Ver la imagen completa'}</button><span class="mini">Modo edición: ${abiertas.size} de ${n} piezas puestas.</span></div>` : ''}</div>`;
+      ${modoEd ? `<div class="pz-ed"><button class="b2" id="pzVer">${s('ojo')}${vistaPz === 'todo' ? 'Ver como el equipo' : 'Ver la imagen completa'}</button>${completo ? '' : `<button class="b2 ${rev ? '' : 'pri'}" data-a="revela-todos">${s('regalo')}${rev ? 'Quitar el revelado' : 'Revelar a todos'}</button>`}<span class="mini">Modo edición: ${abiertas.size} de ${n} piezas puestas.${rev ? ' Revelada: cada uno la destapa con su botón.' : ''}</span></div>` : ''}</div>`;
+    const bR = caja.querySelector('#pzRevela');
+    if (bR) bR.onclick = () => {
+      if (rev && !modoEd) { try { localStorage.setItem(REV_K(p), '1'); } catch (e) {} } else revPrueba = true;   // quien edita solo lo prueba
+      lluvia(); activaFiesta(p, main);
+      setTimeout(() => main.querySelector('#fiesta')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900);
+    };
     const b = caja.querySelector('#pzAbre');
     if (b) b.onclick = async () => {
       b.disabled = true;
@@ -753,8 +818,24 @@ a.votar.pz-ir svg{width:18px;height:18px}
       activaFiesta(p, main);
     };
     const v = caja.querySelector('#pzVer'); if (v) v.onclick = () => { vistaPz = vistaPz === 'todo' ? 'equipo' : 'todo'; activaFiesta(p, main); };
-    if (fi) fi.innerHTML = hecho || modoEd ? (hecho ? '' : `<p class="pz-nota">Modo edición: el equipo verá esto cuando el rompecabezas esté completo.</p>`) + datosFiesta(p)
+    if (fi) fi.innerHTML = hecho || (modoEd && !pideBoton) ? (hecho ? '' : `<p class="pz-nota">Modo edición: el equipo verá esto cuando el rompecabezas esté completo o lo reveles.</p>`) + datosFiesta(p)
+      : pideBoton ? `<div class="card pad pz-lock"><span class="di">${s('regalo')}</span><div><b>Pulsa «¡Revelar la comida!» para verlos</b><small>El sitio, la hora y cómo llegar.</small></div></div>`
       : `<div class="card pad pz-lock"><span class="di">${s('candado')}</span><div><b>Se desbloquean al completar el rompecabezas</b><small>Cuando todo el equipo haya puesto su pieza, aquí aparecerán el sitio, la hora y cómo llegar.</small></div></div>`;
+  }
+  // Revelado (5.19): cada persona lo destapa una vez (se recuerda en su navegador); quien edita lo prueba sin que cuente
+  const REV_K = p => 'cm-revela-' + p.id;
+  const revVisto = p => { try { return localStorage.getItem(REV_K(p)) === '1'; } catch (e) { return false; } };
+  let revPrueba = false;
+  function lluvia() {
+    const cols = ['#e63946', '#f4a261', '#2a9d8f', '#ffd166', '#2968fe', '#ffffff', '#7bd389'], d = document.createElement('div'); d.className = 'lluvia';
+    d.innerHTML = Array.from({ length: 140 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-duration:${2.2 + Math.random() * 2.2}s;animation-delay:${Math.random() * .9}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join('');
+    document.body.appendChild(d); setTimeout(() => d.remove(), 5600);
+  }
+  async function cambiaRevelada(p) {
+    if (!p) return;
+    if (!p.revelada && !confirm('¿Revelar la comida a todo el equipo? Cada uno verá el botón «¡Revelar la comida!» y, al pulsarlo, los datos.')) return;
+    const n = copia(D), q = n.pestanas.find(x => x.id === p.id); q.revelada = !q.revelada; revPrueba = false;
+    try { await guardaDatos(n, (q.revelada ? 'revelar' : 'quitar el revelado de') + ' «' + q.titulo + '»'); toast(q.revelada ? '¡Comida revelada para todos!' : 'Revelado quitado'); desdeHash(); } catch (e) { toast(e.message, true); }
   }
   async function pintaMenu(p, main) {
     const caja = main.querySelector('#menu'); if (!caja || !p.menu) return;
@@ -1009,6 +1090,10 @@ a.votar.pz-ir svg{width:18px;height:18px}
     if (a === 'pub-nueva') nuevaPub();
     if (a === 'pub-quita') quitaPub(e.target.closest('[data-i]').dataset.i);
     if (a === 'so-quita' || a === 'so-vuelve') cambiaQuitado(e.target.closest('[data-u]').dataset.u, a === 'so-quita');
+    if (a === 'gal-vis') { galCambia(q => { q.galeriaOculta = !q.galeriaOculta; }, 'galería: mostrar u ocultar').then(() => toast(deId(actual).galeriaOculta ? 'Galería oculta: solo la ven quienes editan' : 'Galería visible para todos')).catch(er => toast(er.message, true)); return; }
+    if (a === 'gal-quita') { e.stopPropagation(); const i = +e.target.closest('[data-i]').dataset.i; if (confirm('¿Quitar esta foto de la galería?')) galCambia(q => { q.galeria = (q.galeria || []).filter((_, k) => k !== i); }, 'galería: quitar una foto').then(() => toast('Foto quitada')).catch(er => toast(er.message, true)); return; }
+    if (a === 'revela-todos') { cambiaRevelada(deId(actual)); return; }
+    const gi = e.target.closest('.gal .gi'); if (gi) { galZoom(+gi.dataset.gi); return; }
     const im = e.target.closest('img.pieza, .part .foto img');
     if (im && im.src) { const d = document.createElement('dialog'); d.className = 'zoom'; d.innerHTML = `<img src="${im.src}" alt="">`; d.onclick = () => { d.close(); d.remove(); }; document.body.appendChild(d); d.showModal(); }
   }
