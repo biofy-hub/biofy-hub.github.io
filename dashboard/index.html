@@ -481,9 +481,9 @@ body.dragging #dropOverlay{display:grid}
 :root[data-theme="dark"] .tool-pill{background:#1a2747;color:#9dbbff}
 @media (prefers-reduced-motion:reduce){.hb .fill::after,.pod.p1 .blk::after{display:none}}
 </style>
-<script src="../comun/config.js?v=mxf9flek"></script>
-<script src="../comun/nucleo.js?v=mxf9flek"></script>
-<script src="../comun/volver.js?v=mxf9flek"></script>
+<script src="../comun/config.js?v=mxfav509"></script>
+<script src="../comun/nucleo.js?v=mxfav509"></script>
+<script src="../comun/volver.js?v=mxfav509"></script>
 <style>#adminBox .admin-box:has(#admForm),#admOut{display:none!important}header.top .brand{cursor:pointer}</style>
 </head>
 <body>
@@ -1325,7 +1325,11 @@ const delVersion=id=>idb('readwrite',s=>s.delete(id));
 const newId=()=>'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function snapshot(name){return{id:newId(),name,savedAt:new Date().toISOString(),by:gh.role||undefined,files:{...state.files},data:state.data,roster:state.roster,parseWarnings:state.parseWarnings,schema:3};}
 const migrateRecs=a=>(a||[]).map(r=>LEGACY_SRC[r.src]?{...r,src:LEGACY_SRC[r.src]}:r);
-function loadSnapshot(v){
+// Seguridad (Hub 5.22, auditoría de Cloudflare): una versión guardada o importada puede venir de otra persona.
+// Al cargarla se quitan de todos sus textos los caracteres con los que se podría esconder código (< > " `). Las cifras no cambian.
+const limpiaV=o=>typeof o==='string'?o.replace(/[<>"`]/g,''):Array.isArray(o)?o.map(limpiaV):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,x])=>[limpiaV(k),limpiaV(x)])):o;
+function loadSnapshot(v0){
+  const v={...v0,data:limpiaV(v0.data||{}),roster:limpiaV(v0.roster),files:limpiaV(v0.files),parseWarnings:limpiaV(v0.parseWarnings)};
   state.data={to:migrateRecs(v.data.to),com:migrateRecs(v.data.com),tec:v.data.tec||[],ven:v.data.ven||[],vis:v.data.vis||[]};
   state.roster=v.roster||{to:[],com:[],tec:[]};
   state.files=v.files||{};state.parseWarnings={to:[],com:[],tec:[],ven:[],vis:[],...(v.parseWarnings||{})};

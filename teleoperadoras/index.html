@@ -7,14 +7,14 @@
 <title>Teleoperadoras · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxf9flek">
-<link rel="stylesheet" href="estilo.css?v=mxf9flek">
-<script src="../comun/config.js?v=mxf9flek"></script>
-<script src="../comun/perfiles.js?v=mxf9flek"></script>
-<script src="../comun/nucleo.js?v=mxf9flek"></script>
-<script src="../comun/volver.js?v=mxf9flek"></script>
-<script src="almacen.js?v=mxf9flek"></script>
-<script src="lector.js?v=mxf9flek"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxfav509">
+<link rel="stylesheet" href="estilo.css?v=mxfav509">
+<script src="../comun/config.js?v=mxfav509"></script>
+<script src="../comun/perfiles.js?v=mxfav509"></script>
+<script src="../comun/nucleo.js?v=mxfav509"></script>
+<script src="../comun/volver.js?v=mxfav509"></script>
+<script src="almacen.js?v=mxfav509"></script>
+<script src="lector.js?v=mxfav509"></script>
 </head>
 <body>
 <div class="tlb" id="tlb" hidden><div class="hb" id="modo"></div><div class="hn" id="nav"></div></div>
@@ -67,8 +67,13 @@ Hub.listo.then(async function () {
       for (const [id, r] of Object.entries(x.r)) { const f = IDX.get(id); if (f && r.k && !(resT[id] > r.t)) { resT[id] = r.t; f.r = r.k; f.int = r.int || 0; f.rde = i; f.rdia = d; } }
       for (const [id, y] of Object.entries(x.n || {})) { const f = IDX.get(id); if (f && !(notaT[id] > y.t)) { notaT[id] = y.t; f.nota = y.x; } }
       for (const h of x.h || []) { const f = IDX.get(h.f); if (f) { f.hist.push(h); f.toc = true; } } }
-    F = [...IDX.values()]; F.forEach(f => f.hist.sort((a, b) => a.t.localeCompare(b.t))); DIAS = [...ds].sort();
-    const R = A.datos['cfg/ruta.json']; RUTAS = R ? R.rutas : []; AQ = R ? R.aq : { r: 0, p: 0 }; cpR = {}; RUTAS.forEach((r, i) => r.p.forEach(p => { cpR[p.cp] = [i, p.n]; }));
+    F = [...IDX.values()];
+    // Seguridad (Hub 5.22, auditoría de Cloudflare): lo que se pinta sin esc() se comprueba al cargarlo, para que nadie pueda esconder código en sus datos.
+    const fechaOk = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d(T[\d:.]+Z?)?$/.test(s), sinHtml = s => String(s ?? '').replace(/[<>"'&`]/g, '');
+    F.forEach(f => { f.r = KS.includes(f.r) ? f.r : ''; f.int = Number(f.int) || 0; f.id = String(f.id).replace(/[^\w.:-]/g, ''); f.o = sinHtml(f.o); f.tels = (Array.isArray(f.tels) ? f.tels : []).map(x => String(x).replace(/[^\d+ ]/g, ''));
+      f.hist = (Array.isArray(f.hist) ? f.hist : []).filter(h => h && fechaOk(h.t)).map(h => ({ ...h, k: /^[a-z]+$/.test(h.k || '') ? h.k : '' })); f.hist.sort((a, b) => a.t.localeCompare(b.t)); });
+    DIAS = [...ds].filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort();
+    const R = A.datos['cfg/ruta.json']; RUTAS = (R && Array.isArray(R.rutas) ? R.rutas : []).map(r => ({ ...r, c: /^#[0-9a-fA-F]{3,8}$/.test(r.c || '') ? r.c : '#2968fe', n: sinHtml(r.n), p: (r.p || []).map(p => ({ ...p, n: sinHtml(p.n), cp: sinHtml(p.cp) })) })); AQ = R && R.aq ? { r: +R.aq.r || 0, p: +R.aq.p || 0 } : { r: 0, p: 0 }; cpR = {}; RUTAS.forEach((r, i) => r.p.forEach(p => { cpR[p.cp] = [i, p.n]; }));
     for (const id of [...SEL]) if (!IDX.get(id) || IDX.get(id).de !== null) SEL.delete(id);
   }
   const cuenta = q => F.reduce((n, f) => n + (q(f) ? 1 : 0), 0);

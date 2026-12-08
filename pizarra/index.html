@@ -279,9 +279,9 @@ footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.4vw;align-ite
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 #secAdminLogin,#salirAdmin,#secFotos{display:none!important}.marca{cursor:pointer}
 </style>
-<script src="../comun/config.js?v=mxf9flek"></script>
-<script src="../comun/nucleo.js?v=mxf9flek"></script>
-<script src="../comun/volver.js?v=mxf9flek"></script>
+<script src="../comun/config.js?v=mxfav509"></script>
+<script src="../comun/nucleo.js?v=mxfav509"></script>
+<script src="../comun/volver.js?v=mxfav509"></script>
 </head>
 <body>
 <div class="burbujas" id="burbujas"></div>
@@ -597,6 +597,8 @@ function diaAnterior(fechaPdf){
 
 /* ============ Estado ============ */
 let config=null,versiones=[],actual=null,fijada=false,vista=0,fotos={},borrador=null;
+// Seguridad (Hub 5.22, auditoría de Cloudflare): versiones y configuración se limpian al cargarlas (sin < > " `), para que nadie pueda esconder código en cifras o comisiones.
+const limpiaV=o=>typeof o==='string'?o.replace(/[<>"`]/g,''):Array.isArray(o)?o.map(limpiaV):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,x])=>[limpiaV(k),limpiaV(x)])):o;
 try{const v=+store.get('pz_vista');if(v>=0&&v<3)vista=v;}catch(e){}
 
 /* ============ Pintar la pizarra ============ */
@@ -729,7 +731,7 @@ setInterval(()=>{
 
 /* ============ Versiones ============ */
 async function cargarVersion(id,{confeti=true}={}){
-  actual=await api.leer(id);pintar(confeti);pintarVersiones();
+  actual=limpiaV(await api.leer(id));pintar(confeti);pintarVersiones();
 }
 async function refrescar(){
   versiones=await api.lista();
@@ -854,7 +856,7 @@ $('#pantalla').onclick=()=>{if(document.fullscreenElement)document.exitFullscree
 /* ============ Arranque ============ */
 async function arrancar(){
   try{
-    config=await api.config();
+    config=limpiaV(await api.config());
     pintarLeyenda();
     fotos=await (async()=>{const o={};await Hub.listo;await Promise.all(((config&&config.comerciales)||[]).map(async c=>{const u=await Hub.foto(c.nombre);if(u)o[slug(c.nombre)]=u;}));return o;})().catch(()=>({}));
     await refrescar();
