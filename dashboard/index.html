@@ -481,9 +481,9 @@ body.dragging #dropOverlay{display:grid}
 :root[data-theme="dark"] .tool-pill{background:#1a2747;color:#9dbbff}
 @media (prefers-reduced-motion:reduce){.hb .fill::after,.pod.p1 .blk::after{display:none}}
 </style>
-<script src="../comun/config.js?v=mx928kpe"></script>
-<script src="../comun/nucleo.js?v=mx928kpe"></script>
-<script src="../comun/volver.js?v=mx928kpe"></script>
+<script src="../comun/config.js?v=mxf9flek"></script>
+<script src="../comun/nucleo.js?v=mxf9flek"></script>
+<script src="../comun/volver.js?v=mxf9flek"></script>
 <style>#adminBox .admin-box:has(#admForm),#admOut{display:none!important}header.top .brand{cursor:pointer}</style>
 </head>
 <body>
@@ -656,6 +656,8 @@ const FILE_LBL={com:'Cuadro comercial',to:'Sala T.O.',ven:'Estadística',vis:'Vi
 /* ============================== HELPERS ============================== */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Seguridad (Hub 5.21): los avisos se limpian al pintarlos (pueden venir de una versión importada). Algunos nombres ya vienen limpios: se deshace antes para no limpiar dos veces.
+const escAviso=s=>esc(String(s??'').replace(/&(amp|lt|gt|quot|#39);/g,(m,x)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[x])));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 const num=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return isFinite(v)?v:0;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0;};
 const nf=new Intl.NumberFormat('es-ES',{maximumFractionDigits:1});
@@ -1345,7 +1347,7 @@ function renderVersionSelect(){
   wrap.classList.toggle('hidden',!versions.length&&!any);
   let html='';
   if(any&&!state.version)html+=`<option value="__cur" selected>● Carga actual (sin guardar)</option>`;
-  if(versions.length)html+=`<optgroup label="Versiones guardadas">`+versions.map(v=>`<option value="${v.id}" ${state.version&&state.version.id===v.id?'selected':''}>${esc(v.name)} — ${fmtSaved(v.savedAt)}</option>`).join('')+`</optgroup>`;
+  if(versions.length)html+=`<optgroup label="Versiones guardadas">`+versions.map(v=>`<option value="${esc(v.id)}" ${state.version&&state.version.id===v.id?'selected':''}>${esc(v.name)} — ${fmtSaved(v.savedAt)}</option>`).join('')+`</optgroup>`;
   if(!html)html='<option>Sin versiones</option>';
   sel.innerHTML=html;
   $('#btnSave').disabled=!any||(!!state.version&&!state.dirty);
@@ -1367,7 +1369,7 @@ function renderVersionList(){
   $('#verList').innerHTML=versions.length?versions.map(v=>{
     const files=[...new Set(Object.values(v.files||{}))].join(' · ');
     const cur=state.version&&state.version.id===v.id;
-    return `<div class="ver ${cur?'cur':''}" data-id="${v.id}"><b>${esc(v.name)}</b>
+    return `<div class="ver ${cur?'cur':''}" data-id="${esc(v.id)}"><b>${esc(v.name)}</b>
       <div class="meta">Guardada el ${fmtSaved(v.savedAt)}${v.by?(v.by==='admin'?' · administrador':' · jefe'):''}${files?'<br>'+esc(files):''}</div>
       <div class="acts"><button class="btn sm" data-act="open" ${cur?'disabled':''}>${cur?'Abierta':'Abrir'}</button>
       <button class="btn sm" data-act="dl">Descargar</button>${adm?`<button class="btn sm" data-act="rename">Renombrar</button>
@@ -2132,7 +2134,7 @@ function tabCalidad(F){
   }
   if(hasCom()&&hasVis()){const a=aggCom(F.com),v=aggVis(F.vis);cr.push(`<div class="card"><h3>Visitas: cuadro frente a CRM</h3><p class="sub">El cuadro solo apunta visitas con resultado; el CRM, todas las agendadas.</p><div class="tc-stats"><div><div class="l">Con resultado (cuadro)</div><div class="v">${fmt(a.visitas)}</div></div><div><div class="l">Agendadas (CRM)</div><div class="v">${fmt(v.n)}</div></div><div><div class="l">Sin resultado en el CRM</div><div class="v">${fmt(v.sinres)}</div></div></div><button class="btn sm soft" data-go="visitas">Ver por comercial</button></div>`);}
   if(cr.length)h+=`<div class="sec">${secTitle('¿Cuadran los archivos entre sí?','Comparaciones del periodo elegido','int')}<div class="grid g2">${cr.join('')}</div></div>`;
-  h+=`<div class="sec">${secTitle('Avisos','Cosas a revisar en los archivos · se recalcula con el periodo','dat')}<div class="card"><div class="warn-list">${W.length?W.map(w=>`<div class="w ${w.lvl}"><span class="ic">${w.lvl==='info'?'i':'!'}</span><div>${w.msg}</div></div>`).join(''):'<div class="w info"><span class="ic">✓</span><div>No se han detectado problemas en los datos.</div></div>'}</div></div></div>`;
+  h+=`<div class="sec">${secTitle('Avisos','Cosas a revisar en los archivos · se recalcula con el periodo','dat')}<div class="card"><div class="warn-list">${W.length?W.map(w=>`<div class="w ${['bad','warn','info'].includes(w.lvl)?w.lvl:'warn'}"><span class="ic">${w.lvl==='info'?'i':'!'}</span><div>${escAviso(w.msg)}</div></div>`).join(''):'<div class="w info"><span class="ic">✓</span><div>No se han detectado problemas en los datos.</div></div>'}</div></div></div>`;
   $('#tab').innerHTML=h;  if(cruce&&cruce.length)renderTable('tCruce',[{key:'name',label:'Comercial',l:1},{key:'cu',label:'Ventas en el cuadro',fmt},{key:'es',label:'Producidas en la Estadística',fmt},{key:'dif',label:'Diferencia',fmt:v=>`<span class="rate ${v>0?'hi':'lo'}">${v>0?'+':''}${fmt(v)}</span>`}],cruce,{sort:['dif',-1]});
 }
 

@@ -7,11 +7,11 @@
 <title>Comunidad · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mx928kpe">
-<script src="../comun/config.js?v=mx928kpe"></script>
-<script src="../comun/perfiles.js?v=mx928kpe"></script>
-<script src="../comun/nucleo.js?v=mx928kpe"></script>
-<script src="../comun/volver.js?v=mx928kpe"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxf9flek">
+<script src="../comun/config.js?v=mxf9flek"></script>
+<script src="../comun/perfiles.js?v=mxf9flek"></script>
+<script src="../comun/nucleo.js?v=mxf9flek"></script>
+<script src="../comun/volver.js?v=mxf9flek"></script>
 <style>
 /* Comunidad (Juan, 26/11/2026): opción C, portada y pestañas. Cada pestaña con su color. */
 #app{padding-bottom:90px}
@@ -806,9 +806,10 @@ a.votar.pz-ir svg{width:18px;height:18px}
     const yoCod = await codigoDe(K.uid);
     const completo = abiertas.size >= n, rev = !!p.revelada, visto = (rev && (revSet.has(yoCod) || revVisto(p))) || (modoEd && revPrueba), pideBoton = !completo && (rev || modoEd) && !visto;
     const mia = z.piezas.findIndex(x => x.uid === K.uid), hecho = completo || visto, ver = hecho || (modoEd && vistaPz === 'todo');
-    const { c, r } = rejilla(n, (z.ancho || 1) / (z.alto || 1));
+    const zA = Math.max(1, +z.ancho || 1), zH = Math.max(1, +z.alto || 1); // Seguridad (5.21): siempre números
+    const { c, r } = rejilla(n, zA / zH);
     main.querySelector('#pzN').textContent = `${abiertas.size} de ${n} piezas`;
-    caja.innerHTML = `<div class="pz ${hecho ? 'hecho' : ''}" style="--c:${c};--r:${r};aspect-ratio:${z.ancho || 1}/${z.alto || 1};${url ? `--img:url('${url}')` : ''}">${Array.from({ length: c * r }, (_, i) => {
+    caja.innerHTML = `<div class="pz ${hecho ? 'hecho' : ''}" style="--c:${c};--r:${r};aspect-ratio:${zA}/${zH};${url ? `--img:url('${url}')` : ''}">${Array.from({ length: c * r }, (_, i) => {
         const x = i % c, y = Math.floor(i / c), ab = i >= n || abiertas.has(i) || ver;
         return `<i class="${ab ? 'ab' : ''} ${i === mia && !hecho ? 'mia' : ''}" style="background-position:${c > 1 ? x * 100 / (c - 1) : 0}% ${r > 1 ? y * 100 / (r - 1) : 0}%;--d:${(x + y) * 35}ms">${ab ? '' : `<span>${i === mia ? '★' : '?'}</span>`}</i>`;
       }).join('')}</div>
