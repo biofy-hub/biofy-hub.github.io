@@ -262,6 +262,8 @@ Hub.listo.then(async function () {
   if (!Hub.sesion() || !Hub.puede('quinielas')) { location.replace('../index.html'); return; }
   Hub.cabecera('Quinielas', 'quiniela');
   const app = document.getElementById('app'), dlg = document.getElementById('dlg'), { esc } = Hub;
+  // Seguridad (5.21): la firma solo se pinta si es de verdad una imagen; así nadie puede esconder código en ella.
+  const firmaOk = f => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(String(f || '')) ? f : '';
   const K = Hub.llave('quinielas');
   const sinLlave = t => { app.innerHTML = `<div class="card vacio"><div class="ic">${Hub.icono('quiniela')}</div><h1>Quinielas</h1><p>${t}</p></div>`; };
   if (!K || !K.t) return sinLlave('El módulo está en construcción: todavía no está conectado a su almacén de datos. Avisa a Claude.');
@@ -608,7 +610,7 @@ Hub.listo.then(async function () {
         <div class="visitas">${Q.visitas.length ? Q.visitas.map((v, i) => tarjetaVisita(v, i)).join('') : '<p class="vacio-q">Todavía no hay visitas. Añádelas según las vayas haciendo.</p>'}
         ${cerrada ? '' : `<button class="anadir" type="button" id="anadir">${ic('mas')}Añadir visita</button>`}</div></div>
       <div class="card bloque" style="animation-delay:160ms"><h2>${ic('firma')}Firma</h2>
-        <div class="firma-caja">${Q.firma ? `<img class="firma-img" src="${Q.firma}" alt="Firma">` : '<p class="muted" style="font-size:14px">Sin firmar. Puedes ir rellenándola durante el día (se guarda sola) y firmarla al terminar.</p>'}</div>
+        <div class="firma-caja">${firmaOk(Q.firma) ? `<img class="firma-img" src="${firmaOk(Q.firma)}" alt="Firma">` : '<p class="muted" style="font-size:14px">Sin firmar. Puedes ir rellenándola durante el día (se guarda sola) y firmarla al terminar.</p>'}</div>
         <div class="botones-q">${cerrada ? '' : `<button class="btn chico" type="button" id="firmar2">${ic('firma')}${Q.firmada ? 'Volver a firmar' : 'Firmar y enviar'}</button>`}
           ${shaQ || Q.visitas.length ? `<button class="btn chico sec" type="button" id="pdf2">${ic('excel')}Descargar PDF</button>` : ''}</div>
         <p class="estado-g" id="estadoG"></p></div>
@@ -1061,7 +1063,7 @@ Hub.listo.then(async function () {
       <tr class="tot"><td colspan="6">Total</td><td>${euros(r.importe)}</td><td>${euros(r.cuota)}</td><td colspan="${esInst(q) ? 2 : 3}"></td></tr></tbody></table></div>
       <div class="card bloque" style="margin-top:14px"><h2>Resumen</h2><div class="resumen">${esInst(q) ? `<div><small>Nulos</small><b>${r.nulos}</b></div><div><small>Realizadas</small><b>${r.conf}</b></div><div class="ven"><small>Ventas mant.</small><b>${r.ventas}</b></div>${r.porConf ? `<div><small>V. por confirmar</small><b>${r.porConf}</b></div>` : ''}`
         : `${esTec(q) || r.mants ? `<div class="cnf"><small>Mant.</small><b>${r.mants}</b></div>` : ''}${esTec(q) || r.ilocs ? `<div><small>Ilocaliz.</small><b>${r.ilocs}</b></div>` : ''}${esTec(q) || r.pends ? `<div><small>Pendientes</small><b>${r.pends}</b></div>` : ''}${conConf(q) || r.confirmados ? `<div class="cnf"><small>Confirmados</small><b>${r.confirmados}</b></div>` : ''}<div><small>Nulos</small><b>${r.nulos}</b></div><div class="dem"><small>Demos</small><b>${r.demos}</b></div><div class="ven"><small>Ventas</small><b>${r.ventas}</b></div><div><small>Ventas cerradas</small><b>${r.conf}</b></div>`}</div></div>
-      <div class="card bloque"><h2>Firma</h2>${q.firma ? `<img class="firma-img" src="${q.firma}" alt="Firma de ${esc(q.comercial)}"><p class="muted" style="font-size:13px;margin-top:6px">Firmada el ${new Date(q.firmada).toLocaleString('es-ES')}${q.firmadaPor ? ' por ' + esc(q.firmadaPor) + ', en nombre del comercial' : ''}${q.corregida ? `. Corregida después por ${esc(q.corregidaPor || 'un administrador')} el ${new Date(q.corregida).toLocaleString('es-ES')}` : ''}${q.cambiadaTarde ? '. ' + esc(notaTarde(q).trim()) : ''}</p>` : '<p class="muted">Sin firmar todavía.</p>'}</div>`;
+      <div class="card bloque"><h2>Firma</h2>${firmaOk(q.firma) ? `<img class="firma-img" src="${firmaOk(q.firma)}" alt="Firma de ${esc(q.comercial)}"><p class="muted" style="font-size:13px;margin-top:6px">Firmada el ${new Date(q.firmada).toLocaleString('es-ES')}${q.firmadaPor ? ' por ' + esc(q.firmadaPor) + ', en nombre del comercial' : ''}${q.corregida ? `. Corregida después por ${esc(q.corregidaPor || 'un administrador')} el ${new Date(q.corregida).toLocaleString('es-ES')}` : ''}${q.cambiadaTarde ? '. ' + esc(notaTarde(q).trim()) : ''}</p>` : '<p class="muted">Sin firmar todavía.</p>'}</div>`;
     app.querySelectorAll('[data-est] select').forEach(sel => sel.onchange = async () => {
       const l = sel.parentElement, i = +l.dataset.est, e = sel.value, pon = x => { l.className = `sel-est e-${x || 'sin'} no-imprimir`; };
       pon(e); l.classList.add('guardando');
