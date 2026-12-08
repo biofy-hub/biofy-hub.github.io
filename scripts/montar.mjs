@@ -285,9 +285,12 @@ const secretos = {
   hub: { clave: HB.clave, gh: HB.gh || null }
 };
 HUB_PREPARA(usuarios, () => randomBytes(32).toString('base64'), secretos);   // Quinielas: llave propia de cada uno y lista de quién rellena
-const llaveros = {}, resumen = [];
+const llaveros = {}, resumen = [], mismaPw = new Map();
 for (const u of usuarios) {
   if (u.baja || u.sinAcceso) continue;   // sin acceso: solo ficha, sin llavero
+  // Seguridad (Hub 5.22, auditoría de Cloudflare): dos personas con la misma contraseña compartirían llave y podrían abrir el llavero de la otra.
+  if (mismaPw.has(u.id)) falla(`${mismaPw.get(u.id)} y ${u.nombre} tienen la misma contraseña: hay que cambiar una en ACCESOS antes de publicar`);
+  mismaPw.set(u.id, u.nombre);
   // Con usuario, el llavero se guarda con su usuario (Juan, 23/11); sin usuario, con el nombre sacado de la contraseña
   const kk = u.usuario ? 'u' + createHash('sha256').update('biofy-hub/usuario/' + String(u.usuario).trim().toLowerCase()).digest('hex').slice(0, 32) : u.id;
   if (llaveros[kk]) falla(u.usuario ? 'dos personas con el mismo usuario' : 'dos personas sin usuario con la misma contraseña');

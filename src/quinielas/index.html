@@ -347,7 +347,9 @@ Hub.listo.then(async function () {
   const parejaOk = (a, b) => ![a, b].includes('noloc') && (a === 'mant' || b === 'mant') || (esTec(Q) && [a, b].includes('demo') && [a, b].includes('venta')) || (DOBLE.includes(a) && DOBLE.includes(b)) || (conConf(Q) && [a, b].every(r => ['conf', 'demo', 'venta'].includes(r)));   // comerciales: Venta va con Confirmado y Demo (Juan, 02/12)   // «Mantenimiento» (consultores técnicos) va con cualquier otro, menos Ilocalizable (Juan, 30/11)
   // Consultores técnicos (Juan, 30/11): Mantenimiento, Demo y Venta se pueden marcar a la vez (hasta tres: resultado, resultado2 y resultado3)
   const tiene = (v, r) => v.resultado === r || v.resultado2 === r || v.resultado3 === r;
-  const resultadosDe = v => [v.resultado, v.resultado2, v.resultado3].filter(Boolean).sort((a, b) => ORDEN_RES.indexOf(a) - ORDEN_RES.indexOf(b));
+  // Seguridad (Hub 5.22): solo resultados conocidos; así nadie puede esconder código en el resultado de una visita.
+  const resOk = r => (r in RES || r === 'hecha' || r === 'pte') ? r : '';
+  const resultadosDe = v => [v.resultado, v.resultado2, v.resultado3].map(resOk).filter(Boolean).sort((a, b) => ORDEN_RES.indexOf(a) - ORDEN_RES.indexOf(b));
   // Ventas de una visita: la principal y las sumadas con «Sumar otra venta» (VIP, Juan, 01/12)
   const ventasDe = v => tiene(v, 'venta') ? [v].concat(v.masVentas || []) : [];
   // Por ahora, «Confirmado» solo para los comerciales de Córdoba y Alicante (Juan, 25/11); VIP y consultores técnicos, como antes
@@ -633,11 +635,11 @@ Hub.listo.then(async function () {
   }
   function tarjetaVisita(v, i) {
     const arts = (v.articulos || []).filter(a => a.nombre).map(a => a.nombre + (a.entrega ? ' ✓' : '')).join(' · ');
-    if (esInst(Q)) return `<button type="button" class="visita ${v.resultado === 'hecha' ? 'venta' : v.resultado === 'pte' ? 'demo' : v.resultado}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
+    if (esInst(Q)) return `<button type="button" class="visita ${v.resultado === 'hecha' ? 'venta' : v.resultado === 'pte' ? 'demo' : resOk(v.resultado)}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
       <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, conRecogido(v)].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}${v.obs ? `<small>Obs.: ${esc(v.obs)}</small>` : ''}
       <span class="estado ${v.resultado === 'hecha' ? 'venta' : v.resultado === 'pte' ? 'pte' : 'nulo'}">${RES_INST[v.resultado] || '—'}</span>${v.ventaMant ? ' <span class="estado venta">Venta de mantenimiento' + (v.mantImporte ? ' · ' + esc(mantTxt(v.mantImporte)) : '') + '</span>' + chapaMant(v) : ''}</span>
       ${num(v.importe) ? `<span class="imp">${euros(num(v.importe))}</span>` : ''}</button>`;
-    return `<button type="button" class="visita ${v.resultado}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
+    return `<button type="button" class="visita ${resOk(v.resultado)}" data-i="${i}" style="animation-delay:${i * 40}ms"><span class="n">${i + 1}</span>
       <span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([v.poblacion, v.origen, CLI_TIPO[v.cliTipo], v.oferta].filter(Boolean).join(' · '))}</small>${arts ? `<small>${esc(arts)}</small>` : ''}
       ${resultadosDe(v).map(r => `<span class="estado ${r}">${RES[r]}</span>`).join(' ') || '<span class="estado">—</span>'}${v.resultado === 'venta' ? ` <span class="estado ${v.estado === 'pte' ? 'pte' : 'venta'}">${v.estado === 'pte' ? 'Venta pendiente' : 'Cerrada'}</span>` : ''}${ventasDe(v).slice(1).map((x, n) => `<small style="margin-top:6px"><b style="display:inline;font-size:inherit">Venta ${n + 2}:</b> ${esc([x.oferta, (x.articulos || []).map(a => a.nombre).join(', '), euros(num(x.importe)), x.estado === 'pte' ? 'Venta pendiente' : 'Cerrada'].filter(Boolean).join(' · '))}</small>`).join('')}</span>
       ${v.resultado === 'venta' ? `<span class="imp">${euros(ventasDe(v).reduce((t, x) => t + num(x.importe), 0))}</span>` : ''}</button>`;
@@ -1187,7 +1189,8 @@ Hub.listo.then(async function () {
   let hojaSel = null, modoHoja = 'semana', mesHoja = hoyISO().slice(0, 7);
   // Valor de cada columna en una fila (las de % y total se calculan con las demás)
   const baseP = (c, vals) => [].concat(c.pct[1]).reduce((t, i) => t + (vals[i] || 0), 0);   // el % puede ir sobre una columna o sobre la suma de varias
-  const completa = (cols, vals) => cols.map((c, k) => c.pct ? (baseP(c, vals) ? Math.round(100 * vals[c.pct[0]] / baseP(c, vals)) : null) : c.suma ? c.suma.reduce((t, i) => t + (vals[i] || 0), 0) : (vals[k] || 0));
+  // Seguridad (Hub 5.22): las celdas de la hoja siempre son números.
+  const completa = (cols, vals0) => { const vals = (Array.isArray(vals0) ? vals0 : []).map(x => Number(x) || 0); return cols.map((c, k) => c.pct ? (baseP(c, vals) ? Math.round(100 * vals[c.pct[0]] / baseP(c, vals)) : null) : c.suma ? c.suma.reduce((t, i) => t + (vals[i] || 0), 0) : (vals[k] || 0)); };
   const sumaFilas = (cols, filas) => completa(cols, cols.map((c, k) => (c.pct || c.suma) ? 0 : filas.reduce((t, f) => t + (f[k] || 0), 0)));
 
   /* ---- Almacén de las hojas a mano: h/<hoja>/<lunes>.json, cifrado con la llave de las hojas ---- */
