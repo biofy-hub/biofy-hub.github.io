@@ -12,11 +12,11 @@
 <title>Quinielas · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxg0qtiu">
-<script src="../comun/config.js?v=mxg0qtiu"></script>
-<script src="../comun/perfiles.js?v=mxg0qtiu"></script>
-<script src="../comun/nucleo.js?v=mxg0qtiu"></script>
-<script src="../comun/volver.js?v=mxg0qtiu"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxg0zyph">
+<script src="../comun/config.js?v=mxg0zyph"></script>
+<script src="../comun/perfiles.js?v=mxg0zyph"></script>
+<script src="../comun/nucleo.js?v=mxg0zyph"></script>
+<script src="../comun/volver.js?v=mxg0zyph"></script>
 <script src="articulos.js"></script>
 <style>
 .chip-baja{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--bad-soft);color:var(--bad);white-space:nowrap;vertical-align:middle}
@@ -1179,19 +1179,19 @@ Hub.listo.then(async function () {
     // Como su cuadro (NUEVOS y ANTIGUOS) más «Mant»; CED = todas las visitas, Demo y Venta son lo que se marca, y los % son sobre CED. Sin la columna «Sin indicar» (Juan, 01/12): nuevo o antiguo es obligatorio
     tec: { nombre: 'Consultores técnicos', cols: () => {
       const cols = [], ceds = [];
-      const grupo = (g, es) => { const ced = cols.length; ceds.push(ced); const n = (t, f) => cols.push({ g, s: t, v: q => contar(q, x => es(x) && f(x)) }), por = (t, f) => { n(t, f); cols.push(pct(g, cols.length - 1, ced)); };
+      const grupo = (g, es) => { const ced = cols.length; ceds.push(ced); const n = (t, f) => cols.push({ g, s: t, v: q => contar(q, x => es(x) && f(x)) }), por = (t, f) => n(t, f);   // sin porcentajes (Juan, 09/12)
         n('CED', () => true); n('Mant', x => tiene(x, 'mant')); por('Nul', x => tiene(x, 'nulo')); por('No loc', x => tiene(x, 'noloc')); por('Pend', x => tiene(x, 'pend')); por('Demo', x => tiene(x, 'demo')); por('Vent', x => tiene(x, 'venta')); };
       grupo('Nuevos', x => x.cliTipo === 'nuevo'); grupo('Antiguos', x => x.cliTipo === 'antiguo');
       grupo('TOTAL', x => !!x.cliTipo);   // Juan, 09/12: cada dato de nuevos + antiguos (antes solo «Total ventas», que ahora es su «Vent»)
       return cols;
-    }, texto: 'Sale sola de las quinielas de los consultores técnicos, como su cuadro: clientes nuevos y antiguos. CED son todas las visitas; Pend, las que acaban en «Pendiente» (no son las ventas pendientes); Demo y Ventas, lo marcado en cada una; los porcentajes son sobre CED.' },
+    }, texto: 'Sale sola de las quinielas de los consultores técnicos, como su cuadro: clientes nuevos y antiguos. CED son todas las visitas; Pend, las que acaban en «Pendiente» (no son las ventas pendientes); Demo y Ventas, lo marcado en cada una.' },
     inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro. En Dispositivos no suman los desincrustadores, los enfriadores ni lo escrito a mano en «Otro». En Venta mantenimiento solo suman las activadas. Recogidas: las visitas de tipo «Recogida» (lo recogido no suma en Dispositivos).', cols: () => [
       { g: 'Instalaciones', s: '', v: q => q ? q.visitas.length : 0 },
-      { g: 'Nulos', s: 'N.º', v: q => contar(q, x => x.resultado === 'nulo') }, pct('Nulos', 1, 0),
+      { g: 'Nulos', s: '', v: q => contar(q, x => x.resultado === 'nulo') },   // sin porcentajes (Juan, 09/12)
       { g: 'Recogidas', s: '', v: q => contar(q, x => x.trabajo === 'Recogida') },   // Juan, 02/12; antes de «Realizadas» desde el 09/12 (menos importancia)
-      { g: 'Realizadas', s: 'N.º', v: q => contar(q, x => x.resultado === 'hecha') }, pct('Realizadas', 4, 0),
+      { g: 'Realizadas', s: '', v: q => contar(q, x => x.resultado === 'hecha') },
       { g: 'Dispositivos', s: '', v: q => q ? q.visitas.reduce((t, x) => t + (x.articulos || []).filter(a => CUENTAN.has(a.nombre)).length, 0) : 0 },   // como en el cuadro (allí se escribe el aparato: Voqua…)
-      { g: 'Venta mantenimiento', s: 'N.º', v: q => contar(q, x => x.ventaMant && x.mantEstado === 'act') }, pct('Venta mantenimiento', 7, 0)] },
+      { g: 'Venta mantenimiento', s: '', v: q => contar(q, x => x.ventaMant && x.mantEstado === 'act') }] },
     tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat(['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map((s, i) => ({ g: 'TOTAL', s, suma: [i, i + 5] }))), texto: '«Registros móviles» se rellena sola desde TELEOPERADORAS al dar el OK y se puede corregir; MKT, a mano. TOTAL = Registros móviles + MKT, dato a dato (se calcula solo).' },
     mail: { nombre: 'Mailing', manual: true, cols: () => MANUAL_MAIL.concat(['CED', 'NUL', 'ERR', 'NO LOC', 'DEMO', 'VENT'].map((s, i) => ({ g: 'TOTAL', s, suma: [i, i + 6] }))), texto: 'La rellena la coordinadora de mailing. TOTAL = MKT + Demos com, dato a dato (se calcula solo).' }
   };
