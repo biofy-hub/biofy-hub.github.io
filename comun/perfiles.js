@@ -15,6 +15,9 @@
   // Hojas de producción que puede ver un jefe, elegidas en ACCESOS (Juan, 30/11). Sin elegir ninguna: la de su equipo, como siempre.
   g.HUB_VER_HOJAS = { cor: { nombre: 'Comerciales Córdoba', hoja: 'com', equipo: 'Córdoba' }, ali: { nombre: 'Comerciales Alicante', hoja: 'com', equipo: 'Alicante' }, vip: { nombre: 'VIP', hoja: 'vip', equipo: 'VIP' },
     tec: { nombre: 'Consultores técnicos', hoja: 'tec', equipo: 'Consultores técnicos' }, inst: { nombre: 'Instaladores', hoja: 'inst', equipo: 'Instaladores' }, tel: { nombre: 'Teleoperadoras', hoja: 'tel' }, mail: { nombre: 'Mailing', hoja: 'mail' } };
+  // Formularios con acceso elegido (Juan, 09/12): solo los ve quien tenga su casilla marcada en ACCESOS (y quien diga su "soloPara").
+  // Al añadir un formulario así, se pone aquí su id (el nombre de su .json en ~/formularios/forms) y su nombre.
+  g.HUB_FORMS_ELEGIDOS = { 'consultor-tecnico': 'Aspirantes a Consultor Técnico' };
   // permiso → perfiles posibles, de menos a más. El primero de cada lista es el más limitado.
   g.HUB_PERFILES = {
     pizarra:     [{ id: 'ver',       nombre: 'Solo ver' },            { id: 'admin', nombre: 'Administrar (subir PDF, fotos, versiones)' }],
@@ -94,6 +97,8 @@
     // Quinielas: cada persona lleva además SU llave (u.qk), con la que relee sus propias quinielas, y su identificador.
     const equipo = g.HUB_EQUIPO_DE(u);
     if (llaves.quinielas && ['rellenar', 'todas', 'jefe'].includes(webs.quinielas)) Object.assign(llaves.quinielas, { propia: u.qk || null, uid: u.uid, nombreCompleto: u.nombre, tipo: u.tipo || '', equipoPropio: equipo, ...(u.quinielaVip ? { vip: true } : {}) });   // tipo: la quiniela cambia según sea (VIP, instalador)
+    // Formularios con acceso elegido: va dentro de SU llavero (cifrado con su contraseña), así nadie se la pone a sí mismo
+    if (llaves.formularios && Array.isArray(u.formularios)) { const el = u.formularios.filter(id => g.HUB_FORMS_ELEGIDOS[id]); if (el.length) llaves.formularios.elegidos = el; }
     if (llaves.quinielas && webs.quinielas === 'jefe') {   // Jefe: solo su equipo (su llave de equipo y su lista)
       const Q = S.quinielas || {};
       Object.assign(llaves.quinielas, { equipoJefe: equipo, privEq: (Q.privEq || {})[equipo] || null,

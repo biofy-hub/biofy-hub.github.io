@@ -193,9 +193,9 @@ th{font-size:12px;color:var(--ink-3);font-weight:600;white-space:nowrap}tbody tr
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.logo{height:24px}.top .in{min-height:58px;padding:8px 16px}.prog{top:58px}.pill{padding:5px 12px;font-size:13px}.who{display:none}.hero h1{font-size:23px}.fhead h1{font-size:21px}.card{padding:18px}}
 </style>
-<script src="../comun/config.js?v=mxg5w9rs"></script>
-<script src="../comun/nucleo.js?v=mxg5w9rs"></script>
-<script src="../comun/volver.js?v=mxg5w9rs"></script>
+<script src="../comun/config.js?v=mxg67k36"></script>
+<script src="../comun/nucleo.js?v=mxg67k36"></script>
+<script src="../comun/volver.js?v=mxg67k36"></script>
 </head>
 <body>
 <div id="lock">
@@ -331,9 +331,11 @@ function route(){
 const doneAt=id=>S.get('fm_done_'+id);
 const fmtDay=iso=>{try{return new Date(iso).toLocaleDateString('es-ES',{day:'numeric',month:'long'});}catch(e){return '';}};
 const ICO_OK_S=()=>ICO.ok.replace(/38/g,'22');
-// "soloPara": ["Nombre Apellido", …] → el formulario solo sale a esas personas (Juan, 09/12/2026)
+// "soloPara": ["Nombre Apellido", …] → formulario con acceso elegido: lo ven esas personas y quien tenga su casilla marcada
+// en ACCESOS (va en su llavero cifrado, «elegidos»). Los demás formularios los ve todo el que tiene Formularios (Juan, 09/12/2026)
 const yoSoy=()=>{try{return (typeof Hub!=='undefined'&&Hub.sesion&&Hub.sesion()&&Hub.sesion().nombre)||(sess&&sess.user)||'';}catch(e){return '';}};
-const puedeVer=f=>f.activo!==false&&(!Array.isArray(f.soloPara)||f.soloPara.includes(yoSoy()));
+const elegidos=()=>{try{const k=typeof Hub!=='undefined'&&Hub.llave&&Hub.llave('formularios');return k&&Array.isArray(k.elegidos)?k.elegidos:[];}catch(e){return [];}};
+const puedeVer=f=>f.activo!==false&&(!Array.isArray(f.soloPara)||f.soloPara.includes(yoSoy())||elegidos().includes(f.id));
 const visibleForms=()=>FORMS.filter(puedeVer);
 const qCount=f=>f.secciones.reduce((n,s)=>n+s.preguntas.filter(q=>q.tipo!=='info').length,0);
 
