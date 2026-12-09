@@ -1037,7 +1037,7 @@ Hub.listo.then(async function () {
       c.querySelector('#todoImp').onclick = e => imprimeQuinielas(conQ, e.currentTarget);
     }
     c.querySelectorAll('.fila-c').forEach(b => b.onclick = () => { const f = filas[+b.dataset.i]; if (f.rs) { comFiltro = f.x.nombre; vistaDia(); } else if (f.q) detalle(f.q); });
-    c.querySelectorAll('.avq[data-n]').forEach(a => Hub.foto(a.dataset.n).then(u => { if (u) a.innerHTML = `<img src="${u}" alt="">`; }));
+    c.querySelectorAll('.avq[data-n]').forEach(a => Hub.foto(a.dataset.n.replace(/ \(VIP\)$/, '')).then(u => { if (u) a.innerHTML = `<img src="${u}" alt="">`; }));
   }
   const resTexto = (q, v) => esInst(q) ? [RES_INST[v.resultado] || '', v.ventaMant && 'venta de mantenimiento' + (v.mantImporte ? ' (' + esc(mantTxt(v.mantImporte)) + ')' : '')].filter(Boolean).join(' · ')
     : resultadosDe(v).map(r => RES[r]).join(' + ') + (v.resultado === 'venta' ? (v.estado === 'pte' ? ' · Venta pendiente' : ' · Cerrada') : '');

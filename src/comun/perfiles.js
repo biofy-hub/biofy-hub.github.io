@@ -141,6 +141,8 @@
         S.quinielas.jefes.push({ uid: u.uid + '#vip', base: u.uid, nombre: u.nombre + ' (VIP)', rol: u.rol || '', tipo: 'VIP', equipo: 'VIP', qk: u.qk });
       // Bajas (Juan, 01/12): lo suyo se sigue viendo, marcado como baja, hasta que en ACCESOS se oculte
       S.quinielas.bajas = usuarios.filter(u => u.baja && u.qk).map(u => ({ ...ficha(u), baja: u.baja, oculta: !!u.oculta }));
+      // …y su quiniela VIP, si la tenía (09/12): se marca de baja y se oculta con ella
+      for (const u of usuarios) if (u.baja && u.qk && u.quinielaVip) S.quinielas.bajas.push({ uid: u.uid + '#vip', base: u.uid, nombre: u.nombre + ' (VIP)', rol: u.rol || '', tipo: 'VIP', equipo: 'VIP', qk: u.qk, baja: u.baja, oculta: !!u.oculta });
       // Instaladores de ahora y de antes (u.inst: lo ha sido), para VENTAS DE MANTENIMIENTO. Sin llaves personales.
       for (const u of usuarios) if (u.qk && g.HUB_EQUIPO_DE(u) === 'Instaladores') u.inst = true;
       S.quinielas.instaladores = usuarios.filter(u => u.inst).map(u => ({ uid: u.uid, nombre: u.nombre, ...(u.baja ? { baja: u.baja, oculta: !!u.oculta } : {}) }));
