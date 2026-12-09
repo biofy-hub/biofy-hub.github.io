@@ -193,9 +193,9 @@ th{font-size:12px;color:var(--ink-3);font-weight:600;white-space:nowrap}tbody tr
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.logo{height:24px}.top .in{min-height:58px;padding:8px 16px}.prog{top:58px}.pill{padding:5px 12px;font-size:13px}.who{display:none}.hero h1{font-size:23px}.fhead h1{font-size:21px}.card{padding:18px}}
 </style>
-<script src="../comun/config.js?v=mxg6fj8l"></script>
-<script src="../comun/nucleo.js?v=mxg6fj8l"></script>
-<script src="../comun/volver.js?v=mxg6fj8l"></script>
+<script src="../comun/config.js?v=mxg6oox2"></script>
+<script src="../comun/nucleo.js?v=mxg6oox2"></script>
+<script src="../comun/volver.js?v=mxg6oox2"></script>
 </head>
 <body>
 <div id="lock">
@@ -336,7 +336,9 @@ const ICO_OK_S=()=>ICO.ok.replace(/38/g,'22');
 // Ojo (09/12): en la sesión del Hub, «nombre» es solo el de pila; el nombre entero es «nombreCompleto»
 const yoSoy=()=>{try{const s=typeof Hub!=='undefined'&&Hub.sesion&&Hub.sesion();return (s&&(s.nombreCompleto||s.nombre))||(sess&&sess.user)||'';}catch(e){return '';}};
 const elegidos=()=>{try{const k=typeof Hub!=='undefined'&&Hub.llave&&Hub.llave('formularios');return k&&Array.isArray(k.elegidos)?k.elegidos:[];}catch(e){return [];}};
-const puedeVer=f=>f.activo!==false&&(!Array.isArray(f.soloPara)||f.soloPara.includes(yoSoy())||elegidos().includes(f.id));
+// Los nombres se comparan sin mayúsculas, tildes ni espacios de más (en ACCESOS, Juan figura como «JUAN GIRALDO»)
+const normNom=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const puedeVer=f=>f.activo!==false&&(!Array.isArray(f.soloPara)||f.soloPara.some(n=>normNom(n)===normNom(yoSoy()))||elegidos().includes(f.id));
 const visibleForms=()=>FORMS.filter(puedeVer);
 const qCount=f=>f.secciones.reduce((n,s)=>n+s.preguntas.filter(q=>q.tipo!=='info').length,0);
 
