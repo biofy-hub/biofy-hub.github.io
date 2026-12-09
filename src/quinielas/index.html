@@ -284,8 +284,10 @@ Hub.listo.then(async function () {
   const ORIGENES = ORIGENES_COM.concat(ORIGENES_VIP.filter(o => !ORIGENES_COM.includes(o)));   // todos, en orden (hoja de producción)
   const ORIGENES_TEC = ['Mantenimiento'];   // consultores técnicos: su único origen (Juan, 30/11)
   const CLI_TIPO = { nuevo: 'Nuevo', antiguo: 'Antiguo' };   // consultores técnicos: el cliente es nuevo o antiguo, como en su cuadro (Juan, 30/11)
-  const tipoDe = () => (PARA ? PARA.tipo : K.tipo) || '';
-  const equipoDueno = () => (PARA ? PARA.equipo : K.equipoPropio) || '';
+  // Quiniela VIP además de la suya (Juan, 09/12: José Antonio Cepas): en modo VIP se rellena como «Nombre (VIP)», equipo VIP
+  let MODO_VIP = false;
+  const tipoDe = () => (PARA ? PARA.tipo : MODO_VIP ? 'VIP' : K.tipo) || '';
+  const equipoDueno = () => (PARA ? PARA.equipo : MODO_VIP ? 'VIP' : K.equipoPropio) || '';
   const instalador = () => /Instalador/i.test(tipoDe());
   const esTec = q => !!q && (q.equipo === 'Consultores técnicos' || /Consultor/i.test(q.tipo || ''));
   const origenesDe = () => esTec(Q) ? ORIGENES_TEC : /VIP/i.test(tipoDe()) || (!PARA && /VIP/i.test((Hub.sesion() || {}).perfil || '')) ? ORIGENES_VIP : ORIGENES_COM;
@@ -418,7 +420,8 @@ Hub.listo.then(async function () {
         const ke = await crypto.subtle.deriveKey({ name: 'ECDH', public: epk }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
         k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.e.i) }, ke, u8(env.e.c)); break;
        } catch (e) {} }
-      } else if (K.propia && env.p) k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.p.i) }, await aes(u8(K.propia), 'decrypt'), u8(env.p.c));
+      }
+      if (!k && K.propia && env.p) try { k = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.p.i) }, await aes(u8(K.propia), 'decrypt'), u8(env.p.c)); } catch (e) {}   // lo suyo, con su llave propia (también la de un jefe: su quiniela VIP, 09/12)
       if (!k) return null;
       return renombra(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(env.i) }, await aes(k, 'decrypt'), u8(env.c)))));
     } catch (e) { return null; }
@@ -426,6 +429,7 @@ Hub.listo.then(async function () {
   // Carpeta de cada comercial: un código sacado de su identificador (no dice quién es).
   const carpeta = async uid => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('biofy-quinielas/' + uid)))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
   const MIA = await carpeta(K.uid);
+  const VIP_UID = K.uid + '#vip', MIA_VIP = K.vip ? await carpeta(VIP_UID) : null;   // su quiniela VIP va en otra carpeta (Juan, 09/12)
   let CARP = MIA;   // carpeta de la quiniela que se está rellenando
 
   /* ---------- Almacén (repositorio privado) ---------- */
@@ -460,7 +464,7 @@ Hub.listo.then(async function () {
   let fecha = hoyISO(), Q = null, shaQ = null, cambios = false, semana = lunesDe(hoyISO()), delegFiltro = 'Todas';
   let guardando = false, tAuto = null, ultimoGuardado = null, sinRed = false;
   // Cada quiniela guarda el tipo y el equipo de su dueño (24/11): sirve para la hoja de producción por equipo y para el jefe.
-  const nueva = () => ({ v: 1, uid: PARA ? PARA.uid : K.uid, comercial: PARA ? PARA.nombre : (K.nombreCompleto || Hub.sesion().nombre), tipo: tipoDe(), equipo: equipoDueno(),
+  const nueva = () => ({ v: 1, uid: PARA ? PARA.uid : MODO_VIP ? VIP_UID : K.uid, comercial: PARA ? PARA.nombre : (K.nombreCompleto || Hub.sesion().nombre) + (MODO_VIP ? ' (VIP)' : ''), tipo: tipoDe(), equipo: equipoDueno(),
     delegacion: PARA ? '' : (Hub.lee('qn_deleg') || ''), fecha, ruta: '', visitas: [], firma: null, firmada: null, guardada: null });
   const esInst = q => /Instalador/i.test((q && q.tipo) || '');
   // A las 24 horas de firmarla, ya no la cambian ni el usuario ni el jefe; solo un administrador (Juan, 25/11)
@@ -533,7 +537,7 @@ Hub.listo.then(async function () {
   }
   // Aviso dentro del Hub: si la quiniela del día laborable anterior no está firmada, se avisa al abrir la de hoy.
   async function avisoAnterior() {
-    if (fecha !== hoyISO() || PARA) return;
+    if (fecha !== hoyISO() || PARA || MODO_VIP) return;
     let d = sumaDias(fecha, -1); while ([0, 6].includes(new Date(d + 'T12:00:00').getDay())) d = sumaDias(d, -1);
     let q = null; try { q = (await lee(`q/${CARP}/${d}.json`)).dato; } catch (e) { return; }
     if (q && q.firmada) return;
@@ -551,7 +555,8 @@ Hub.listo.then(async function () {
     const equipo = ADMIN ? (K.equipo || []).concat((K.jefes || []).filter(j => !(K.equipo || []).some(m => m.uid === j.uid)).map(j => ({ ...j, esJefe: true }))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) : [];   // por orden alfabético (Juan, 01/12)
     marco(`<div class="card bloque" style="animation-delay:40ms"><h2>${ic('dia')}Día y ruta</h2>
         <div class="fila dr">
-          ${ADMIN ? `<label class="c">Quiniela de<select class="campo" id="para"><option value="">Yo (${esc(K.nombreCompleto || Hub.sesion().nombre)})</option>${equipo.map((m, i) => `<option value="${i}" ${PARA && PARA.uid === m.uid ? 'selected' : ''}>${esc(m.nombre)}${m.esJefe ? ' (jefe de equipo)' : ''}</option>`).join('')}</select></label>` : ''}
+          ${ADMIN ? `<label class="c">Quiniela de<select class="campo" id="para"><option value="">Yo (${esc(K.nombreCompleto || Hub.sesion().nombre)})</option>${equipo.map((m, i) => `<option value="${i}" ${PARA && PARA.uid === m.uid ? 'selected' : ''}>${esc(m.nombre)}${m.esJefe && !m.base ? ' (jefe de equipo)' : ''}</option>`).join('')}</select></label>` : ''}
+          ${K.vip && !PARA ? `<label class="c">Quiniela<select class="campo" id="modoQ"><option value="">${esc(/VIP/i.test(K.tipo || '') ? 'La mía' : 'Comercial' + (K.equipoPropio ? ' (' + K.equipoPropio + ')' : ''))}</option><option value="vip" ${MODO_VIP ? 'selected' : ''}>VIP</option></select></label>` : ''}
           <label class="c">Fecha<div class="dia"><button class="btn chico sec ic" type="button" id="ant" aria-label="Día anterior">${ic('izq')}</button><input class="campo" type="date" id="fecha" value="${fecha}" max="${hoyISO()}"><button class="btn chico sec ic" type="button" id="sig" aria-label="Día siguiente">${ic('der')}</button></div></label>
           <label class="c">Delegación<select class="campo" id="deleg"><option value="">Elige…</option>${DELEGACIONES.map(d => `<option>${d}</option>`).join('')}</select></label>
           <label class="c">Ruta<input class="campo mayus" id="ruta" placeholder="PUEBLO - PUEBLO - PUEBLO" autocomplete="off" autocapitalize="characters"></label>
@@ -565,7 +570,9 @@ Hub.listo.then(async function () {
     formatoVivo(app.querySelector('#ruta'), limpiaRuta);
     app.querySelector('#ruta').oninput = e => { Q.ruta = limpiaRuta(e.target.value).trim(); toca(); };
     const sp = app.querySelector('#para');
-    if (sp) sp.onchange = async () => { await guardaYa(); PARA = sp.value === '' ? null : equipo[+sp.value]; CARP = PARA ? await carpeta(PARA.uid) : MIA; cargaMia(); };
+    if (sp) sp.onchange = async () => { await guardaYa(); PARA = sp.value === '' ? null : equipo[+sp.value]; MODO_VIP = false; CARP = PARA ? await carpeta(PARA.uid) : MIA; vistaMia(); };
+    const mq = app.querySelector('#modoQ');
+    if (mq) mq.onchange = async () => { await guardaYa(); MODO_VIP = mq.value === 'vip'; CARP = MODO_VIP ? MIA_VIP : MIA; cargaMia(); };
     cargaMia();
   }
   async function cambiaDia(nuevaFecha) {
@@ -595,7 +602,7 @@ Hub.listo.then(async function () {
   }
   // Compañero de coche (Juan, 30/11): si no es su coche, con quién va. Los de su equipo (y sus jefes) y «Otra persona».
   const companeros = () => {
-    const l = PARA || !K.companeros ? (K.equipo || []).concat(K.jefes || []).filter(m => m.equipo === (Q.equipo || equipoDueno())).map(m => m.nombre) : K.companeros;
+    const l = PARA || !K.companeros ? (K.equipo || []).concat(K.jefes || []).filter(m => m.equipo === (Q.equipo || equipoDueno()) && !m.base).map(m => m.nombre) : K.companeros;
     return [...new Set(l)].filter(n => n !== Q.comercial).sort((a, b) => a.localeCompare(b, 'es'));
   };
   const faltaComp = q => conConf(q) && q.coche === 'no' && !String(q.companero || '').trim();
@@ -945,7 +952,7 @@ Hub.listo.then(async function () {
     if (hasta < desde) [desde, hasta] = [hasta, desde];
     // Quien ve todos los equipos ve también a los jefes de equipo (Juan, 24/11)
     const lista = (K.equipo || []).concat(GLOBAL ? (K.jefes || []).filter(j => !(K.equipo || []).some(m => m.uid === j.uid)) : [])
-      .concat(JEFE && K.uid ? [{ uid: K.uid, nombre: K.nombreCompleto, tipo: K.tipo || '', rol: '', equipo: K.equipoJefe }] : []).concat(BAJAS.filter(m => !m.oculta));   // el jefe se ve también a sí mismo
+      .concat(JEFE && K.uid ? [{ uid: K.uid, nombre: K.nombreCompleto, tipo: K.tipo || '', rol: '', equipo: K.equipoJefe }] : []).concat(JEFE && K.vip && !GLOBAL ? [{ uid: VIP_UID, nombre: K.nombreCompleto + ' (VIP)', tipo: 'VIP', rol: '', equipo: 'VIP' }] : []).concat(BAJAS.filter(m => !m.oculta));   // el jefe se ve también a sí mismo
     const equipo = await Promise.all(lista.map(async m => ({ ...m, carpeta: await carpeta(m.uid) })));
     const atajo = Object.keys(ATAJOS).find(k => { const [a, b] = ATAJOS[k](); return a === desde && b === hasta; }) || '';
     const chip = (k, t) => `<button type="button" class="filtro-f ${atajo === k ? 'on' : ''}" data-a="${k}">${t}</button>`;
@@ -1044,7 +1051,7 @@ Hub.listo.then(async function () {
     return c.sube ||= (async () => {
       try {
         await guardaYa();
-        const dueno = q.uid === K.uid ? { qk: K.propia } : (K.equipo || []).concat(K.jefes || [], BAJAS).find(m => m.uid === q.uid);
+        const dueno = q.uid === K.uid || q.uid === VIP_UID ? { qk: K.propia } : (K.equipo || []).concat(K.jefes || [], BAJAS).find(m => m.uid === q.uid);
         if (!dueno || !dueno.qk) throw new Error('Esta persona ya no está en QUINIELAS: no se puede cambiar su quiniela. Avisa a Claude.');
         while (Object.keys(c.pend).length) {
           const lote = c.pend; c.pend = {}; let x = SHAS[ruta] && CACHE[ruta + '@' + SHAS[ruta]] ? { sha: SHAS[ruta], dato: await CACHE[ruta + '@' + SHAS[ruta]] } : null;
@@ -1146,7 +1153,7 @@ Hub.listo.then(async function () {
     try {
       const min = sumaDias(hoyISO(), -bus.p);
       let rs = (await rutas(true)).filter(p => p.slice(-15, -5) >= min).sort().reverse();
-      if (!GLOBAL) { const mias = await Promise.all((K.equipo || []).concat(BAJAS).map(m => carpeta(m.uid)).concat(JEFE && K.uid ? [MIA] : [])); rs = rs.filter(p => mias.includes(p.split('/')[1])); }   // un jefe, solo las de su equipo (como en «Quinielas del día»)
+      if (!GLOBAL) { const mias = await Promise.all((K.equipo || []).concat(BAJAS).map(m => carpeta(m.uid)).concat(JEFE && K.uid ? [MIA] : [], MIA_VIP ? [MIA_VIP] : [])); rs = rs.filter(p => mias.includes(p.split('/')[1])); }   // un jefe, solo las de su equipo (como en «Quinielas del día»)
       const l = await traeVarias(rs, (n, de) => { if (sigue()) c.innerHTML = `<p class="cargando">Abriendo las quinielas… ${n} de ${de}</p>`; });
       if (!sigue()) return;
       qs = l; busca();
