@@ -51,6 +51,21 @@ select.field.empty{color:var(--ink-3)}
   50%{transform:translate(0,0)}55%{transform:translate(48px,-50px)}60%{transform:translate(96px,-34px)}
   86%{transform:translate(96px,-34px);opacity:1}94%{transform:translate(96px,-34px);opacity:0}100%{transform:translate(-192px,68px);opacity:0}}
 @keyframes flag{50%{transform:skewY(-6deg)}}
+/* animación «ventas»: ciclo de 6 s */
+.hero-art .vb,.hero-art .vcard,.hero-art .vcoin,.hero-art .vhead{transform-box:fill-box}
+.hero-art .vb{transform-origin:50% 100%;animation:vbar 6s var(--ease) infinite}
+.hero-art .vb2{animation-delay:.12s}.hero-art .vb3{animation-delay:.24s}.hero-art .vb4{animation-delay:.36s}.hero-art .vb5{animation-delay:.48s}
+.hero-art .vline{stroke-dasharray:100;animation:vline 6s ease-in-out infinite}
+.hero-art .vhead{transform-origin:50% 50%;animation:vhead 6s ease-in-out infinite}
+.hero-art .vcard{transform-origin:50% 100%;animation:vcard 6s var(--ease) infinite}
+.hero-art .vtick{stroke-dasharray:100;animation:vtick 6s ease-out infinite}
+.hero-art .vcoin{transform-origin:50% 50%;animation:vcoin 6s ease-in-out infinite}
+@keyframes vbar{0%{transform:scaleY(.15)}22%,82%{transform:none}96%,100%{transform:scaleY(.15)}}
+@keyframes vline{0%,18%{stroke-dashoffset:100}45%,82%{stroke-dashoffset:0}96%,100%{stroke-dashoffset:100}}
+@keyframes vhead{0%,40%{opacity:0;transform:translate(-8px,8px)}48%,82%{opacity:1;transform:none}92%,100%{opacity:0}}
+@keyframes vcard{0%,44%{opacity:0;transform:translateY(14px) scale(.92)}54%,84%{opacity:1;transform:none}94%,100%{opacity:0}}
+@keyframes vtick{0%,56%{stroke-dashoffset:100}66%,84%{stroke-dashoffset:0}94%,100%{stroke-dashoffset:100}}
+@keyframes vcoin{0%,62%{opacity:0;transform:translateY(16px)}70%{opacity:1;transform:translateY(-6px)}76%,84%{opacity:1;transform:none}94%,100%{opacity:0;transform:translateY(-12px)}}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -115,6 +130,14 @@ textarea.field{min-height:96px;resize:vertical}
 .op.multi .mk{border-radius:6px}
 .op.on{border-color:var(--brand);background:var(--brand-soft)}.op.on .mk{border-color:var(--brand);background:var(--brand)}
 .op.on .mk::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}.op.multi.on .mk::after{width:10px;height:6px;border-radius:0;background:none;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.cupo{display:inline-block;font-size:12.5px;font-weight:700;color:var(--brand-ink);background:var(--brand-soft);border-radius:99px;padding:3px 11px;margin-bottom:10px}
+.op.off{opacity:.45}.op.off:hover{border-color:var(--line-2)}
+.field.otro{margin-top:10px}
+.opts.star .op{padding:15px 16px;font-weight:600}
+.opts.star .op .mk{border-radius:8px;width:24px;height:24px}
+.opts.star .op.on .mk{background:#ffb400;border-color:#ffb400}
+.opts.star .op.on .mk::after{content:"★";width:auto;height:auto;background:none;color:#fff;font-size:15px;line-height:1;border-radius:0}
+.opts.star .op.on{border-color:#ffb400;background:color-mix(in srgb,#ffb400 14%,var(--surface))}
 .scale{display:flex;gap:6px;flex-wrap:wrap}.scale button{flex:1 1 40px;min-width:40px;height:48px;border-radius:12px;border:1.5px solid var(--line-2);background:var(--surface);cursor:pointer;font-weight:700;font-size:16px;transition:all .15s}
 .scale button.on{background:var(--brand);border-color:var(--brand);color:#fff;transform:translateY(-2px)}
 .scale-l{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:6px}
@@ -170,9 +193,9 @@ th{font-size:12px;color:var(--ink-3);font-weight:600;white-space:nowrap}tbody tr
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.logo{height:24px}.top .in{min-height:58px;padding:8px 16px}.prog{top:58px}.pill{padding:5px 12px;font-size:13px}.who{display:none}.hero h1{font-size:23px}.fhead h1{font-size:21px}.card{padding:18px}}
 </style>
-<script src="../comun/config.js?v=mxg1mfev"></script>
-<script src="../comun/nucleo.js?v=mxg1mfev"></script>
-<script src="../comun/volver.js?v=mxg1mfev"></script>
+<script src="../comun/config.js?v=mxg5w9rs"></script>
+<script src="../comun/nucleo.js?v=mxg5w9rs"></script>
+<script src="../comun/volver.js?v=mxg5w9rs"></script>
 </head>
 <body>
 <div id="lock">
@@ -214,7 +237,7 @@ th{font-size:12px;color:var(--ink-3);font-weight:600;white-space:nowrap}tbody tr
      editor web de formularios, subir documentos (tipo «archivo»).
    ===================================================================== */
 const CLOUD={"owner":"Juan-biofy","repo":"formularios-datos","branch":"main","dir":"respuestas","pub":{"kty":"EC","crv":"P-256","x":"B9FqPWn-y3ibzSMOc8ZRzXyD7T53BxkO8RCztp0Okng","y":"kyrhF8at9okRsny04_htGSjV0wGXEDhsafnK8rQ9bbw"},"resp":null,"users":[]};
-const FORMS=[{"id":"futuribles","version":3,"titulo":"¿Hasta dónde quieres llegar?","descripcion":"Cuestionario de futuros jefes de equipo · Programa Futuribles","intro":"Creemos que los futuros líderes pueden estar hoy dentro de nuestros propios equipos comerciales. Queremos conocer tus inquietudes, tus aspiraciones y hasta dónde estás dispuesto a llegar.\n\nNo buscamos respuestas perfectas. Buscamos personas con ambición, actitud, compromiso y ganas de superarse.","duracion":"5–10 min","resumen":["nombre","delegacion","q02","q18","q10"],"gracias":"Gracias por tus respuestas. Las leeremos con atención.","secciones":[{"titulo":"Tus datos","descripcion":"La fecha se guarda sola al enviar.","preguntas":[{"id":"nombre","tipo":"texto","texto":"Nombre y apellidos","obligatoria":true},{"id":"delegacion","tipo":"lista","texto":"Delegación","obligatoria":true,"opciones":["Alicante","Córdoba"],"placeholder":"Elige tu delegación"}]},{"titulo":"Bloque 1 · Tu ambición profesional","preguntas":[{"id":"q01","tipo":"parrafo","texto":"1. ¿Dónde te gustaría estar profesionalmente dentro de nuestra empresa en los próximos dos años?","obligatoria":true},{"id":"q02","tipo":"opcion","texto":"2. ¿Te has planteado alguna vez convertirte en jefe de equipo y tener comerciales bajo tu responsabilidad?","opciones":["Sí, es uno de mis objetivos.","Me atrae la idea, pero tengo dudas.","Nunca me lo había planteado.","Prefiero seguir desarrollándome como comercial."],"obligatoria":true,"corto":"¿Se ha planteado ser jefe?"},{"id":"q03","tipo":"opcion","texto":"3. ¿Qué es lo que más te atraería de ocupar un puesto de mayor responsabilidad?","opciones":["Mejorar mis ingresos económicos.","Dirigir y desarrollar un equipo de personas.","Crecer profesionalmente y superar nuevos retos.","Conseguir mayor reconocimiento dentro de la empresa.","Una combinación de las anteriores."],"obligatoria":true},{"id":"q04","tipo":"parrafo","texto":"4. Si dentro de un año siguieras exactamente en la misma posición profesional que hoy, ¿cómo te sentirías? ¿Por qué?","obligatoria":true}]},{"titulo":"Bloque 2 · Tu mentalidad de líder","preguntas":[{"id":"q05","tipo":"parrafo","texto":"5. ¿Qué tres cualidades consideras imprescindibles para ser un buen jefe de equipo comercial?","obligatoria":true},{"id":"q06","tipo":"parrafo","texto":"6. ¿Qué crees que diferencia a un buen comercial de un buen jefe de equipo?","obligatoria":true},{"id":"q07","tipo":"parrafo","texto":"7. Imagina que mañana te damos la oportunidad de dirigir a cinco comerciales. ¿Qué sería lo primero que harías para conseguir que tu equipo funcione?","obligatoria":true},{"id":"q08","tipo":"parrafo","texto":"8. Uno de tus comerciales lleva varios días sin vender y está desmotivado. ¿Cómo actuarías?","obligatoria":true},{"id":"q09","tipo":"parrafo","texto":"9. ¿Estarías dispuesto a asumir la responsabilidad de los resultados de otras personas, además de los tuyos? ¿Por qué?","obligatoria":true}]},{"titulo":"Bloque 3 · Compromiso y superación","preguntas":[{"id":"q10","tipo":"escala","texto":"10. Del 1 al 10, ¿cómo valorarías tu nivel actual de ambición profesional?","min":1,"max":10,"obligatoria":true,"corto":"Ambición (1-10)"},{"id":"q11","tipo":"parrafo","texto":"11. ¿Qué aspectos de tu trabajo actual consideras que necesitas mejorar para poder dar el siguiente paso?","obligatoria":true},{"id":"q12","tipo":"opcion","texto":"12. ¿Estarías dispuesto a participar en un programa de formación y desarrollo para prepararte como futuro jefe de equipo?","opciones":["Sí, estoy totalmente dispuesto.","Sí, dependiendo de las condiciones.","Necesitaría conocer mejor el programa.","Actualmente no es mi prioridad."],"obligatoria":true},{"id":"q13","tipo":"parrafo","texto":"13. ¿Qué estarías dispuesto a cambiar o mejorar en tus hábitos profesionales para conseguir ese ascenso?","obligatoria":true},{"id":"q14","tipo":"parrafo","texto":"14. ¿Cómo reaccionas cuando las cosas no salen como esperabas o cuando recibes una crítica de un superior?","obligatoria":true}]},{"titulo":"Bloque 4 · Tu futuro en Culligan Biofy","preguntas":[{"id":"q15","tipo":"parrafo","texto":"15. Imagina que dentro de un año eres jefe de equipo, tienes cinco comerciales a tu cargo y consigues buenos resultados. ¿Qué significaría para ti haber alcanzado ese objetivo?","obligatoria":true},{"id":"q16","tipo":"parrafo","texto":"16. ¿Qué te gustaría que dijeran de ti los comerciales que estuvieran bajo tu responsabilidad?","obligatoria":true},{"id":"q17","tipo":"parrafo","texto":"17. ¿Qué necesitarías de la empresa para sentirte preparado y dar el paso hacia un puesto de mayor responsabilidad?","obligatoria":true},{"id":"q18","tipo":"opcion","texto":"18. Si hoy te ofreciéramos la posibilidad de iniciar un proceso de preparación para convertirte en jefe de equipo, ¿qué responderías?","opciones":["Quiero empezar cuanto antes.","Me interesa, pero necesito prepararme.","Me gustaría conocer mejor las responsabilidades.","Por ahora prefiero continuar como comercial."],"obligatoria":true,"corto":"Si hoy se lo ofreciéramos"}]},{"titulo":"Bloque 5 · Tu decisión","preguntas":[{"id":"q19","tipo":"parrafo","texto":"19. ¿Por qué crees que Culligan Biofy debería apostar por ti como uno de sus futuros jefes de equipo?","obligatoria":true},{"id":"q20","tipo":"parrafo","texto":"20. Completa esta frase: «Si la empresa me da la oportunidad de crecer profesionalmente, yo me comprometo a…»","obligatoria":true},{"id":"firma","tipo":"firma","texto":"Firma del candidato","obligatoria":true}]}]}];
+const FORMS=[{"id":"consultor-tecnico","version":1,"titulo":"Programa de Aspirantes a Consultor Técnico","descripcion":"Desarrollo profesional · Cuestionario de interés y motivación","arte":"ventas","soloPara":["Juan Giraldo"],"intro":"Queremos contar contigo para seguir creciendo.\n\nDentro de nuestra red comercial queremos conocer a las personas que desean dar un nuevo paso en su desarrollo profesional como Consultor Técnico.\n\nEl Consultor Técnico visita a clientes que ya tienen un equipo de nuestra compañía, realiza su mantenimiento y detecta nuevas necesidades para ofrecer equipos complementarios u otras soluciones.\n\nEs un puesto que combina conocimiento del producto, atención al cliente y, especialmente, capacidad comercial para generar nuevas ventas y fortalecer la confianza en nuestra empresa.\n\n¿Te gustaría desarrollar tu carrera en esta dirección? Este cuestionario nos ayudará a conocer tus intereses, motivaciones y expectativas.\n\nResponde con sinceridad. Rellenarlo no supone un compromiso de cambio de puesto ni garantiza una promoción.","duracion":"8–12 min","resumen":["nombre","delegacion","q01","q13","q02p"],"gracias":"Gracias por compartir tus intereses y motivaciones. Tus respuestas nos ayudarán a conocerte mejor y a orientar los próximos pasos del programa.","secciones":[{"titulo":"Tus datos","descripcion":"La fecha se guarda sola al enviar.","preguntas":[{"id":"nombre","tipo":"texto","texto":"Nombre y apellidos","obligatoria":true},{"id":"delegacion","tipo":"opcion","texto":"Delegación o zona","obligatoria":true,"opciones":["Córdoba","Alicante","Canarias","Otra"]}]},{"titulo":"Tu interés por el puesto","preguntas":[{"id":"q01","tipo":"opcion","texto":"1. ¿Te gustaría desarrollar tu carrera como Consultor Técnico?","obligatoria":true,"corto":"¿Le interesa el puesto?","opciones":["Sí, me gustaría optar al puesto cuando exista una oportunidad.","Sí, me interesa como posibilidad de desarrollo a medio plazo.","Podría interesarme, pero necesito conocer mejor sus funciones.","Actualmente prefiero continuar en mi puesto comercial."],"salta":{"Actualmente prefiero continuar en mi puesto comercial.":"q14"}}]},{"titulo":"Tu interés y motivación","preguntas":[{"id":"q02","tipo":"varias","texto":"2. ¿Qué es lo que más te atrae de esta oportunidad?","ayuda":"Elige hasta tres. En la siguiente pantalla marcarás la más importante.","obligatoria":true,"max":3,"otro":"Otro motivo","opciones":["Desarrollar mi capacidad comercial con clientes que ya conocen la empresa.","Detectar nuevas necesidades y ofrecer otros equipos.","Combinar la venta con el mantenimiento técnico.","Ayudar a los clientes a aprovechar mejor sus equipos.","Construir una relación continuada con los clientes.","Ampliar mis conocimientos sobre nuestros productos.","Asumir nuevas responsabilidades y seguir creciendo profesionalmente."]},{"id":"q02p","tipo":"opcion","texto":"De lo que has elegido, ¿cuál es tu motivo principal?","ayuda":"Toca el que más pese para ti.","obligatoria":true,"opcionesDe":"q02","principal":true,"corto":"Motivo principal"},{"id":"q03","tipo":"parrafo","texto":"3. ¿Por qué te gustaría ser Consultor Técnico?","obligatoria":true},{"id":"q04","tipo":"parrafo","texto":"4. ¿Qué aspectos de tu trabajo actual disfrutas más y cuáles te gustaría desarrollar en esta nueva función?","obligatoria":true}]},{"titulo":"Cómo encaja contigo el trabajo","descripcion":"5. Indica tu grado de acuerdo con cada afirmación: 1 = nada de acuerdo · 5 = totalmente de acuerdo.","preguntas":[{"id":"q05a","tipo":"escala","min":1,"max":5,"etiquetas":["Nada de acuerdo","Totalmente de acuerdo"],"texto":"Me motiva seguir trabajando con objetivos de venta.","obligatoria":true},{"id":"q05b","tipo":"escala","min":1,"max":5,"etiquetas":["Nada de acuerdo","Totalmente de acuerdo"],"texto":"Me interesa descubrir nuevas necesidades en clientes que ya nos han comprado.","obligatoria":true},{"id":"q05c","tipo":"escala","min":1,"max":5,"etiquetas":["Nada de acuerdo","Totalmente de acuerdo"],"texto":"Me siento cómodo/a proponiendo una compra adicional cuando aporta valor al cliente.","obligatoria":true},{"id":"q05d","tipo":"escala","min":1,"max":5,"etiquetas":["Nada de acuerdo","Totalmente de acuerdo"],"texto":"Me interesa aprender y realizar los procedimientos técnicos de mantenimiento.","obligatoria":true},{"id":"q05e","tipo":"escala","min":1,"max":5,"etiquetas":["Nada de acuerdo","Totalmente de acuerdo"],"texto":"Disfruto explicando al cliente cómo utilizar y aprovechar mejor sus equipos.","obligatoria":true},{"id":"q05f","tipo":"escala","min":1,"max":5,"etiquetas":["Nada de acuerdo","Totalmente de acuerdo"],"texto":"Soy constante con el seguimiento de oportunidades que no se cierran en la primera visita.","obligatoria":true},{"id":"q05g","tipo":"escala","min":1,"max":5,"etiquetas":["Nada de acuerdo","Totalmente de acuerdo"],"texto":"Me siento cómodo/a organizando mi trabajo y cumpliendo los compromisos con los clientes.","obligatoria":true},{"id":"q06","tipo":"parrafo","texto":"6. Un cliente te recibe para realizar un mantenimiento y te dice: «Estoy contento con el equipo, pero no quiero comprar nada más». ¿Cómo abordarías la visita?","obligatoria":true},{"id":"q07","tipo":"parrafo","texto":"7. Durante una visita detectas que otro equipo podría ser útil para el cliente, aunque él no te ha preguntado por ningún producto. ¿Qué harías?","obligatoria":true},{"id":"q08","tipo":"parrafo","texto":"8. Cuéntanos una situación real en la que hayas detectado una necesidad del cliente y conseguido una venta gracias a ello. ¿Qué hiciste y cuál fue el resultado?","obligatoria":true}]},{"titulo":"Lo que puedes aportar y lo que quieres aprender","preguntas":[{"id":"q09","tipo":"parrafo","texto":"9. ¿Qué fortalezas de tu experiencia comercial crees que te ayudarían a ser un buen Consultor Técnico?","obligatoria":true},{"id":"q10","tipo":"parrafo","texto":"10. ¿Qué parte del puesto crees que te resultaría más exigente y por qué?","obligatoria":true},{"id":"q11","tipo":"parrafo","texto":"11. ¿En qué aspectos necesitarías formación o acompañamiento para asumir esta función?","obligatoria":true},{"id":"q12","tipo":"parrafo","texto":"12. Sobre las funciones del puesto, ¿qué te gustaría aclarar o conocer con más detalle?","obligatoria":true}]},{"titulo":"Tu próximo paso","preguntas":[{"id":"q13","tipo":"opcion","texto":"13. Si se abriera una oportunidad, ¿cuándo te gustaría participar en un proceso de valoración?","obligatoria":true,"corto":"¿Cuándo participaría?","opciones":["En cuanto exista una oportunidad.","Dentro de los próximos 3-6 meses.","Más adelante.","Antes me gustaría tener una conversación para conocer mejor el puesto."]},{"id":"q14","tipo":"parrafo","texto":"14. ¿Hay algo más que quieras contarnos sobre tu interés en ser Consultor Técnico?","obligatoria":false,"placeholder":"Opcional"}]}]},{"id":"futuribles","version":3,"titulo":"¿Hasta dónde quieres llegar?","descripcion":"Cuestionario de futuros jefes de equipo · Programa Futuribles","intro":"Creemos que los futuros líderes pueden estar hoy dentro de nuestros propios equipos comerciales. Queremos conocer tus inquietudes, tus aspiraciones y hasta dónde estás dispuesto a llegar.\n\nNo buscamos respuestas perfectas. Buscamos personas con ambición, actitud, compromiso y ganas de superarse.","duracion":"5–10 min","resumen":["nombre","delegacion","q02","q18","q10"],"gracias":"Gracias por tus respuestas. Las leeremos con atención.","secciones":[{"titulo":"Tus datos","descripcion":"La fecha se guarda sola al enviar.","preguntas":[{"id":"nombre","tipo":"texto","texto":"Nombre y apellidos","obligatoria":true},{"id":"delegacion","tipo":"lista","texto":"Delegación","obligatoria":true,"opciones":["Alicante","Córdoba"],"placeholder":"Elige tu delegación"}]},{"titulo":"Bloque 1 · Tu ambición profesional","preguntas":[{"id":"q01","tipo":"parrafo","texto":"1. ¿Dónde te gustaría estar profesionalmente dentro de nuestra empresa en los próximos dos años?","obligatoria":true},{"id":"q02","tipo":"opcion","texto":"2. ¿Te has planteado alguna vez convertirte en jefe de equipo y tener comerciales bajo tu responsabilidad?","opciones":["Sí, es uno de mis objetivos.","Me atrae la idea, pero tengo dudas.","Nunca me lo había planteado.","Prefiero seguir desarrollándome como comercial."],"obligatoria":true,"corto":"¿Se ha planteado ser jefe?"},{"id":"q03","tipo":"opcion","texto":"3. ¿Qué es lo que más te atraería de ocupar un puesto de mayor responsabilidad?","opciones":["Mejorar mis ingresos económicos.","Dirigir y desarrollar un equipo de personas.","Crecer profesionalmente y superar nuevos retos.","Conseguir mayor reconocimiento dentro de la empresa.","Una combinación de las anteriores."],"obligatoria":true},{"id":"q04","tipo":"parrafo","texto":"4. Si dentro de un año siguieras exactamente en la misma posición profesional que hoy, ¿cómo te sentirías? ¿Por qué?","obligatoria":true}]},{"titulo":"Bloque 2 · Tu mentalidad de líder","preguntas":[{"id":"q05","tipo":"parrafo","texto":"5. ¿Qué tres cualidades consideras imprescindibles para ser un buen jefe de equipo comercial?","obligatoria":true},{"id":"q06","tipo":"parrafo","texto":"6. ¿Qué crees que diferencia a un buen comercial de un buen jefe de equipo?","obligatoria":true},{"id":"q07","tipo":"parrafo","texto":"7. Imagina que mañana te damos la oportunidad de dirigir a cinco comerciales. ¿Qué sería lo primero que harías para conseguir que tu equipo funcione?","obligatoria":true},{"id":"q08","tipo":"parrafo","texto":"8. Uno de tus comerciales lleva varios días sin vender y está desmotivado. ¿Cómo actuarías?","obligatoria":true},{"id":"q09","tipo":"parrafo","texto":"9. ¿Estarías dispuesto a asumir la responsabilidad de los resultados de otras personas, además de los tuyos? ¿Por qué?","obligatoria":true}]},{"titulo":"Bloque 3 · Compromiso y superación","preguntas":[{"id":"q10","tipo":"escala","texto":"10. Del 1 al 10, ¿cómo valorarías tu nivel actual de ambición profesional?","min":1,"max":10,"obligatoria":true,"corto":"Ambición (1-10)"},{"id":"q11","tipo":"parrafo","texto":"11. ¿Qué aspectos de tu trabajo actual consideras que necesitas mejorar para poder dar el siguiente paso?","obligatoria":true},{"id":"q12","tipo":"opcion","texto":"12. ¿Estarías dispuesto a participar en un programa de formación y desarrollo para prepararte como futuro jefe de equipo?","opciones":["Sí, estoy totalmente dispuesto.","Sí, dependiendo de las condiciones.","Necesitaría conocer mejor el programa.","Actualmente no es mi prioridad."],"obligatoria":true},{"id":"q13","tipo":"parrafo","texto":"13. ¿Qué estarías dispuesto a cambiar o mejorar en tus hábitos profesionales para conseguir ese ascenso?","obligatoria":true},{"id":"q14","tipo":"parrafo","texto":"14. ¿Cómo reaccionas cuando las cosas no salen como esperabas o cuando recibes una crítica de un superior?","obligatoria":true}]},{"titulo":"Bloque 4 · Tu futuro en Culligan Biofy","preguntas":[{"id":"q15","tipo":"parrafo","texto":"15. Imagina que dentro de un año eres jefe de equipo, tienes cinco comerciales a tu cargo y consigues buenos resultados. ¿Qué significaría para ti haber alcanzado ese objetivo?","obligatoria":true},{"id":"q16","tipo":"parrafo","texto":"16. ¿Qué te gustaría que dijeran de ti los comerciales que estuvieran bajo tu responsabilidad?","obligatoria":true},{"id":"q17","tipo":"parrafo","texto":"17. ¿Qué necesitarías de la empresa para sentirte preparado y dar el paso hacia un puesto de mayor responsabilidad?","obligatoria":true},{"id":"q18","tipo":"opcion","texto":"18. Si hoy te ofreciéramos la posibilidad de iniciar un proceso de preparación para convertirte en jefe de equipo, ¿qué responderías?","opciones":["Quiero empezar cuanto antes.","Me interesa, pero necesito prepararme.","Me gustaría conocer mejor las responsabilidades.","Por ahora prefiero continuar como comercial."],"obligatoria":true,"corto":"Si hoy se lo ofreciéramos"}]},{"titulo":"Bloque 5 · Tu decisión","preguntas":[{"id":"q19","tipo":"parrafo","texto":"19. ¿Por qué crees que Culligan Biofy debería apostar por ti como uno de sus futuros jefes de equipo?","obligatoria":true},{"id":"q20","tipo":"parrafo","texto":"20. Completa esta frase: «Si la empresa me da la oportunidad de crecer profesionalmente, yo me comprometo a…»","obligatoria":true},{"id":"firma","tipo":"firma","texto":"Firma del candidato","obligatoria":true}]}]}];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const b64e=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);};
@@ -301,14 +324,17 @@ function route(){
   const m=$('#main');m.oninput=m.onchange=m.onclick=null;
   const h=location.hash.replace(/^#\/?/,'').split('/');
   window.scrollTo(0,0);
-  if(h[0]==='f'&&FORMS.find(f=>f.id===h[1]))return viewForm(FORMS.find(f=>f.id===h[1]),h[2]);
-  if(h[0]==='r'&&sess.role==='admin'&&FORMS.find(f=>f.id===h[1]))return viewAnswers(FORMS.find(f=>f.id===h[1]));
+  if(h[0]==='f'&&visibleForms().find(f=>f.id===h[1]))return viewForm(visibleForms().find(f=>f.id===h[1]),h[2]);
+  if(h[0]==='r'&&sess.role==='admin'&&visibleForms().find(f=>f.id===h[1]))return viewAnswers(visibleForms().find(f=>f.id===h[1]));
   viewHome();
 }
 const doneAt=id=>S.get('fm_done_'+id);
 const fmtDay=iso=>{try{return new Date(iso).toLocaleDateString('es-ES',{day:'numeric',month:'long'});}catch(e){return '';}};
 const ICO_OK_S=()=>ICO.ok.replace(/38/g,'22');
-const visibleForms=()=>FORMS.filter(f=>f.activo!==false);
+// "soloPara": ["Nombre Apellido", …] → el formulario solo sale a esas personas (Juan, 09/12/2026)
+const yoSoy=()=>{try{return (typeof Hub!=='undefined'&&Hub.sesion&&Hub.sesion()&&Hub.sesion().nombre)||(sess&&sess.user)||'';}catch(e){return '';}};
+const puedeVer=f=>f.activo!==false&&(!Array.isArray(f.soloPara)||f.soloPara.includes(yoSoy()));
+const visibleForms=()=>FORMS.filter(puedeVer);
 const qCount=f=>f.secciones.reduce((n,s)=>n+s.preguntas.filter(q=>q.tipo!=='info').length,0);
 
 function viewHome(){
@@ -344,6 +370,30 @@ const HERO_ART=`<svg viewBox="0 -14 600 244" role="img" aria-label="Una persona 
     <path d="M310 84v22M310 106l-10 8M310 106l10 8M310 90l-12 8M310 90l14-6" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" fill="none"/>
   </g>
 </svg>`;
+/* Animación «ventas» (Juan, 09/12/2026, Consultor Técnico): las barras crecen, la flecha sube y se marca una venta; en bucle */
+const HERO_VENTAS=`<svg viewBox="0 -14 600 244" role="img" aria-label="Una gráfica de ventas que crece y una venta que se marca">
+  <circle class="sunp" cx="520" cy="40" r="30" fill="#fff" opacity=".5"/>
+  <g class="cloud c1" fill="#fff" opacity=".5"><ellipse cx="90" cy="30" rx="28" ry="10"/><ellipse cx="104" cy="22" rx="15" ry="10"/></g>
+  <path d="M0 210 Q150 190 300 205 T600 195 V230 H0z" fill="var(--brand)" opacity=".10"/>
+  <g stroke="var(--brand)" stroke-width="1.5" opacity=".18"><path d="M60 200H400M60 160H400M60 120H400M60 80H400"/></g>
+  <g fill="var(--brand)">
+    <rect class="vb vb1" x="80" y="150" width="46" height="50" rx="7" opacity=".35"/>
+    <rect class="vb vb2" x="150" y="128" width="46" height="72" rx="7" opacity=".5"/>
+    <rect class="vb vb3" x="220" y="100" width="46" height="100" rx="7" opacity=".68"/>
+    <rect class="vb vb4" x="290" y="70" width="46" height="130" rx="7" opacity=".85"/>
+    <rect class="vb vb5" x="360" y="36" width="46" height="164" rx="7"/>
+  </g>
+  <path class="vline" d="M70 168 L150 140 L220 112 L290 82 L372 34" fill="none" stroke="#ff7a45" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>
+  <path class="vhead" d="M360 26 L386 28 L376 52 Z" fill="#ff7a45"/>
+  <g class="vcard">
+    <rect x="440" y="96" width="132" height="86" rx="16" fill="var(--surface)" stroke="var(--line-2)"/>
+    <rect x="458" y="114" width="60" height="8" rx="4" fill="var(--line-2)"/><rect x="458" y="130" width="90" height="8" rx="4" fill="var(--line-2)"/>
+    <circle class="vok" cx="506" cy="160" r="15" fill="var(--good)"/>
+    <path class="vtick" d="M498 160 l6 6 l11 -12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>
+  </g>
+  <g class="vcoin"><circle cx="540" cy="92" r="14" fill="#ffc94d"/><text x="540" y="97" text-anchor="middle" font-size="15" font-weight="800" fill="#a86300">€</text></g>
+</svg>`;
+const HERO_ARTS={escalera:HERO_ART,ventas:HERO_VENTAS};
 let F=null,ANS={};
 /* Modo «una pregunta por pantalla» (el normal). Un formulario con "modo":"lista" sale todo seguido.
    Cada pantalla tiene su dirección (#/f/<id>/<n>), así el botón «atrás» del móvil también funciona. */
@@ -356,22 +406,23 @@ function viewForm(f,arg){
   F=f;
   let n=arg==null||arg===''?-1:parseInt(arg,10)-1;if(isNaN(n))n=-1;n=Math.min(Math.max(n,-1),STEPS.length-1);
   // No se puede saltar por delante de una obligatoria sin responder
-  const fm=STEPS.findIndex(x=>x.q.obligatoria&&x.q.tipo!=='info'&&!isAnswered(x.q));
+  const om=omitidas(),fm=STEPS.findIndex(x=>x.q.obligatoria&&x.q.tipo!=='info'&&!om.has(x.q.id)&&!isAnswered(x.q));
+  if(n>=0&&om.has(STEPS[n].q.id)){const k=STEPS.findIndex((x,i)=>i>n&&!om.has(x.q.id));n=k<0?STEPS.length-1:k;history.replaceState(null,'',`#/f/${f.id}/${n+1}`);}
   if(fm>=0&&n>fm){n=fm;history.replaceState(null,'',`#/f/${f.id}/${n+1}`);}
   const dir=n>=STEP?'fwd':'back';STEP=n;
   if(n<0)return stepWelcome(f);
   stepShow(n,dir);
 }
-const goStep=i=>{location.hash=i<0?`#/f/${F.id}`:`#/f/${F.id}/${i+1}`;};
+const goStep=i=>{const o=omitidas(),d=i>=STEP?1:-1;while(i>=0&&i<STEPS.length&&o.has(STEPS[i].q.id))i+=d;location.hash=i<0?`#/f/${F.id}`:`#/f/${F.id}/${i+1}`;};
 function stepWelcome(f){
   const qs=allQ(),done=qs.filter(isAnswered).length,dn=doneAt(f.id);
-  $('#main').innerHTML=`<div class="wrap form"><div class="card fhead welcome enter"><div class="hero-art">${HERO_ART}</div>${f.descripcion?`<div class="eyebrow">${esc(f.descripcion)}</div>`:''}<h1>${esc(f.titulo)}</h1>${f.intro?`<p>${esc(f.intro)}</p>`:''}
+  $('#main').innerHTML=`<div class="wrap form"><div class="card fhead welcome enter"><div class="hero-art">${HERO_ARTS[f.arte]||HERO_ART}</div>${f.descripcion?`<div class="eyebrow">${esc(f.descripcion)}</div>`:''}<h1>${esc(f.titulo)}</h1>${f.intro?`<p>${esc(f.intro)}</p>`:''}
     <div class="meta wm">${f.duracion?`<span>⏱ ${esc(f.duracion)}</span>`:''}<span>${qs.length} preguntas</span></div>
     ${dn?`<div class="donebox">${ICO_OK_S()}<span>Ya lo completaste el ${esc(fmtDay(dn))}. ¡Gracias! Solo vuelve a rellenarlo si te lo piden.</span></div>`:''}
     <button class="btn ${dn&&!done?'soft':'primary'} big" id="bGo">${done?`Continuar · llevas ${done} de ${qs.length}`:dn?'Rellenarlo otra vez':'Empezar'}</button>
     ${done?'<button class="btn ghost sm" id="bReset" style="margin-top:10px;width:100%">Empezar de cero</button>':''}
     <div class="note">Si sales a medias, tus respuestas se quedan guardadas en este dispositivo. Al enviarlas van cifradas: solo las ven las personas autorizadas.</div></div></div>`;
-  $('#bGo').onclick=()=>{let i=done?STEPS.findIndex(x=>x.q.tipo!=='info'&&!isAnswered(x.q)):0;if(i<0)i=STEPS.length-1;goStep(i);};
+  $('#bGo').onclick=()=>{const om=omitidas();let i=done?STEPS.findIndex(x=>x.q.tipo!=='info'&&!om.has(x.q.id)&&!isAnswered(x.q)):0;if(i<0)i=STEPS.length-1;goStep(i);};
   const r=$('#bReset');if(r)r.onclick=()=>{if(!r.dataset.armed){r.dataset.armed=1;r.textContent='¿Seguro? Se borra lo que llevas. Pulsa otra vez';return;}ANS={};S.del('fm_draft_'+f.id);stepWelcome(f);};
 }
 function stepShow(n,dir){
@@ -421,7 +472,12 @@ function qHTML(q){
     case 'parrafo':b=`<textarea class="field" id="${id}" data-q="${esc(q.id)}" placeholder="${esc(q.placeholder||'Tu respuesta')}">${esc(v??'')}</textarea>`;break;
     case 'lista':b=`<select class="field ${v?'':'empty'}" id="${id}" data-q="${esc(q.id)}"><option value="" disabled ${v?'':'selected'}>${esc(q.placeholder||'Elige una opción')}</option>${q.opciones.map(o=>`<option ${v===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;break;
     case 'opcion':case 'varias':{const multi=q.tipo==='varias',sel=multi?(v||[]):[v];
-      b=`<div class="opts" data-q="${esc(q.id)}" data-multi="${multi?1:0}">${q.opciones.map(o=>`<label class="op ${multi?'multi':''} ${sel.includes(o)?'on':''}"><input type="${multi?'checkbox':'radio'}" name="${id}" value="${esc(o)}" ${sel.includes(o)?'checked':''}><span class="mk"></span><span>${esc(o)}</span></label>`).join('')}</div>`;break;}
+      // "opcionesDe": las opciones son lo elegido en otra pregunta (p. ej. el motivo principal); "otro": opción con su propio texto; "max": tope de opciones
+      const ops=q.opcionesDe?(ANS[q.opcionesDe]||[]):q.opciones.concat(q.otro?[q.otro]:[]);
+      const lleno=multi&&q.max&&sel.length>=q.max;
+      const txt=o=>q.opcionesDe&&o===((qById(q.opcionesDe)||{}).otro)&&ANS[q.opcionesDe+'_otro']?`${o}: ${ANS[q.opcionesDe+'_otro']}`:o;
+      b=(multi&&q.max?`<div class="cupo" id="cupo_${esc(q.id)}">${sel.length} de ${q.max} elegidas</div>`:'')+`<div class="opts${q.principal?' star':''}" data-q="${esc(q.id)}" data-multi="${multi?1:0}">${ops.map(o=>`<label class="op ${multi?'multi':''} ${sel.includes(o)?'on':''} ${lleno&&!sel.includes(o)?'off':''}"><input type="${multi?'checkbox':'radio'}" name="${id}" value="${esc(o)}" ${sel.includes(o)?'checked':''}><span class="mk"></span><span>${esc(txt(o))}</span></label>`).join('')||'<p class="muted">Vuelve atrás y elige al menos una opción.</p>'}</div>`
+        +(q.otro?`<input class="field otro ${sel.includes(q.otro)?'':'hidden'}" id="q_${esc(q.id)}_otro" data-q="${esc(q.id)}_otro" placeholder="Escribe tu otro motivo" value="${esc(ANS[q.id+'_otro']??'')}">`:'');break;}
     case 'escala':{const a=q.min??1,z=q.max??5;b=`<div class="scale" data-q="${esc(q.id)}">${Array.from({length:z-a+1},(_,i)=>a+i).map(n=>`<button type="button" data-v="${n}" class="${v===n?'on':''}">${n}</button>`).join('')}</div>${q.etiquetas?`<div class="scale-l"><span>${esc(q.etiquetas[0])}</span><span>${esc(q.etiquetas[1])}</span></div>`:''}`;break;}
     case 'firma':b=`<div class="sig" data-q="${esc(q.id)}"><canvas></canvas><div class="line"></div><div class="ph ${v?'hidden':''}">Firma aquí con el dedo</div></div><div class="sig-act"><span>${esc(q.ayuda_firma||'Usa el dedo o el ratón')}</span><button type="button" class="btn sm" data-clear="${esc(q.id)}">Borrar firma</button></div>`;break;
     default:b=`<p class="muted">Tipo de pregunta no disponible: ${esc(q.tipo)}</p>`;
@@ -429,15 +485,28 @@ function qHTML(q){
   return `<div class="q" id="w_${esc(q.id)}"><div class="qt">${esc(q.texto)}${q.obligatoria?'<span class="req">*</span>':''}</div>${q.ayuda?`<div class="qh">${esc(q.ayuda)}</div>`:''}<div class="qb">${b}</div><div class="qerr">${esc(q.error||'Esta pregunta es obligatoria')}</div></div>`;
 }
 const allQ=()=>F.secciones.flatMap(s=>s.preguntas).filter(q=>q.tipo!=='info');
-const isAnswered=q=>{const v=ANS[q.id];return Array.isArray(v)?v.length>0:v!=null&&String(v).trim()!=='';};
+const qById=id=>F&&F.secciones.flatMap(s=>s.preguntas).find(q=>q.id===id);
+const isAnswered=q=>{const v=ANS[q.id];
+  if(q.opcionesDe&&!(ANS[q.opcionesDe]||[]).includes(v))return false;   // el principal tiene que seguir entre lo elegido
+  if(q.otro&&Array.isArray(v)&&v.includes(q.otro)&&!String(ANS[q.id+'_otro']||'').trim())return false;   // «Otro motivo» pide su texto
+  return Array.isArray(v)?v.length>0:v!=null&&String(v).trim()!=='';};
+// "salta": {"respuesta": "idDestino"} → con esa respuesta se saltan las preguntas hasta idDestino (Juan, 09/12/2026)
+function omitidas(){const o=new Set();if(!F)return o;const qs=F.secciones.flatMap(s=>s.preguntas);
+  for(let i=0;i<qs.length;i++){const q=qs[i];if(o.has(q.id))continue;const t=q.salta&&q.salta[ANS[q.id]];if(t)for(let j=i+1;j<qs.length&&qs[j].id!==t;j++)o.add(qs[j].id);}return o;}
 function saveDraft(){const d={...ANS};for(const q of allQ())if(q.tipo==='firma')delete d[q.id];S.set('fm_draft_'+F.id,JSON.stringify(d));}
 function progress(){const qs=allQ(),n=qs.filter(isAnswered).length;if(FILL&&STEP>=0){const t=$('#pTxt');if(t)t.textContent=`${n} respondidas`;return;}$('#pBar').style.width=(qs.length?n/qs.length*100:0)+'%';$('#pTxt').textContent=`${n} de ${qs.length} respondidas`;}
 function changed(qid){const w=document.getElementById('w_'+qid);if(w)w.classList.remove('bad');saveDraft();progress();}
 function bindForm(){
   const m=$('#main');
   m.oninput=e=>{const el=e.target.closest('[data-q]');if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT')){if(el.tagName==='SELECT')el.classList.toggle('empty',!el.value);const q=allQ().find(x=>x.id===el.dataset.q);ANS[el.dataset.q]=q&&q.tipo==='numero'?(el.value===''?'':Number(el.value)):el.value;changed(el.dataset.q);}};
-  m.onchange=e=>{const box=e.target.closest('.opts');if(!box)return;const qid=box.dataset.q;
-    if(box.dataset.multi==='1')ANS[qid]=[...box.querySelectorAll('input:checked')].map(i=>i.value);else ANS[qid]=e.target.value;
+  m.onchange=e=>{const box=e.target.closest('.opts');if(!box)return;const qid=box.dataset.q,q=qById(qid)||{};
+    if(box.dataset.multi==='1'){
+      if(q.max&&box.querySelectorAll('input:checked').length>q.max){e.target.checked=false;toast(`Puedes elegir hasta ${q.max}`);return;}
+      ANS[qid]=[...box.querySelectorAll('input:checked')].map(i=>i.value);
+      const n=ANS[qid].length;box.querySelectorAll('.op').forEach(l=>l.classList.toggle('off',!!q.max&&n>=q.max&&!l.querySelector('input').checked));
+      const c=document.getElementById('cupo_'+qid);if(c)c.textContent=`${n} de ${q.max} elegidas`;
+      if(q.otro){const o=document.getElementById('q_'+qid+'_otro');if(o){o.classList.toggle('hidden',!ANS[qid].includes(q.otro));if(ANS[qid].includes(q.otro))o.focus();}}
+    }else ANS[qid]=e.target.value;
     box.querySelectorAll('.op').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));changed(qid);};
   m.onclick=e=>{const sb=e.target.closest('.scale button');if(sb){const box=sb.parentElement;ANS[box.dataset.q]=Number(sb.dataset.v);box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===sb));changed(box.dataset.q);return;}
     const cl=e.target.closest('[data-clear]');if(cl){const pad=PADS[cl.dataset.clear];if(pad)pad.clear();delete ANS[cl.dataset.clear];changed(cl.dataset.clear);return;}};
@@ -463,14 +532,19 @@ function sigPad(box){
 function exportSig(cv){const w=600,h=Math.round(600*cv.height/cv.width),o=document.createElement('canvas');o.width=w;o.height=h;const c=o.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,w,h);c.drawImage(cv,0,0,w,h);return o.toDataURL('image/png');}
 
 async function send(){
-  const miss=allQ().filter(q=>q.obligatoria&&!isAnswered(q));
+  const om=omitidas(),miss=allQ().filter(q=>q.obligatoria&&!om.has(q.id)&&!isAnswered(q));
   document.querySelectorAll('.q.bad').forEach(x=>x.classList.remove('bad'));
   if(miss.length&&FILL){toast(miss.length===1?'Falta 1 pregunta obligatoria':`Faltan ${miss.length} preguntas obligatorias`);goStep(STEPS.findIndex(x=>x.q.id===miss[0].id));return;}
   if(miss.length){miss.forEach(q=>{const w=document.getElementById('w_'+q.id);if(w)w.classList.add('bad');});document.getElementById('w_'+miss[0].id).scrollIntoView({behavior:'smooth',block:'center'});toast(miss.length===1?'Falta 1 pregunta obligatoria':`Faltan ${miss.length} preguntas obligatorias`);return;}
   const b=$('#btnSend')||$('#bNext');b.disabled=true;b.innerHTML='<span class="spin"></span> Enviando…';
   try{
     const at=new Date().toISOString(),rid=at.replace(/[:.]/g,'-')+'-'+Math.random().toString(36).slice(2,8);
-    const answer={form:F.id,version:F.version||1,at,answers:ANS,device:/Mobi|Android|iPhone/i.test(navigator.userAgent)?'móvil':'ordenador o tablet'};
+    // Lo saltado no se envía; «Otro motivo» se guarda con su texto (también en el principal)
+    const AE={};for(const [k,v] of Object.entries(ANS)){const base=k.replace(/_otro$/,'');if(om.has(base)||k!==base)continue;AE[k]=v;}
+    for(const q of allQ()){if(om.has(q.id))continue;
+      if(q.otro&&Array.isArray(AE[q.id])&&ANS[q.id+'_otro'])AE[q.id]=AE[q.id].map(x=>x===q.otro?`${q.otro}: ${ANS[q.id+'_otro']}`:x);
+      if(q.opcionesDe){const s=qById(q.opcionesDe);if(s&&s.otro&&AE[q.id]===s.otro&&ANS[s.id+'_otro'])AE[q.id]=`${s.otro}: ${ANS[s.id+'_otro']}`;}}
+    const answer={form:F.id,version:F.version||1,at,answers:AE,device:/Mobi|Android|iPhone/i.test(navigator.userAgent)?'móvil':'ordenador o tablet'};
     const env=await sealAnswer(answer);
     await store.put(`${dirOf(F.id)}/${rid}.json`,{form:F.id,at,...env});
     for(const d of DESTINOS)try{await d(F,answer);}catch(e){console.warn(e);}
@@ -499,7 +573,7 @@ function renderAnswers(bad){
   let h=`<div class="kpis"><div class="card kpi"><div class="l">Respuestas</div><div class="v">${ROWS.length}</div></div><div class="card kpi"><div class="l">Última</div><div class="v" style="font-size:20px">${ROWS[0]?fmtD(ROWS[0].at):'—'}</div></div></div>`;
   if(bad)h+=`<div class="notice">${bad} respuesta(s) no se han podido leer.</div>`;
   const chart=qs.filter(q=>['opcion','lista','varias','escala'].includes(q.tipo));
-  if(ROWS.length&&chart.length)h+=`<div class="sum">${chart.map(q=>{const cnt=new Map();const keys=q.tipo==='escala'?Array.from({length:(q.max??5)-(q.min??1)+1},(_,i)=>(q.min??1)+i):q.opciones;keys.forEach(k=>cnt.set(k,0));
+  if(ROWS.length&&chart.length)h+=`<div class="sum">${chart.map(q=>{const cnt=new Map();const keys=q.tipo==='escala'?Array.from({length:(q.max??5)-(q.min??1)+1},(_,i)=>(q.min??1)+i):(q.opciones||(F.secciones.flatMap(s=>s.preguntas).find(x=>x.id===q.opcionesDe)||{}).opciones||[]);keys.forEach(k=>cnt.set(k,0));
     for(const r of ROWS){const v=r.answers[q.id];for(const x of Array.isArray(v)?v:v==null?[]:[v])cnt.set(x,(cnt.get(x)||0)+1);}
     const mx=Math.max(1,...cnt.values());const avg=q.tipo==='escala'?(()=>{const vs=ROWS.map(r=>r.answers[q.id]).filter(v=>typeof v==='number');return vs.length?(vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(1).replace('.',','):null;})():null;
     return `<div class="card"><h3>${esc(q.texto)}${avg?` <span class="muted" style="font-weight:500">· media ${avg}</span>`:''}</h3>${[...cnt.entries()].map(([k,n])=>`<div class="hb"><div class="n" title="${esc(k)}">${esc(k)}</div><div class="tr"><i style="width:${n/mx*100}%"></i></div><div class="v">${n}</div></div>`).join('')}</div>`;}).join('')}</div>`;
