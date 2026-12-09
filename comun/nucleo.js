@@ -127,7 +127,10 @@
     let llave = s.llave || s.id, b = (window.HUB_LLAVEROS || {})[llave], txt = null;
     if (b && s.k) txt = await abreConB64(s.k, b);
     // Si le han puesto usuario (o se lo han cambiado), su llavero cambia de sitio: se busca el que abre su llave.
-    if (!txt && s.k) for (const [kk, bb] of Object.entries(window.HUB_LLAVEROS || {})) { txt = await abreConB64(s.k, bb); if (txt) { llave = kk; break; } }
+    // Seguridad (5.24): solo vale un llavero de la MISMA persona (mismo uid; en sesiones de antes de la 5.24, mismo nombre completo).
+    // Antes valía «cualquiera que abriera»: con dos personas con la misma contraseña, una baja pasaba a ser la sesión de la otra.
+    const mismaPersona = t => { try { const o = JSON.parse(t); return s.uid ? o.uid === s.uid : (!!s.nombreCompleto && o.nombreCompleto === s.nombreCompleto); } catch (e) { return false; } };
+    if (!txt && s.k) for (const [kk, bb] of Object.entries(window.HUB_LLAVEROS || {})) { const t = await abreConB64(s.k, bb); if (t && mismaPersona(t)) { txt = t; llave = kk; break; } }
     if (!txt) { salirSinIr(); return; }
     guardaSesion({ ...JSON.parse(txt), id: s.id, llave, k: s.k, build: window.HUB_BUILD, exp: s.exp }, recordar);
   })();

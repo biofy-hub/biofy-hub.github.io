@@ -170,9 +170,9 @@ th{font-size:12px;color:var(--ink-3);font-weight:600;white-space:nowrap}tbody tr
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){.logo{height:24px}.top .in{min-height:58px;padding:8px 16px}.prog{top:58px}.pill{padding:5px 12px;font-size:13px}.who{display:none}.hero h1{font-size:23px}.fhead h1{font-size:21px}.card{padding:18px}}
 </style>
-<script src="../comun/config.js?v=mxfvfnbd"></script>
-<script src="../comun/nucleo.js?v=mxfvfnbd"></script>
-<script src="../comun/volver.js?v=mxfvfnbd"></script>
+<script src="../comun/config.js?v=mxfxim12"></script>
+<script src="../comun/nucleo.js?v=mxfxim12"></script>
+<script src="../comun/volver.js?v=mxfxim12"></script>
 </head>
 <body>
 <div id="lock">
@@ -518,7 +518,9 @@ function detail(r){
 function csv(){
   const qs=allQ();const head=['Fecha',...qs.map(q=>q.texto)];
   const rows=ROWS.map(r=>[fmtD(r.at),...qs.map(q=>fmtA(q,r.answers[q.id]))]);
-  const s='﻿'+[head,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  // Seguridad (Hub 5.24): una respuesta que empieza por = + - @ (o tabulador) se guarda como texto, para que Excel no la ejecute como fórmula
+  const celda=c=>{c=String(c);return /^[=+\-@\t\r]/.test(c)?"'"+c:c;};
+  const s='﻿'+[head,...rows].map(r=>r.map(c=>`"${celda(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=`${F.id}-respuestas.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
 }
 

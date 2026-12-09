@@ -12,11 +12,11 @@
 <title>Quinielas · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxfvfnbd">
-<script src="../comun/config.js?v=mxfvfnbd"></script>
-<script src="../comun/perfiles.js?v=mxfvfnbd"></script>
-<script src="../comun/nucleo.js?v=mxfvfnbd"></script>
-<script src="../comun/volver.js?v=mxfvfnbd"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxfxim12">
+<script src="../comun/config.js?v=mxfxim12"></script>
+<script src="../comun/perfiles.js?v=mxfxim12"></script>
+<script src="../comun/nucleo.js?v=mxfxim12"></script>
+<script src="../comun/volver.js?v=mxfxim12"></script>
 <script src="articulos.js"></script>
 <style>
 .chip-baja{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--bad-soft);color:var(--bad);white-space:nowrap;vertical-align:middle}
@@ -499,6 +499,21 @@ Hub.listo.then(async function () {
   const sinEst = q => JSON.stringify({ ...q, guardada: 0, guardadaQ: 0, disp: 0, visitas: (q.visitas || []).map(v => { const w = { ...v }; EST_K.forEach(k => delete w[k]); return w; }) }, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
   const traeEst = (q, de) => { const usadas = new Set(); for (const v of q.visitas) if (v.ventaMant) { const n = de.visitas.findIndex((z, i) => !usadas.has(i) && z.ventaMant && z.cliente === v.cliente); if (n < 0) continue; usadas.add(n); EST_K.forEach(k => { if (de.visitas[n][k] !== undefined) v[k] = de.visitas[n][k]; }); } };
   const borradorClave = () => 'qn_borrador_' + CARP + '_' + fecha;
+  // Seguridad (5.24): el borrador que queda en el aparato va cifrado con la llave propia de la quiniela.
+  // Al cerrar sesión, esa llave se va con la sesión y el borrador ya no se puede leer. Los de antes de la 5.24 (sin cifrar) se leen una vez.
+  let nBorr = 0;
+  async function guardaBorrador(texto) {
+    const n = ++nBorr, clave = borradorClave(), k = propiaActual();
+    let v = texto;
+    if (k) { try { v = JSON.stringify({ cif: 1, ...(await Hub.cifra.cierra(k, texto)) }); } catch (e) { return; } }
+    if (n === nBorr) Hub.guarda(clave, v);   // solo el último cambio (si llegan dos seguidos, no pisa el nuevo con el viejo)
+  }
+  const borraBorrador = () => { ++nBorr; Hub.guarda(borradorClave(), null); };
+  async function leeBorrador() {
+    const b = Hub.lee(borradorClave()); if (!b) return null;
+    try { const o = JSON.parse(b); if (o && o.cif) { const k = propiaActual(); return k ? await Hub.cifra.abre(k, o) : null; } } catch (e) {}
+    return b;
+  }
   async function cargaMia() {
     clearTimeout(tAuto); Q = null; shaQ = null; cambios = false; ultimoGuardado = null;
     app.querySelector('#cuerpo').innerHTML = '<p class="cargando">Cargando la quiniela…</p>';
@@ -507,9 +522,9 @@ Hub.listo.then(async function () {
       shaQ = r.sha; Q = r.dato; baseQ = Q ? sinEst(Q) : ''; if (Q) ultimoGuardado = Q.guardada;
       if (r.sha && !r.dato) { app.querySelector('#cuerpo').innerHTML = '<div class="aviso-q">' + ic('info') + '<span>Esta quiniela existe, pero no se puede abrir con tu llave. Avisa a Claude.</span></div>'; return; }
     } catch (e) { aviso(e.message, true); }
-    const b = Hub.lee(borradorClave());   // lo que quedó sin subir en este aparato (por ejemplo, sin conexión)
-    if (b && bloqueada(Q)) Hub.guarda(borradorClave(), null);   // firmada hace más de 24 h: lo que quedara en el aparato no se sube
-    else if (b) { try { const x = JSON.parse(b); if (!Q || (x.guardada || '') > (Q.guardadaQ || Q.guardada || '')) { if (Q && !ADMIN) x.visitas.forEach((y, n) => { const z = Q.visitas[n]; if (z && y.ventaMant && z.cliente === y.cliente) EST_K.forEach(k => { if (z[k]) y[k] = z[k]; }); }); Q = x; cambios = true; programaGuardado(); } else Hub.guarda(borradorClave(), null); } catch (e) {} }
+    const b = await leeBorrador();   // lo que quedó sin subir en este aparato (por ejemplo, sin conexión)
+    if (b && bloqueada(Q)) borraBorrador();   // firmada hace más de 24 h: lo que quedara en el aparato no se sube
+    else if (b) { try { const x = JSON.parse(b); if (!Q || (x.guardada || '') > (Q.guardadaQ || Q.guardada || '')) { if (Q && !ADMIN) x.visitas.forEach((y, n) => { const z = Q.visitas[n]; if (z && y.ventaMant && z.cliente === y.cliente) EST_K.forEach(k => { if (z[k]) y[k] = z[k]; }); }); Q = x; cambios = true; programaGuardado(); } else borraBorrador(); } catch (e) {} }
     if (!Q) Q = nueva();
     if (!Q.tipo) Q.tipo = tipoDe();
     if (!Q.equipo) Q.equipo = equipoDueno();
@@ -566,7 +581,7 @@ Hub.listo.then(async function () {
     if (quitaFirma && Q.firma && ADMIN && PARA) { Q.corregida = new Date().toISOString(); Q.corregidaPor = K.nombreCompleto || Hub.sesion().nombre; }
     else if (quitaFirma && Q.firma) { if (!Q.primeraFirma) Q.primeraFirma = Q.firmada; Q.firma = null; Q.firmada = null; Q.firmadaPor = null; Q.corregida = null; Q.corregidaPor = null; }
     Q.guardada = new Date().toISOString(); delete Q.guardadaQ;
-    Hub.guarda(borradorClave(), JSON.stringify(Q));
+    guardaBorrador(JSON.stringify(Q));
     programaGuardado(); pintaEstado();
   }
   function programaGuardado() { clearTimeout(tAuto); tAuto = setTimeout(() => guarda(false, true), 5000); }   // 5 s: menos escrituras cuando lo usan muchos a la vez
@@ -714,7 +729,7 @@ Hub.listo.then(async function () {
       guardando = false; sinRed = false;
       if (ruta !== `q/${CARP}/${fecha}.json` || QQ !== Q) return true;   // mientras se guardaba se cambió de fecha o de persona: lo de ahora no se toca
       shaQ = sha; baseQ = sinEst(JSON.parse(copia)); ultimoGuardado = Q.guardada;
-      if (JSON.stringify(Q) === copia) { cambios = false; Hub.guarda(borradorClave(), null); } else programaGuardado();
+      if (JSON.stringify(Q) === copia) { cambios = false; borraBorrador(); } else programaGuardado();
       if (conFirma) { aviso('Quiniela firmada y enviada.'); pintaMia(); } else pintaEstado();
       return true;
     } catch (e) {

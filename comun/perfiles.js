@@ -115,7 +115,8 @@
     if (llaves.comunidad) llaves.comunidad.uid = u.uid;
     if (llaves.novedades && webs.novedades === 'ver') { const gr = g.HUB_NOV_GRUPO(u); llaves.novedades.k[gr] = S.novedades.k[gr]; llaves.novedades.grupo = gr; }   // para el voto (un voto por persona; no se guarda quién es)
     if (S.fotos) llaves.fotos = { k: S.fotos };   // fotos de las personas (Juan, 23/11): las ve todo el Hub
-    return { nombre: dispositivo ? u.nombre : u.nombre.split(' ')[0], nombreCompleto: u.nombre, perfil: u.rol || '', admin: webs.hub === 'admin', permisos: webs, llaves };
+    // uid (5.24, seguridad): al refrescar la sesión solo se acepta un llavero de la MISMA persona (ver listo() en nucleo.js)
+    return { uid: u.uid, nombre: dispositivo ? u.nombre : u.nombre.split(' ')[0], nombreCompleto: u.nombre, perfil: u.rol || '', admin: webs.hub === 'admin', permisos: webs, llaves };
   };
   // Teleoperadoras: quién recibe fichas. Las «Teleoperadora» y la «Coordinadora».
   g.HUB_TELE = u => !u.baja && !u.sinAcceso && !!u.webs && ['tele', 'coord'].includes(u.webs.teleoperadoras);

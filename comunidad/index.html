@@ -7,11 +7,11 @@
 <title>Comunidad · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxfvfnbd">
-<script src="../comun/config.js?v=mxfvfnbd"></script>
-<script src="../comun/perfiles.js?v=mxfvfnbd"></script>
-<script src="../comun/nucleo.js?v=mxfvfnbd"></script>
-<script src="../comun/volver.js?v=mxfvfnbd"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxfxim12">
+<script src="../comun/config.js?v=mxfxim12"></script>
+<script src="../comun/perfiles.js?v=mxfxim12"></script>
+<script src="../comun/nucleo.js?v=mxfxim12"></script>
+<script src="../comun/volver.js?v=mxfxim12"></script>
 <style>
 /* Comunidad (Juan, 26/11/2026): opción C, portada y pestañas. Cada pestaña con su color. */
 #app{padding-bottom:90px}
@@ -386,6 +386,8 @@ a.votar.pz-ir svg{width:18px;height:18px}
   if (!Hub.sesion() || !Hub.puede('comunidad')) { location.replace('../index.html'); return; }
   Hub.cabecera('Comunidad', 'comunidad');
   const app = document.getElementById('app'), esc = Hub.esc, ic = Hub.icono;
+  // Seguridad (5.24): un enlace guardado solo vale si es http(s); si no, no se pinta (evita «javascript:» en vídeos y mapa).
+  const urlSegura = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
   const K = Hub.llave('comunidad');
   if (!K || !K.t || !K.k) { app.innerHTML = '<main class="cm"><div class="card vacio"><h1>Comunidad</h1><p>Falta la llave de Comunidad. Vuelve a entrar en el Hub.</p></div></main>'; return; }
   const ED = Hub.permiso('comunidad') === 'editar';
@@ -680,7 +682,7 @@ a.votar.pz-ir svg{width:18px;height:18px}
           <div class="card dato"><span class="di">${s('pin')}</span><div><small>Dónde</small><b>${p.lugar ? esc(p.lugar) : 'Lugar por confirmar'}</b></div></div></div>`
         + pieza + (p.texto ? `<div class="card pad texto" style="margin-bottom:16px">${parrafos(p.texto)}</div>` : '')
         + `<div class="sec-h"><b>Actividades</b></div>` + (p.actividades && p.actividades.length ? `<div class="card lista">${p.actividades.map(a => `<div class="it"><span class="di">${s('estrellas')}</span><div><b>${esc(a)}</b></div></div>`).join('')}</div>` : `<div class="card vacio2">Muy pronto contaremos las actividades.</div>`)
-        + `<div class="sec-h"><b>Vídeos</b></div>` + (p.videos && p.videos.length ? `<div class="card lista">${p.videos.map(v => `<a class="it" href="${esc(v.url)}" target="_blank" rel="noopener"><span class="di">${s('play')}</span><div><b>${esc(v.titulo || 'Vídeo')}</b><small>Se abre en otra pestaña</small></div><span class="fl">${s('flecha')}</span></a>`).join('')}</div>` : `<div class="card vacio2">Los vídeos llegarán aquí.</div>`);
+        + `<div class="sec-h"><b>Vídeos</b></div>` + (p.videos && p.videos.filter(v => urlSegura(v.url)).length ? `<div class="card lista">${p.videos.filter(v => urlSegura(v.url)).map(v => `<a class="it" href="${esc(urlSegura(v.url))}" target="_blank" rel="noopener"><span class="di">${s('play')}</span><div><b>${esc(v.titulo || 'Vídeo')}</b><small>Se abre en otra pestaña</small></div><span class="fl">${s('flecha')}</span></a>`).join('')}</div>` : `<div class="card vacio2">Los vídeos llegarán aquí.</div>`);
     } else {
       h += banda() + pieza + (p.texto ? `<div class="card pad texto">${parrafos(p.texto)}</div>` : '');
     }
@@ -792,7 +794,7 @@ a.votar.pz-ir svg{width:18px;height:18px}
       <div class="card dato"><span class="di">${s('pin')}</span><div><small>Dónde</small><b>${esc(p.lugar || 'Lugar por confirmar')}</b></div></div></div>
     ${(p.puntos || []).length ? `<div class="card lista pz-puntos" style="margin-bottom:12px">${p.puntos.map((x, i) => { const [a, b] = String(x).split('|').map(t => t.trim()), ico = /hora/i.test(a) ? 'reloj' : /lugar|dónde/i.test(a) ? 'pin' : /llegar/i.test(a) ? 'flecha' : 'estrellas'; return `<div class="it" style="--i:${i}"><span class="di">${s(ico)}</span><div><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</div></div>`; }).join('')}</div>` : ''}
     ${p.mapaQ ? `<div class="pz-mapa"><iframe loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${encodeURIComponent(p.mapaQ)}&output=embed" title="Mapa: ${esc(p.lugar || '')}"></iframe></div>` : ''}
-    ${p.mapa ? `<a class="votar pz-ir" href="${esc(p.mapa)}" target="_blank" rel="noopener">${s('pin')}Cómo llegar</a>` : ''}`;
+    ${urlSegura(p.mapa) ? `<a class="votar pz-ir" href="${esc(urlSegura(p.mapa))}" target="_blank" rel="noopener">${s('pin')}Cómo llegar</a>` : ''}`;
   async function activaFiesta(p, main) {
     const z = p.puzzle, caja = main.querySelector('#puzle'), fi = main.querySelector('#fiesta'); if (!caja) return;
     let sac;
