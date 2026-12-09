@@ -93,7 +93,7 @@
     const llaves = g.HUB_LLAVES(webs, S);
     // Quinielas: cada persona lleva además SU llave (u.qk), con la que relee sus propias quinielas, y su identificador.
     const equipo = g.HUB_EQUIPO_DE(u);
-    if (llaves.quinielas && ['rellenar', 'todas', 'jefe'].includes(webs.quinielas)) Object.assign(llaves.quinielas, { propia: u.qk || null, uid: u.uid, nombreCompleto: u.nombre, tipo: u.tipo || '', equipoPropio: equipo });   // tipo: la quiniela cambia según sea (VIP, instalador)
+    if (llaves.quinielas && ['rellenar', 'todas', 'jefe'].includes(webs.quinielas)) Object.assign(llaves.quinielas, { propia: u.qk || null, uid: u.uid, nombreCompleto: u.nombre, tipo: u.tipo || '', equipoPropio: equipo, ...(u.quinielaVip ? { vip: true } : {}) });   // tipo: la quiniela cambia según sea (VIP, instalador)
     if (llaves.quinielas && webs.quinielas === 'jefe') {   // Jefe: solo su equipo (su llave de equipo y su lista)
       const Q = S.quinielas || {};
       Object.assign(llaves.quinielas, { equipoJefe: equipo, privEq: (Q.privEq || {})[equipo] || null,
@@ -110,7 +110,7 @@
     }
     // Compañero de coche (Juan, 30/11): los nombres de su equipo, y nada más, para elegir con quién va
     if (llaves.quinielas && ['rellenar', 'jefe'].includes(webs.quinielas)) { const Q = S.quinielas || {};
-      llaves.quinielas.companeros = (Q.equipo || []).concat(Q.jefes || []).filter(m => m.equipo === equipo && m.uid !== u.uid).map(m => m.nombre); }
+      llaves.quinielas.companeros = (Q.equipo || []).concat(Q.jefes || []).filter(m => m.equipo === equipo && m.uid !== u.uid && !m.base).map(m => m.nombre); }
     if (llaves.teleoperadoras) llaves.teleoperadoras.yo = g.HUB_TELE(u) ? { uid: u.uid, nombre: u.nombre, tk: u.tk || null } : null;
     if (llaves.comunidad) llaves.comunidad.uid = u.uid;
     if (llaves.novedades && webs.novedades === 'ver') { const gr = g.HUB_NOV_GRUPO(u); llaves.novedades.k[gr] = S.novedades.k[gr]; llaves.novedades.grupo = gr; }   // para el voto (un voto por persona; no se guarda quién es)
@@ -135,6 +135,10 @@
       S.quinielas.equipo = usuarios.filter(u => !u.baja && u.webs && u.webs.quinielas === 'rellenar').map(ficha);
       // jefes de equipo: el admin también puede rellenarles la quiniela (Juan, 24/11), aunque no salgan en la lista de quién la debe enviar
       S.quinielas.jefes = usuarios.filter(u => !u.baja && u.webs && u.webs.quinielas === 'jefe').map(ficha);
+      // Quiniela VIP además de la suya (Juan, 09/12: José Antonio Cepas). Sale como «Nombre (VIP)», equipo VIP, con su misma llave propia.
+      // Va con los jefes: se puede rellenar, pero no sale en la lista de quién la debe enviar cada día.
+      for (const u of usuarios) if (!u.baja && u.quinielaVip && u.webs && ['rellenar', 'jefe'].includes(u.webs.quinielas))
+        S.quinielas.jefes.push({ uid: u.uid + '#vip', base: u.uid, nombre: u.nombre + ' (VIP)', rol: u.rol || '', tipo: 'VIP', equipo: 'VIP', qk: u.qk });
       // Bajas (Juan, 01/12): lo suyo se sigue viendo, marcado como baja, hasta que en ACCESOS se oculte
       S.quinielas.bajas = usuarios.filter(u => u.baja && u.qk).map(u => ({ ...ficha(u), baja: u.baja, oculta: !!u.oculta }));
       // Instaladores de ahora y de antes (u.inst: lo ha sido), para VENTAS DE MANTENIMIENTO. Sin llaves personales.
