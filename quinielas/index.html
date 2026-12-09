@@ -12,11 +12,11 @@
 <title>Quinielas · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxfztod0">
-<script src="../comun/config.js?v=mxfztod0"></script>
-<script src="../comun/perfiles.js?v=mxfztod0"></script>
-<script src="../comun/nucleo.js?v=mxfztod0"></script>
-<script src="../comun/volver.js?v=mxfztod0"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxg06br4">
+<script src="../comun/config.js?v=mxg06br4"></script>
+<script src="../comun/perfiles.js?v=mxg06br4"></script>
+<script src="../comun/nucleo.js?v=mxg06br4"></script>
+<script src="../comun/volver.js?v=mxg06br4"></script>
 <script src="articulos.js"></script>
 <style>
 .chip-baja{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--bad-soft);color:var(--bad);white-space:nowrap;vertical-align:middle}
@@ -1037,7 +1037,7 @@ Hub.listo.then(async function () {
       c.querySelector('#todoImp').onclick = e => imprimeQuinielas(conQ, e.currentTarget);
     }
     c.querySelectorAll('.fila-c').forEach(b => b.onclick = () => { const f = filas[+b.dataset.i]; if (f.rs) { comFiltro = f.x.nombre; vistaDia(); } else if (f.q) detalle(f.q); });
-    c.querySelectorAll('.avq[data-n]').forEach(a => Hub.foto(a.dataset.n).then(u => { if (u) a.innerHTML = `<img src="${u}" alt="">`; }));
+    c.querySelectorAll('.avq[data-n]').forEach(a => Hub.foto(a.dataset.n.replace(/ \(VIP\)$/, '')).then(u => { if (u) a.innerHTML = `<img src="${u}" alt="">`; }));
   }
   const resTexto = (q, v) => esInst(q) ? [RES_INST[v.resultado] || '', v.ventaMant && 'venta de mantenimiento' + (v.mantImporte ? ' (' + esc(mantTxt(v.mantImporte)) + ')' : '')].filter(Boolean).join(' · ')
     : resultadosDe(v).map(r => RES[r]).join(' + ') + (v.resultado === 'venta' ? (v.estado === 'pte' ? ' · Venta pendiente' : ' · Cerrada') : '');
