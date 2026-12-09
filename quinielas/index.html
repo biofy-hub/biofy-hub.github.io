@@ -12,11 +12,11 @@
 <title>Quinielas · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxg06br4">
-<script src="../comun/config.js?v=mxg06br4"></script>
-<script src="../comun/perfiles.js?v=mxg06br4"></script>
-<script src="../comun/nucleo.js?v=mxg06br4"></script>
-<script src="../comun/volver.js?v=mxg06br4"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxg0qtiu">
+<script src="../comun/config.js?v=mxg0qtiu"></script>
+<script src="../comun/perfiles.js?v=mxg0qtiu"></script>
+<script src="../comun/nucleo.js?v=mxg0qtiu"></script>
+<script src="../comun/volver.js?v=mxg0qtiu"></script>
 <script src="articulos.js"></script>
 <style>
 .chip-baja{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--bad-soft);color:var(--bad);white-space:nowrap;vertical-align:middle}
@@ -178,7 +178,7 @@ table.t tr.dia{display:table-row}
 table.t tr.dia td.dl{text-align:center;font-size:10px;letter-spacing:.2px;padding:4px 3px;white-space:nowrap}
 /* Hojas a mano (Juan, 26/11): cada origen con su color para distinguir Registros móviles y MKT */
 /* Desde el 30/11, en todas las hojas: un color por origen, casillas marcadas y cabecera fija al bajar */
-.og-reg{--og:#2968fe}.og-mkt{--og:#8b5cf6}.og-aut{--og:#16a34a}.og-gui{--og:#e08a00}.og-vip{--og:#db2777}.og-vib{--og:#0891b2}.og-man{--og:#0d9488}.og-nul{--og:#dc2626}
+.og-reg{--og:#2968fe}.og-mkt{--og:#8b5cf6}.og-aut{--og:#16a34a}.og-gui{--og:#e08a00}.og-vip{--og:#db2777}.og-vib{--og:#0891b2}.og-man{--og:#0d9488}.og-nul{--og:#dc2626}.og-tot{--og:#0f1b3d}
 table.hoja-t th[class*="og-"]{background:color-mix(in srgb,var(--og) 17%,var(--surface));color:color-mix(in srgb,var(--og) 72%,var(--ink))}
 table.hoja-t td[class*="og-"]{background:color-mix(in srgb,var(--og) 6%,var(--surface))}
 table.t.hoja-t tr.dia td.dl[class*="og-"]{background:color-mix(in srgb,var(--og) 17%,var(--surface));color:color-mix(in srgb,var(--og) 72%,var(--ink))}
@@ -1166,7 +1166,8 @@ Hub.listo.then(async function () {
   const contar = (q, f) => q ? q.visitas.filter(f).length : 0;
   const nVentas = (q, f) => q ? q.visitas.filter(f).flatMap(ventasDe).length : 0;
   const hojaOrigenes = (os, conf) => os.flatMap(o => (conf ? [['conf', 'Conf']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: o, s: t, v: q => r === 'venta' ? nVentas(q, x => x.origen === o) : contar(q, x => x.origen === o && tiene(x, r)) })))
-    .concat([{ g: 'Total ventas', s: '', v: q => nVentas(q, () => true) }]);
+    // TOTAL (Juan, 09/12): cada dato sumando todos los orígenes (antes solo «Total ventas», que ahora es su «Vent»)
+    .concat((conf ? [['conf', 'Conf']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: 'TOTAL', s: t, v: q => r === 'venta' ? nVentas(q, () => true) : contar(q, x => tiene(x, r)) })));   // todas las visitas, como el «Total ventas» de antes
   // Dispositivos de los instaladores (Juan, 01/12): no suman «Otro…» (lo escrito a mano), desincrustadores ni enfriadores
   const CUENTAN = new Set((window.QN_ARTICULOS || []).filter(([c]) => !['Desincrustador', 'Enfriador'].includes(c)).flatMap(([, ps]) => ps.map(p => p.n)));
   const pct = (g, a, b) => ({ g, s: '%', pct: [a, b] });
@@ -1181,18 +1182,18 @@ Hub.listo.then(async function () {
       const grupo = (g, es) => { const ced = cols.length; ceds.push(ced); const n = (t, f) => cols.push({ g, s: t, v: q => contar(q, x => es(x) && f(x)) }), por = (t, f) => { n(t, f); cols.push(pct(g, cols.length - 1, ced)); };
         n('CED', () => true); n('Mant', x => tiene(x, 'mant')); por('Nul', x => tiene(x, 'nulo')); por('No loc', x => tiene(x, 'noloc')); por('Pend', x => tiene(x, 'pend')); por('Demo', x => tiene(x, 'demo')); por('Vent', x => tiene(x, 'venta')); };
       grupo('Nuevos', x => x.cliTipo === 'nuevo'); grupo('Antiguos', x => x.cliTipo === 'antiguo');
-      cols.push({ g: 'Total ventas', s: 'N.º', v: q => contar(q, x => x.cliTipo && tiene(x, 'venta')) }, { g: 'Total ventas', s: '%', pct: [cols.length, ceds] });
+      grupo('TOTAL', x => !!x.cliTipo);   // Juan, 09/12: cada dato de nuevos + antiguos (antes solo «Total ventas», que ahora es su «Vent»)
       return cols;
     }, texto: 'Sale sola de las quinielas de los consultores técnicos, como su cuadro: clientes nuevos y antiguos. CED son todas las visitas; Pend, las que acaban en «Pendiente» (no son las ventas pendientes); Demo y Ventas, lo marcado en cada una; los porcentajes son sobre CED.' },
     inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro. En Dispositivos no suman los desincrustadores, los enfriadores ni lo escrito a mano en «Otro». En Venta mantenimiento solo suman las activadas. Recogidas: las visitas de tipo «Recogida» (lo recogido no suma en Dispositivos).', cols: () => [
       { g: 'Instalaciones', s: '', v: q => q ? q.visitas.length : 0 },
       { g: 'Nulos', s: 'N.º', v: q => contar(q, x => x.resultado === 'nulo') }, pct('Nulos', 1, 0),
-      { g: 'Realizadas', s: 'N.º', v: q => contar(q, x => x.resultado === 'hecha') }, pct('Realizadas', 3, 0),
+      { g: 'Recogidas', s: '', v: q => contar(q, x => x.trabajo === 'Recogida') },   // Juan, 02/12; antes de «Realizadas» desde el 09/12 (menos importancia)
+      { g: 'Realizadas', s: 'N.º', v: q => contar(q, x => x.resultado === 'hecha') }, pct('Realizadas', 4, 0),
       { g: 'Dispositivos', s: '', v: q => q ? q.visitas.reduce((t, x) => t + (x.articulos || []).filter(a => CUENTAN.has(a.nombre)).length, 0) : 0 },   // como en el cuadro (allí se escribe el aparato: Voqua…)
-      { g: 'Venta mantenimiento', s: 'N.º', v: q => contar(q, x => x.ventaMant && x.mantEstado === 'act') }, pct('Venta mantenimiento', 6, 0),
-      { g: 'Recogidas', s: '', v: q => contar(q, x => x.trabajo === 'Recogida') }] },   // Juan, 02/12
-    tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat([{ g: 'Total', s: '', suma: [4, 9] }]), texto: '«Registros móviles» se rellena sola desde TELEOPERADORAS al dar el OK y se puede corregir; MKT, a mano. Total = producidas de Registros móviles + MKT.' },
-    mail: { nombre: 'Mailing', manual: true, cols: () => MANUAL_MAIL.concat([{ g: 'Total', s: '', suma: [5, 11] }]), texto: 'La rellena la coordinadora de mailing. Total = ventas de MKT + Demos com.' }
+      { g: 'Venta mantenimiento', s: 'N.º', v: q => contar(q, x => x.ventaMant && x.mantEstado === 'act') }, pct('Venta mantenimiento', 7, 0)] },
+    tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat(['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map((s, i) => ({ g: 'TOTAL', s, suma: [i, i + 5] }))), texto: '«Registros móviles» se rellena sola desde TELEOPERADORAS al dar el OK y se puede corregir; MKT, a mano. TOTAL = Registros móviles + MKT, dato a dato (se calcula solo).' },
+    mail: { nombre: 'Mailing', manual: true, cols: () => MANUAL_MAIL.concat(['CED', 'NUL', 'ERR', 'NO LOC', 'DEMO', 'VENT'].map((s, i) => ({ g: 'TOTAL', s, suma: [i, i + 6] }))), texto: 'La rellena la coordinadora de mailing. TOTAL = MKT + Demos com, dato a dato (se calcula solo).' }
   };
   // De qué hoja es cada quiniela: por el equipo de su dueño (o, en las antiguas, por su tipo)
   const hojaDeQ = q => { const e = q.equipo || ''; const t = q.tipo || '';
@@ -1202,7 +1203,7 @@ Hub.listo.then(async function () {
   const hojasVisibles = () => COORD ? [COORD] : GLOBAL ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'] : JEFE && K.verHojas ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'].filter(h => K.verHojas.includes(h)) : JEFE && K.equipoJefe ? [hojaDeEquipo(K.equipoJefe)] : ['com'];
   const puedeEditar = h => HOJAS_DEF[h].manual && (COORD === h || ADMIN);
   const OG_HOJA = { 'Registros móviles': 'og-reg', 'MKT': 'og-mkt', 'Autocaptado': 'og-aut', 'VIP': 'og-vip', 'VIP Biofy': 'og-vib', 'VIP Especial': 'og-gui', 'Mantenimiento': 'og-man', 'Demos com': 'og-aut',
-    'Nuevos': 'og-reg', 'Antiguos': 'og-man', 'Instalaciones': 'og-reg', 'Nulos': 'og-nul', 'Realizadas': 'og-aut', 'Dispositivos': 'og-gui', 'Demos': 'og-mkt', 'Venta mantenimiento': 'og-man' };
+    'Nuevos': 'og-reg', 'Antiguos': 'og-man', 'Instalaciones': 'og-reg', 'Nulos': 'og-nul', 'Realizadas': 'og-aut', 'Dispositivos': 'og-gui', 'Demos': 'og-mkt', 'Venta mantenimiento': 'og-man', 'TOTAL': 'og-tot' };
   // Mailing (Juan, 01/12): estas dos personas salen de la hoja desde diciembre; los días anteriores se conservan
   const HASTA_HOJA = { mail: { '00057c0c6ade': '2026-11-30', 'e753eac60e5f': '2026-11-30' } };
   const sale = (p, d) => !p.hasta || d <= p.hasta;
