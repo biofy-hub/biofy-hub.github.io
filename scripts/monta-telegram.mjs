@@ -31,7 +31,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # Horarios (Juan, 09/12): cron-job.org lo lanza a las 21:00 y el horario de GitHub queda de respaldo.
+      # Si el resumen de ese día ya salió (marca en la caché), no se repite.
+      - name: Qué día toca
+        id: decide
+        env:
+          RESUMEN: si
+          SOLO_FECHA: si
+          CRON: \${{ github.event.schedule }}
+          MODO: \${{ inputs.modo }}
+        run: |
+          cat > "$RUNNER_TEMP/resumen.mjs" <<'FIN_PROGRAMA'
+${prog.trimEnd().split('\n').map(l => l ? '          ' + l : '').join('\n')}
+          FIN_PROGRAMA
+          node "$RUNNER_TEMP/resumen.mjs"
+      - name: ¿Ya salió?
+        id: salio
+        if: steps.decide.outputs.fecha != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: marca-telegram
+          key: telegram-\${{ steps.decide.outputs.fecha }}
+          lookup-only: true
       - name: Resumen
+        if: steps.decide.outputs.fecha == '' || steps.salio.outputs.cache-hit != 'true'
         env:
           RESUMEN: si
           CRON: \${{ github.event.schedule }}
@@ -45,6 +68,15 @@ jobs:
 ${prog.trimEnd().split('\n').map(l => l ? '          ' + l : '').join('\n')}
           FIN_PROGRAMA
           node "$RUNNER_TEMP/resumen.mjs"
+      - name: Marcar como enviado
+        if: steps.decide.outputs.fecha != '' && steps.salio.outputs.cache-hit != 'true'
+        run: mkdir -p marca-telegram && date -u > marca-telegram/enviado
+      - name: Guardar la marca
+        if: steps.decide.outputs.fecha != '' && steps.salio.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: marca-telegram
+          key: telegram-\${{ steps.decide.outputs.fecha }}
 `;
 writeFileSync(process.argv[2] + '/.github/workflows/instaladores.yml', yml);
 console.log('Escrito');

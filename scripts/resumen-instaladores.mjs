@@ -3,7 +3,7 @@
    va ahí, y no en un archivo suelto, porque la llave del almacén (que lleva cada persona de QUINIELAS) no puede cambiar los workflows.
    Se copia con scripts/monta-telegram.mjs. Lee las quinielas con la llave del equipo Instaladores: no puede abrir las de otros equipos.
    No escribe en el registro de GitHub ningún dato de las quinielas. */
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, appendFileSync } from 'node:fs';
 import { webcrypto as crypto } from 'node:crypto';
 
 const u8 = s => new Uint8Array(Buffer.from(s, 'base64'));
@@ -82,7 +82,16 @@ export function prevista(cron, ahora) { const d = new Date(ahora); d.setUTCHours
 export const diaDe = ahora => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(ahora - 4 * 3600e3));   // aunque arranque pasada la medianoche
 
 export async function main(E) {
-  const tg = async (metodo, cuerpo) => {
+  // Horarios (Juan, 09/12): cron-job.org lo lanza a las 21:00 (modo «enviar») y GitHub sigue de respaldo.
+  // Esta pasada solo dice de qué día sería el resumen, para que el flujo mire si ya salió y no lo repita.
+  if (E.SOLO_FECHA === 'si') {
+    if (E.MODO === 'quien' || E.MODO === 'prueba') return;
+    if (!E.MODO && !toca(E.CRON || '', prevista(E.CRON || '0 20', Date.now()))) return;
+    const f = E.MODO ? diaDe(Date.now()) : diaDe(prevista(E.CRON, Date.now()));
+    if (E.GITHUB_OUTPUT) appendFileSync(E.GITHUB_OUTPUT, `fecha=${f}\n`);
+    return console.log('Resumen del día', f);
+  }
+  const tg =async (metodo, cuerpo) => {
     const r = await fetch(`https://api.telegram.org/bot${E.TELEGRAM_TOKEN}/${metodo}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) }).catch(() => null);
     if (!r || !r.ok) throw new Error('Telegram no responde bien: ' + (r ? r.status : 'sin conexión'));
     return (await r.json()).result;
