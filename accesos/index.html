@@ -7,11 +7,11 @@
 <title>Accesos · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxg6oox2">
-<script src="../comun/config.js?v=mxg6oox2"></script>
-<script src="../comun/perfiles.js?v=mxg6oox2"></script>
-<script src="../comun/nucleo.js?v=mxg6oox2"></script>
-<script src="../comun/volver.js?v=mxg6oox2"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxg721i7">
+<script src="../comun/config.js?v=mxg721i7"></script>
+<script src="../comun/perfiles.js?v=mxg721i7"></script>
+<script src="../comun/nucleo.js?v=mxg721i7"></script>
+<script src="../comun/volver.js?v=mxg721i7"></script>
 <style>
 .lista .it .chip-baja{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--bad-soft);color:var(--bad)}
 .ac-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 22px}
@@ -316,12 +316,22 @@ Hub.listo.then(async function () {
     reg.historial = (reg.historial || []).concat(lineas.map(que => ({ fecha: hoy(), quien: Hub.sesion().nombre, que }))).slice(-100);
     bt.disabled = true; bt.textContent = 'Publicando…';
     try {
-      await Hub.accesos.publica(reg);
+      const publicado = await Hub.accesos.publica(reg);
       original = JSON.parse(JSON.stringify(reg));
+      // 5.34 (Juan, 09/12): avisa de cuándo está de verdad en línea (José Luis miró antes de que llegara)
+      (async () => {
+        const fin = Date.now() + 10 * 60e3, quiere = publicado && publicado.build;
+        while (quiere && Date.now() < fin) {
+          await new Promise(r => setTimeout(r, 10e3));
+          try { const r = await fetch(Hub.raiz + 'comun/llaveros.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok && (await r.json()).build === quiere) {
+            const e = document.getElementById('pubEstado'); if (e) e.textContent = '✅ Ya está en línea. Quien tenga el Hub abierto lo verá al volver a la pestaña o al recargar la página.'; return; } } catch (x) {}
+        }
+        const e = document.getElementById('pubEstado'); if (e) e.textContent = 'Sigue tardando más de lo normal. Espera unos minutos y pide a la persona que recargue la página.';
+      })();
       const nuevas = Object.values(claves); claves = {};
       vista();
       dlg.innerHTML = `<form class="dc" method="dialog"><h2>Publicado</h2>
-        <p>En un minuto los cambios están para todos. Quien esté dentro los verá la próxima vez que abra el Hub o recargue.</p>
+        <p id="pubEstado">⏳ Llegando a todos… GitHub suele tardar entre 1 y 3 minutos. No cierres esta ventana si quieres ver cuándo está.</p>
         ${nuevas.length ? `<div class="aviso">${icono('llave')}<div>Apunta ahora ${nuevas.length === 1 ? 'esta contraseña' : 'estas contraseñas'} en el Excel ADMIN GRUPO ENGLOBA. Por seguridad <u>no ${nuevas.length === 1 ? 'se vuelve' : 'se vuelven'} a ver</u>: el Hub no ${nuevas.length === 1 ? 'la' : 'las'} guarda.</div></div>
           ${nuevas.map(c => `<div class="clave"><span class="quien">${esc(c.nombre)}${c.usuario ? `<br><small>Usuario: ${esc(c.usuario)}</small>` : ''}</span><code>${esc(c.pw)}</code><button class="btn sec chico" type="button" data-c="${esc(c.pw)}">Copiar</button></div>`).join('')}` : ''}
         <div class="acciones"><div class="der"><button class="btn chico" type="submit">${nuevas.length ? 'Ya las he apuntado' : 'Vale'}</button></div></div></form>`;
