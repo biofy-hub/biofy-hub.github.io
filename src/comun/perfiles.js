@@ -15,7 +15,7 @@
   // Hojas de producción que puede ver un jefe, elegidas en ACCESOS (Juan, 30/11). Sin elegir ninguna: la de su equipo, como siempre.
   g.HUB_VER_HOJAS = { cor: { nombre: 'Comerciales Córdoba', hoja: 'com', equipo: 'Córdoba' }, ali: { nombre: 'Comerciales Alicante', hoja: 'com', equipo: 'Alicante' }, vip: { nombre: 'VIP', hoja: 'vip', equipo: 'VIP' },
     tec: { nombre: 'Consultores técnicos', hoja: 'tec', equipo: 'Consultores técnicos' }, inst: { nombre: 'Instaladores', hoja: 'inst', equipo: 'Instaladores' }, tel: { nombre: 'Teleoperadoras', hoja: 'tel' }, mail: { nombre: 'Mailing', hoja: 'mail' } };
-  // Formularios con acceso elegido (Juan, 09/12): solo los ve quien tenga su casilla marcada en ACCESOS (y quien diga su "soloPara").
+  // Formularios con acceso elegido (Juan, 09/12): solo los ve quien tenga su casilla marcada en ACCESOS (y los uid de su "siempreVen").
   // Al añadir un formulario así, se pone aquí su id (el nombre de su .json en ~/formularios/forms) y su nombre.
   g.HUB_FORMS_ELEGIDOS = { 'consultor-tecnico': 'Aspirantes a Consultor Técnico' };
   // permiso → perfiles posibles, de menos a más. El primero de cada lista es el más limitado.

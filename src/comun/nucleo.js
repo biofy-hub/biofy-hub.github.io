@@ -121,19 +121,32 @@
     try { const r = await fetch(RAIZ + 'comun/llaveros.json?t=' + Date.now(), { cache:'no-store' }); if (r.ok) LL = await r.json(); } catch (e) {}
     if (!LL) return;   // sin conexión: se sigue con la sesión que hay
     window.HUB_BUILD = LL.build; window.HUB_LLAVEROS = LL.llaveros || {};
+    await sesionAlDia(LL);
+  })();
+  // 5.34 (Juan, 09/12: «que no nos vuelva a pasar»): quien ya tiene el Hub abierto también recibe los cambios de ACCESOS
+  // al volver a la pestaña (como mucho, una comprobación por minuto). Solo pone al día SU sesión: no toca LL, que el panel
+  // de Accesos usa para saber si otra persona ha cambiado los accesos mientras tanto.
+  let ultimaComprobacion = Date.now();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || Date.now() - ultimaComprobacion < 60e3 || !sesion()) return;
+    ultimaComprobacion = Date.now();
+    try { const r = await fetch(RAIZ + 'comun/llaveros.json?t=' + Date.now(), { cache:'no-store' }); if (r.ok) await sesionAlDia(await r.json()); } catch (e) {}
+  });
+  async function sesionAlDia(N) {
     const s = sesion();
-    if (!s || s.build === window.HUB_BUILD) return;
+    if (!s || !N || s.build === N.build) return;
+    const LLAVEROS = N.llaveros || {};
     const recordar = !!(ls() && ls().getItem(K('sesion')));
-    let llave = s.llave || s.id, b = (window.HUB_LLAVEROS || {})[llave], txt = null;
+    let llave = s.llave || s.id, b = LLAVEROS[llave], txt = null;
     if (b && s.k) txt = await abreConB64(s.k, b);
     // Si le han puesto usuario (o se lo han cambiado), su llavero cambia de sitio: se busca el que abre su llave.
     // Seguridad (5.24): solo vale un llavero de la MISMA persona (mismo uid; en sesiones de antes de la 5.24, mismo nombre completo).
     // Antes valía «cualquiera que abriera»: con dos personas con la misma contraseña, una baja pasaba a ser la sesión de la otra.
     const mismaPersona = t => { try { const o = JSON.parse(t); return s.uid ? o.uid === s.uid : (!!s.nombreCompleto && o.nombreCompleto === s.nombreCompleto); } catch (e) { return false; } };
-    if (!txt && s.k) for (const [kk, bb] of Object.entries(window.HUB_LLAVEROS || {})) { const t = await abreConB64(s.k, bb); if (t && mismaPersona(t)) { txt = t; llave = kk; break; } }
+    if (!txt && s.k) for (const [kk, bb] of Object.entries(LLAVEROS)) { const t = await abreConB64(s.k, bb); if (t && mismaPersona(t)) { txt = t; llave = kk; break; } }
     if (!txt) { salirSinIr(); return; }
-    guardaSesion({ ...JSON.parse(txt), id: s.id, llave, k: s.k, build: window.HUB_BUILD, exp: s.exp }, recordar);
-  })();
+    guardaSesion({ ...JSON.parse(txt), id: s.id, llave, k: s.k, build: N.build, exp: s.exp }, recordar);
+  }
   function sesion() {
     for (const st of [ss(), ls()]) {
       if (!st) continue;
