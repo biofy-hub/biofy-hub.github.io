@@ -105,6 +105,8 @@ function HUB_ACCESO(){const k=Hub.llave('pizarra');return k?{read:k.read,write:k
 {
   const h = readFileSync('/Users/diseno/panel-comercial/src/v3.html', 'utf8').split('__LOGO_W__').join(b64(LOGO_W)).split('__LOGO__').join(b64(LOGO));
   modulo('dashboard', h, [
+    // Librería de Excel arreglada, 0.20.3 (seguridad, 10/12): solo está en la web de SheetJS, así que se usa la copia del Hub (la misma que TELEOPERADORAS)
+    ['<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>', '<script src="../teleoperadoras/lib/xlsx.full.min.js"></script>'],
     ['const CLOUD=/*__CLOUD__*/null;', 'const CLOUD=' + JSON.stringify({ owner: DB.owner, repo: DB.repo, branch: DB.branch || 'main', dir: DB.dir || 'versiones', jefes: [], admins: [] }) + `;
 // Biofy Hub: la llave sale del llavero de la persona (jefe: ver y guardar; admin: además renombrar y borrar)
 function HUB_ACCESO(){const k=Hub.llave('dashboard');return k?{read:k.read,write:k.write||null,role:k.role}:null;}`],

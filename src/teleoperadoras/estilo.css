@@ -99,3 +99,14 @@ textarea.nota{height:auto;min-height:72px;resize:vertical;line-height:1.45;paddi
 .chip.toc{background:transparent;color:var(--ink-3);border:1px solid var(--line);font-weight:600}
 b.toc{color:var(--ink-3);font-weight:600}
 .mini.verp{margin-left:8px;font-size:11.5px;padding:2px 9px;vertical-align:middle}
+/* Ruta: fecha trabajada editable, nota por pueblo y vista Excel (Juan, 10/12) */
+.cabR{align-items:center;min-width:0;max-width:100%}.cabR>.tabs{min-width:0;max-width:100%}main:has(.xls){max-width:1320px}.fecR{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--ink);padding:4px 6px;max-width:150px;cursor:pointer}
+.trut .pu small.obsP{font-style:italic;font-weight:500;color:var(--ink-2);white-space:normal;max-width:280px;margin-top:2px}.accR{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.trut tr.obsf td{background:var(--s2)!important;text-align:left}.obsE{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.obsE textarea{flex:1 1 320px;height:auto;min-height:62px;padding:10px 12px;resize:vertical;font:inherit;font-weight:500;white-space:normal}.obsE>div{display:flex;gap:8px;align-items:center}
+.xlsw{border-radius:6px}.xls{border-collapse:collapse;font-size:13px;font-family:Aptos,Calibri,Arial,sans-serif}.xls th,.xls td{border:1px solid var(--line-2);padding:4px 8px;text-align:right;white-space:nowrap;border-radius:0}.xls td.tx{text-align:left}
+.xls thead th{background:var(--s2);color:var(--ink-3);font-weight:600;font-size:12px;text-align:center;position:sticky;top:0;z-index:1}.xls thead tr+tr th{top:25px}.xls thead th.h{color:var(--ink);font-weight:700;background:var(--s3)}
+.xls .nf{background:var(--s2);color:var(--ink-3);font-weight:500;font-size:12px;text-align:center;min-width:34px;position:sticky;left:0;z-index:2}
+.xls tbody tr.hecho td{background:color-mix(in srgb,var(--good) 12%,var(--surface))}.xls tbody tr.aqui td{background:color-mix(in srgb,var(--rc) 20%,var(--surface));font-weight:700}
+.xls input{border:0;background:transparent;font:inherit;color:inherit;padding:2px 0;width:100%;min-width:170px}.xls .fecR{border:0;background:transparent;padding:0;min-width:0;width:auto;font-weight:inherit}.xls input:focus{outline:2px solid #217346;outline-offset:2px}
+.xls tfoot td,.xls tfoot th{font-weight:700;background:var(--s2)}
+@media(max-width:700px){.cabR{width:100%;margin:0}.trut tbody tr.obsf{display:block}.trut tbody tr.obsf td{display:block}.accR{flex-direction:row;flex-wrap:wrap;justify-content:flex-end}}
