@@ -50,7 +50,7 @@ const limpiaTel = t => String(t || '').replace(/\D/g, '').replace(/^(?:00)?34(?=
 const sin = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function ficha(l, form, cuenta) {
   const v = {}; for (const c of l.field_data || []) v[c.name] = limpia((c.values || []).join(', '));
-  const k = re => Object.keys(v).find(n => re.test(sin(n))), usa = new Set();
+  const k = re => Object.keys(v).find(n => re.test(sin(n).replace(/\s+/g, '_'))), usa = new Set();   // «full name» y «full_name» valen igual (10/12)
   const toma = re => { const n = k(re); if (n) { usa.add(n); return v[n]; } return ''; };
   const nombre = toma(/^full_?name$|nombre_?(y_?)?apellidos?|^nombre$/) || [toma(/^first_?name$/), toma(/^last_?name$/)].filter(Boolean).join(' ');
   const tel = limpiaTel(toma(/phone|telefono|movil/));
@@ -59,7 +59,9 @@ function ficha(l, form, cuenta) {
   const resp = Object.fromEntries(Object.entries(v).filter(([n]) => !usa.has(n)));
   return {
     id: 'mt' + l.id, ref: l.id, nombre, tels: esTel(tel) ? [tel] : [], cp: cp ? cp.padStart(5, '0') : '', poblacion, provincia,
-    meta: { cuenta, t: hora(l.created_time), camp: l.campaign_name || '', conj: l.adset_name || '', anuncio: l.ad_name || '', form: form.name, plat: l.platform === 'ig' ? 'Instagram' : l.platform === 'fb' ? 'Facebook' : (l.platform || ''), org: !!l.is_organic, resp, telMal: esTel(tel) ? '' : tel }
+    meta: { cuenta, t: hora(l.created_time), camp: l.campaign_name || '', conj: l.adset_name || '', anuncio: l.ad_name || '', form: form.name,
+      ids: { camp: l.campaign_id || '', conj: l.adset_id || '', anuncio: l.ad_id || '', form: form.id },   // para cruzar con el gasto en el DASHBOARD (Juan, 10/12)
+      plat: l.platform === 'ig' ? 'Instagram' : l.platform === 'fb' ? 'Facebook' : (l.platform || ''), org: !!l.is_organic, resp, telMal: esTel(tel) ? '' : tel }
   };
 }
 
@@ -101,7 +103,7 @@ async function pasada(env, repasar) {
   const desde = Math.floor(new Date(E.ult).getTime() / 1000) - 600, vistos = new Set(E.vistos || []);   // 10 minutos de margen; los repetidos se saltan por su número
   const nuevos = { BIOFY: [], Aquasimply: [] }; let ult = E.ult;
   for (const form of E.forms) {
-    const ls = await todo(env, form.id + '/leads', { access_token: tk[form.page] || env.META_TOKEN, limit: 100, fields: 'id,created_time,field_data,campaign_name,adset_name,ad_name,platform,is_organic',
+    const ls = await todo(env, form.id + '/leads', { access_token: tk[form.page] || env.META_TOKEN, limit: 100, fields: 'id,created_time,field_data,campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,platform,is_organic',
       filtering: JSON.stringify([{ field: 'time_created', operator: 'GREATER_THAN', value: desde }]) });
     for (const l of ls) {
       if (vistos.has(l.id)) continue;
