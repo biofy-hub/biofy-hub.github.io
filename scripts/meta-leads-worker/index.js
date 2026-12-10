@@ -25,8 +25,11 @@ async function lee(env, p) {
   const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/contents/${p}?ref=main`, { headers: HG(env) });
   if (r.status === 404) return { sha: null, dato: null };
   if (!r.ok) throw new Error(`No se puede leer ${p} (${r.status})`);
-  const j = await r.json(); if (!j.content) throw new Error(`${p} es demasiado grande`);
-  return { sha: j.sha, dato: await abre(env, u8(j.content.replace(/\n/g, ''))) };
+  // El «content» de esta respuesta no vale: a veces GitHub toma el archivo cifrado por texto y lo devuelve convertido (10/12, 18:50).
+  // Se baja el archivo crudo por su sha, como hace el módulo (almacen.js).
+  const { sha } = await r.json(), b = await fetch(`https://api.github.com/repos/${env.GH_REPO}/git/blobs/${sha}`, { headers: { ...HG(env), Accept: 'application/vnd.github.raw+json' } });
+  if (!b.ok) throw new Error(`No se puede leer ${p} (${b.status})`);
+  return { sha, dato: await abre(env, new Uint8Array(await b.arrayBuffer())) };
 }
 async function escribe(env, p, dato, sha) {
   const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/contents/${p}`, { method: 'PUT', headers: HG(env), body: JSON.stringify({ message: '·', branch: 'main', content: b64(await cierra(env, dato)), ...(sha ? { sha } : {}) }) });
