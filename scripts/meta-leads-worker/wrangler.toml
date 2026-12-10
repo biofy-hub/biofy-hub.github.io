@@ -1,0 +1,11 @@
+# Leads de Meta → TELEOPERADORAS (Hub 6.0, Juan, 10/12/2026). Se publica con: npx wrangler deploy
+name = "biofy-meta-leads"
+main = "index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false   # sin dirección pública
+
+[vars]
+GH_REPO = "Juan-biofy/teleoperadoras-datos"
+
+[triggers]
+crons = ["*/5 * * * *", "17 */6 * * *"]   # cada 5 minutos los leads; cada 6 horas, la lista de formularios activos
