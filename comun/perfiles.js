@@ -117,6 +117,8 @@
     if (llaves.quinielas && ['rellenar', 'jefe'].includes(webs.quinielas)) { const Q = S.quinielas || {};
       llaves.quinielas.companeros = (Q.equipo || []).concat(Q.jefes || []).filter(m => m.equipo === equipo && m.uid !== u.uid && !m.base).map(m => m.nombre); }
     if (llaves.teleoperadoras) llaves.teleoperadoras.yo = g.HUB_TELE(u) ? { uid: u.uid, nombre: u.nombre, tk: u.tk || null } : null;
+    // Aviso de leads nuevos de marketing (Juan, 10/12; Hub 6.0): casilla de ACCESOS, solo para quien reparte (Jefe o Admin)
+    if (llaves.teleoperadoras && u.avisoLeads && ['coord', 'admin'].includes(webs.teleoperadoras)) llaves.teleoperadoras.avisoMkt = true;
     if (llaves.comunidad) llaves.comunidad.uid = u.uid;
     if (llaves.novedades && webs.novedades === 'ver') { const gr = g.HUB_NOV_GRUPO(u); llaves.novedades.k[gr] = S.novedades.k[gr]; llaves.novedades.grupo = gr; }   // para el voto (un voto por persona; no se guarda quién es)
     if (S.fotos) llaves.fotos = { k: S.fotos };   // fotos de las personas (Juan, 23/11): las ve todo el Hub

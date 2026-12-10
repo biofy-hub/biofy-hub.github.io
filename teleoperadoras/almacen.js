@@ -82,7 +82,7 @@ window.TLAlmacen = async function (K) {
     return o;
   };
 
-  /* ---- Hoja de producción de QUINIELAS (Registros móviles): se rellena sola al dar el OK y sigue siendo editable ----
+  /* ---- Hoja de producción de QUINIELAS (Registros móviles y, desde el Hub 6.0, MKT): se rellena sola al dar el OK y sigue siendo editable ----
      Si alguien la cambió a mano, no se pisa: se avisa. «auto» recuerda lo último que se puso solo. */
   A.hoja = async (lunes, cambios) => {
     const Q = Hub.llave('quinielas'); if (!Q || !Q.hk || !Q.t) return { ok: false, motivo: 'sin llave' };
@@ -91,12 +91,16 @@ window.TLAlmacen = async function (K) {
       const r = await fetch(url + '?t=' + Date.now(), { headers: HQ, cache: 'no-store' }); if (!r.ok && r.status !== 404) throw new Error('No se puede leer la hoja de QUINIELAS (' + r.status + ').');
       let sha = null, x = { v: 1, hoja: 'tel', semana: lunes, datos: {} };
       if (r.ok) { const j = await r.json(), e = JSON.parse(new TextDecoder().decode(u8(j.content.replace(/\n/g, '')))); sha = j.sha; x = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(e.i) }, k, u8(e.c)))); }
-      aMano.length = 0; let toca = false; x.auto ||= {};
-      for (const { uid, dia, v } of cambios) {
-        const fila = (x.datos[uid] || {})[dia], act = fila ? fila.slice(0, 5) : [0, 0, 0, 0, 0], aut = (x.auto[uid] || {})[dia], nue = v || [0, 0, 0, 0, 0], igual = (a, b) => a.every((z, i) => (z || 0) === (b[i] || 0));
-        if (igual(act, nue) && (aut ? igual(aut, nue) : !v)) continue;
-        if (!igual(act, nue) && !(aut ? igual(act, aut) : act.every(z => !z))) { aMano.push(uid); continue; }
-        (x.datos[uid] ||= {})[dia] = nue.concat(fila ? fila.slice(5, 10) : [0, 0, 0, 0, 0]); (x.auto[uid] ||= {})[dia] = nue; toca = true;
+      aMano.length = 0; let toca = false; const igual = (a, b) => a.every((z, i) => (z || 0) === (b[i] || 0));
+      // Dos tramos de la fila: «Registros móviles» (casillas 0-4, «auto») y, desde el Hub 6.0, «MKT» (5-9 y F. ZONA en la 10, «autoM») con los leads de marketing.
+      // Las demás casillas de la fila no se tocan.
+      for (const { uid, dia, v, vm } of cambios) for (const [pos, ak, val, mkt] of [[[0, 1, 2, 3, 4], 'auto', v, false], [[5, 6, 7, 8, 9, 10], 'autoM', vm, true]]) {
+        const fila = (x.datos[uid] || {})[dia], act = pos.map(n => (fila || [])[n] || 0), aut = ((x[ak] ||= {})[uid] || {})[dia], nue = val || pos.map(() => 0);
+        if (mkt && !val && !aut) continue;   // MKT que nunca se puso sola: no se toca (puede estar a mano)
+        if (igual(act, nue) && (aut ? igual(aut, nue) : !val)) continue;
+        if (!igual(act, nue) && !(aut ? igual(act, aut) : act.every(z => !z))) { if (!aMano.includes(uid)) aMano.push(uid); continue; }
+        const nf = (fila || []).slice(); while (nf.length < 10) nf.push(0); pos.forEach((n, i) => { nf[n] = nue[i] || 0; });
+        (x.datos[uid] ||= {})[dia] = nf; (x[ak][uid] ||= {})[dia] = nue; toca = true;
       }
       if (!toca) return { ok: true, aMano };
       x.guardada = new Date().toISOString(); x.quien = 'TELEOPERADORAS'; x.disp = 'teleop';

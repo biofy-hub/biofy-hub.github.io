@@ -12,11 +12,11 @@
 <title>Quinielas · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxhh71dx">
-<script src="../comun/config.js?v=mxhh71dx"></script>
-<script src="../comun/perfiles.js?v=mxhh71dx"></script>
-<script src="../comun/nucleo.js?v=mxhh71dx"></script>
-<script src="../comun/volver.js?v=mxhh71dx"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxhmirs0">
+<script src="../comun/config.js?v=mxhmirs0"></script>
+<script src="../comun/perfiles.js?v=mxhmirs0"></script>
+<script src="../comun/nucleo.js?v=mxhmirs0"></script>
+<script src="../comun/volver.js?v=mxhmirs0"></script>
 <script src="articulos.js"></script>
 <style>
 .chip-baja{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--bad-soft);color:var(--bad);white-space:nowrap;vertical-align:middle}
@@ -1171,7 +1171,8 @@ Hub.listo.then(async function () {
   // Dispositivos de los instaladores (Juan, 01/12): no suman «Otro…» (lo escrito a mano), desincrustadores ni enfriadores
   const CUENTAN = new Set((window.QN_ARTICULOS || []).filter(([c]) => !['Desincrustador', 'Enfriador'].includes(c)).flatMap(([, ps]) => ps.map(p => p.n)));
   const pct = (g, a, b) => ({ g, s: '%', pct: [a, b] });
-  const MANUAL_TEL = ['Registros móviles', 'MKT'].flatMap(o => ['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map(t => ({ g: o, s: t, m: true })));
+  // F. ZONA (Hub 6.0, Juan, 10/12): leads de marketing fuera de nuestra zona. Va al final (casilla 10) para no mover las que ya estaban guardadas
+  const MANUAL_TEL = ['Registros móviles', 'MKT'].flatMap(o => ['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map(t => ({ g: o, s: t, m: true }))).concat({ g: 'MKT', s: 'F. ZONA', m: true });
   const MANUAL_MAIL = ['MKT', 'Demos com'].flatMap(o => ['CED', 'NUL', 'ERR', 'NO LOC', 'DEMO', 'VENT'].map(t => ({ g: o, s: t, m: true })));
   const HOJAS_DEF = {
     com: { nombre: 'Comerciales', deleg: true, cols: () => hojaOrigenes(ORIGENES_COM, true), texto: 'Sale sola de las quinielas: confirmados, nulos, demos y ventas de cada comercial por origen del cliente.' },
@@ -1193,7 +1194,7 @@ Hub.listo.then(async function () {
       { g: 'Dispositivos', s: '', v: q => q ? q.visitas.reduce((t, x) => t + (x.articulos || []).filter(a => CUENTAN.has(a.nombre)).length, 0) : 0 },   // como en el cuadro (allí se escribe el aparato: Voqua…)
       // Juan, 09/12: «Cantadas» = las que marca el técnico (cuentan como venta desde ya); «Activadas» = las que Carmen da por buenas en VENTAS DE MANTENIMIENTO
       { g: 'Venta mantenimiento', s: 'Cantadas', v: q => contar(q, x => x.ventaMant) }, { g: 'Venta mantenimiento', s: 'Activadas', v: q => contar(q, x => x.ventaMant && x.mantEstado === 'act') }] },
-    tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat(['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map((s, i) => ({ g: 'TOTAL', s, suma: [i, i + 5] }))), texto: '«Registros móviles» se rellena sola desde TELEOPERADORAS al dar el OK y se puede corregir; MKT, a mano. TOTAL = Registros móviles + MKT, dato a dato (se calcula solo).' },
+    tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat(['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map((s, i) => ({ g: 'TOTAL', s, suma: [i, i + 5] })), { g: 'TOTAL', s: 'F. ZONA', suma: [10] }), texto: '«Registros móviles» se rellena sola desde TELEOPERADORAS al dar el OK y se puede corregir; MKT, igual, con los leads de marketing (desde el Hub 6.0; si estaba puesta a mano, no se pisa). TOTAL = Registros móviles + MKT, dato a dato (se calcula solo).' },
     mail: { nombre: 'Mailing', manual: true, cols: () => MANUAL_MAIL.concat(['CED', 'NUL', 'ERR', 'NO LOC', 'DEMO', 'VENT'].map((s, i) => ({ g: 'TOTAL', s, suma: [i, i + 6] }))), texto: 'La rellena la coordinadora de mailing. TOTAL = MKT + Demos com, dato a dato (se calcula solo).' }
   };
   // De qué hoja es cada quiniela: por el equipo de su dueño (o, en las antiguas, por su tipo)
