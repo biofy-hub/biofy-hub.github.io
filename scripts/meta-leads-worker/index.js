@@ -7,7 +7,10 @@
    Solo entran los nuevos: la primera vez apunta la hora y no importa nada de antes.
    Formularios: solo los que han tenido algún lead en los últimos 90 días (regla de Juan); la lista se repasa cada 6 horas
    (segundo horario), para no pasar del límite de 50 llamadas por pasada del plan gratuito.
-   Secretos (en Cloudflare, nunca en el código): META_TOKEN, TL_AK, GH_TOKEN, TG_TOKEN, TG_CHAT. Variable: GH_REPO.
+   Secretos (en Cloudflare, nunca en el código): META_TOKEN, TL_AK, GH_TOKEN, TG_TOKEN, TG_CHAT, TG_AVISO. Variable: GH_REPO.
+   Si falla (aprendido el 10/12, noche): avisa a TG_AVISO al primer fallo y luego cada hora; al volver a funcionar, avisa también.
+   El estado del fallo se guarda en ESTADO (KV de Cloudflare; sin datos de clientes). Cada 6 horas, repaso de seguridad de 48 horas
+   (mete los leads que se hubieran escapado, nunca de antes del encendido). Diagnóstico desde el Mac: diagnostico.mjs.
    No escribe datos de clientes en los registros de Cloudflare: solo cifras. */
 const G = 'https://graph.facebook.com/v26.0/';
 
@@ -80,6 +83,18 @@ const msgUno = f => `🔔 <b>Nuevo lead de marketing · ${h(f.meta.cuenta)}</b>\
 // Con muchos a la vez, un solo mensaje (para no pasar del límite de llamadas de Cloudflare)
 const msgVarios = l => `🔔 <b>${l.length} leads nuevos de marketing</b>\n` + l.map(f => `• ${h(f.meta.cuenta)} · ${h(f.nombre || 'Sin nombre')} · ${h(f.tels[0] || f.meta.telMal || 'sin teléfono')} · ${h(f.poblacion || '')}`).join('\n') + '\nSe reparten en TELEOPERADORAS.';
 
+// Aviso de fallo en español claro: qué pasa, que no se pierden leads y qué hacer (10/12, noche)
+function msgFallo(m, f) {
+  const q = /OAuth|access token|session has expired|permission/i.test(m) ? 'La <b>llave de Meta</b> no vale (caducada o quitada).'
+    : /Meta:/.test(m) ? 'Meta no contesta bien.'
+    : /Decryption|decrypt|cipher/i.test(m) ? 'No se pueden <b>abrir los archivos</b> del almacén de TELEOPERADORAS.'
+    : /\((401|403)\)/.test(m) ? 'La <b>llave de GitHub</b> de TELEOPERADORAS no vale (¿caducada?).'
+    : /\((409|422)\)/.test(m) ? 'Choque al guardar en el almacén (alguien lo cambió a la vez).'
+    : /\(5\d\d\)|fetch failed|network/i.test(m) ? 'GitHub o la red fallan ahora mismo.' : 'Fallo sin clasificar.';
+  return `⚠️ <b>Leads de Meta: no están entrando</b>${f.n > 1 ? ' (sigue)' : ''}\n${q}\nParado desde las ${horaES(f.desde)} · ${f.n} pasada${f.n > 1 ? 's' : ''} con fallo.\n`
+    + `<b>No se pierden leads:</b> esperan en Meta y entran solos cuando se arregle.\nQué hacer: díselo a Claude en el chat. Si sigue, te vuelvo a avisar dentro de una hora.\n<i>Detalle: ${h(m).slice(0, 200)}</i>`;
+}
+
 /* ---------- Formularios con algún lead en 90 días (cada 6 horas) ---------- */
 async function repasaFormularios(env) {
   const desde = Math.floor(Date.now() / 1000) - 90 * 86400, forms = [];
@@ -94,16 +109,21 @@ async function repasaFormularios(env) {
 }
 
 /* ---------- Una pasada ---------- */
+const INICIO = '2026-12-10T14:20:17.522Z';   // encendido (15:20 en España); si cfg no dice otra cosa
 async function pasada(env, repasar) {
   llamadas = 0;
   const ahora = new Date(), dia = ahora.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }).replace(/-/g, '');
   const est = await lee(env, 'cfg/meta.json');
-  if (!est.dato) { await escribe(env, 'cfg/meta.json', { ult: ahora.toISOString(), vistos: [], forms: await repasaFormularios(env), fRev: ahora.toISOString() }, null); return 'Primera vez: desde ahora solo entran los leads nuevos.'; }
+  if (!est.dato) { await escribe(env, 'cfg/meta.json', { ult: ahora.toISOString(), inicio: ahora.toISOString(), vistos: [], forms: await repasaFormularios(env), fRev: ahora.toISOString() }, null); return 'Primera vez: desde ahora solo entran los leads nuevos.'; }
   const E = est.dato; let cambia = false;
   if (repasar || !E.forms || !E.fRev || Date.now() - new Date(E.fRev) > 7 * 3600e3) { E.forms = await repasaFormularios(env); E.fRev = ahora.toISOString(); cambia = true; }
   // Llaves de página (las pide Meta para leer leads); una llamada
   const tk = Object.fromEntries((await todo(env, 'me/accounts', { fields: 'id,access_token', limit: 50 })).map(p => [p.id, p.access_token]));
-  const desde = Math.floor(new Date(E.ult).getTime() / 1000) - 600, vistos = new Set(E.vistos || []);   // 10 minutos de margen; los repetidos se saltan por su número
+  // 10 minutos de margen; los repetidos se saltan por su número. Cada 6 horas, repaso de 48 horas por si se escapó alguno (10/12, noche),
+  // pero nunca de antes del encendido (los de antes van por la vía de siempre).
+  E.inicio ||= INICIO;
+  const corto = new Date(E.ult).getTime() - 600e3, largo = Math.max(Date.now() - 48 * 3600e3, new Date(E.inicio).getTime());
+  const desde = Math.floor(Math.min(corto, repasar ? largo : corto) / 1000), vistos = new Set(E.vistos || []);
   const nuevos = { BIOFY: [], Aquasimply: [] }; let ult = E.ult;
   for (const form of E.forms) {
     const ls = await todo(env, form.id + '/leads', { access_token: tk[form.page] || env.META_TOKEN, limit: 100, fields: 'id,created_time,field_data,campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,platform,is_organic',
@@ -125,13 +145,29 @@ async function pasada(env, repasar) {
   // Solo se guarda «por dónde va» si ha cambiado algo (cada guardado es un cambio en GitHub)
   if (todos.length || cambia) await escribe(env, 'cfg/meta.json', { ...E, ult, vistos: [...vistos].slice(-3000) }, est.sha);
   if (todos.length > 4) await telegram(env, msgVarios(todos)); else for (const f of todos) await telegram(env, msgUno(f));
+  pasada.n = todos.length;
   return `${todos.length} leads nuevos (BIOFY ${nuevos.BIOFY.length} · Aquasimply ${nuevos.Aquasimply.length}) · ${E.forms.length} formularios · ${llamadas} llamadas a Meta`;
 }
 
 export default {
   async scheduled(ev, env, ctx) {
-    try { console.log(await pasada(env, ev.cron !== '*/5 * * * *')); }
-    catch (e) { console.log('Fallo: ' + e.message); if (new Date().getUTCMinutes() < 5) await telegram({ ...env, TG_CHAT: env.TG_AVISO || '' }, '⚠️ Leads de Meta: ' + h(e.message)); throw e; }
+    const aviso = txt => telegram({ ...env, TG_CHAT: env.TG_AVISO || '' }, txt);
+    const est = env.ESTADO ? await env.ESTADO.get('fallo', 'json').catch(() => null) : null;
+    try {
+      pasada.n = 0; console.log(await pasada(env, ev.cron !== '*/5 * * * *'));
+      if (est) {   // vuelve a funcionar
+        await aviso(`✅ <b>Leads de Meta: vuelve a funcionar</b>\nEstuvo parado desde las ${horaES(est.desde)} (${est.n} pasadas con fallo).\n${pasada.n ? `Han entrado ${pasada.n} leads que estaban esperando.` : 'No había leads esperando.'} No se ha perdido ninguno.`);
+        await env.ESTADO.delete('fallo');
+      }
+    } catch (e) {
+      console.log('Fallo: ' + e.message);
+      const ahora = new Date().toISOString(), f = est || { desde: ahora, ult: null, n: 0 };
+      f.n++; f.msg = e.message;
+      const toca = !f.ult || Date.now() - new Date(f.ult) >= 3600e3 - 60e3;   // al primer fallo y luego cada hora
+      if (toca) { f.ult = ahora; await aviso(msgFallo(e.message, f)); }
+      if (env.ESTADO) await env.ESTADO.put('fallo', JSON.stringify(f)).catch(() => {});
+      throw e;
+    }
   },
   // Sin página pública: cualquier visita recibe «nada que ver»
   async fetch() { return new Response('Nada que ver aquí.', { status: 404 }); }

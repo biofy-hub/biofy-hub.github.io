@@ -9,3 +9,8 @@ GH_REPO = "Juan-biofy/teleoperadoras-datos"
 
 [triggers]
 crons = ["*/5 * * * *", "17 */6 * * *"]   # cada 5 minutos los leads; cada 6 horas, la lista de formularios activos
+
+# Estado de los fallos (aviso al primero, cada hora y al volver; 10/12, noche). Sin datos de clientes.
+[[kv_namespaces]]
+binding = "ESTADO"
+id = "ca80d5dbaa3246b6af8140a85caeda2a"
