@@ -110,3 +110,10 @@ b.toc{color:var(--ink-3);font-weight:600}
 .xls input{border:0;background:transparent;font:inherit;color:inherit;padding:2px 0;width:100%;min-width:170px}.xls .fecR{border:0;background:transparent;padding:0;min-width:0;width:auto;font-weight:inherit}.xls input:focus{outline:2px solid #217346;outline-offset:2px}
 .xls tfoot td,.xls tfoot th{font-weight:700;background:var(--s2)}
 @media(max-width:700px){.cabR{width:100%;margin:0}.trut tbody tr.obsf{display:block}.trut tbody tr.obsf td{display:block}.accR{flex-direction:row;flex-wrap:wrap;justify-content:flex-end}}
+
+/* Hub 6.1 (Juan, 11/12): código postal a la vista en Repartir y formulario para cambiar datos de la ficha */
+.sel .cpr{font-variant-numeric:tabular-nums;font-weight:700}
+.edf{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:14px 0}
+.edf label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600}
+.edf .campo{width:100%}
+@media (max-width:560px){.edf{grid-template-columns:1fr}}
