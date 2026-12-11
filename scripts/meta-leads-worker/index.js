@@ -150,9 +150,69 @@ async function pasada(env, repasar) {
   return `${todos.length} leads nuevos (BIOFY ${nuevos.BIOFY.length} · Aquasimply ${nuevos.Aquasimply.length}) · ${E.forms.length} formularios · ${llamadas} llamadas a Meta`;
 }
 
+/* ---------- META · histórico de las campañas para el DASHBOARD (Juan, 11/12/2026) ----------
+   Cada mañana vuelve a bajar los últimos 28 días (Meta corrige las cifras unos días) por día y anuncio, y los mezcla en
+   meta/gasto-AAAA-MM.json del almacén, cifrado como lo demás. Lo de antes lo subió una vez el Mac (scripts/meta-gasto-historico.mjs).
+   Copia de scripts/meta-gasto-comun.mjs (aquí va todo en un archivo). Solo cifras de campañas: ningún dato de clientes.
+   Si falla, avisa a TG_AVISO (estado en ESTADO, clave «falloGasto»). Comprobación desde el Mac: scripts/meta-gasto-comprueba.mjs. */
+const GASTO_CRON = '47 5 * * *';   // 6:47 en invierno y 7:47 en verano (hora de España)
+// Lanzarlo a mano desde el Mac (11/12): poner la marca «probarGasto» en ESTADO y la siguiente pasada de 5 minutos guarda el gasto
+// en vez de los leads (que entran en la pasada siguiente):  npx wrangler@3.114.0 kv key put probarGasto 1 --binding ESTADO
+const CUENTAS = [{ nombre: 'BIOFY', id: 'act_2023428868099937' }, { nombre: 'Aquasimply', id: 'act_1837203023713578' }];
+const COLS = ['dia', 'cuenta', 'camp_id', 'camp', 'conj_id', 'conj', 'ad_id', 'ad', 'gasto', 'impr', 'clics', 'clics_enlace', 'leads'];
+const nn = v => Number(v || 0);
+const filaG = (c, x) => [x.date_start, c, x.campaign_id || '', x.campaign_name || '', x.adset_id || '', x.adset_name || '', x.ad_id || '', x.ad_name || '',
+  Math.round(nn(x.spend) * 100) / 100, nn(x.impressions), nn(x.clicks), nn(x.inline_link_clicks), nn(((x.actions || []).find(a => a.action_type === 'lead') || {}).value)];
+async function bajaGasto(env, cuenta, desde, hasta) {
+  const q = { level: 'ad', time_increment: '1', limit: '500', fields: 'date_start,campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,clicks,inline_link_clicks,actions', time_range: JSON.stringify({ since: desde, until: hasta }) };
+  let j = await meta(env, cuenta.id + '/insights', q); const out = [];
+  for (;;) { out.push(...(j.data || []).map(x => filaG(cuenta.nombre, x))); if (!j.paging || !j.paging.next) return out; j = await meta(env, j.paging.next); }
+}
+function mezclaG(viejo, nuevas, desde, hasta) {
+  const cs = CUENTAS.map(c => c.nombre), quedan = ((viejo && viejo.filas) || []).filter(f => !(f[0] >= desde && f[0] <= hasta && cs.includes(f[1])));
+  const filas = [...quedan, ...nuevas].sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]) || a[6].localeCompare(b[6]));
+  return { v: 1, que: 'Meta · gasto, impresiones, clics y leads por día y anuncio', t: new Date().toISOString(), cols: COLS, filas };
+}
+async function guardaGasto(env) {
+  llamadas = 0;
+  const dia = d => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }), hasta = dia(new Date()), desde = dia(new Date(Date.now() - 27 * 86400e3));
+  const nuevas = []; for (const c of CUENTAS) nuevas.push(...await bajaGasto(env, c, desde, hasta));
+  const meses = [...new Set([desde.slice(0, 7), hasta.slice(0, 7)])];
+  for (const m of meses) {
+    const ini = desde > m + '-01' ? desde : m + '-01', fin = hasta.startsWith(m) ? hasta : m + '-31', p = `meta/gasto-${m}.json`;
+    for (let i = 0; ; i++) {   // si el programa de los leads escribe a la vez, se vuelve a leer y se reintenta
+      const x = await lee(env, p);
+      try { await escribe(env, p, mezclaG(x.dato, nuevas.filter(f => f[0] >= ini && f[0] <= fin), ini, fin), x.sha); break; }
+      catch (e) { if (i < 2 && /\((409|422)\)/.test(e.message)) continue; throw e; }
+    }
+  }
+  const g = nuevas.reduce((s, f) => s + f[8], 0);
+  return `Gasto de Meta guardado: ${desde} → ${hasta} · ${nuevas.length} filas · ${g.toFixed(2)} € · ${meses.length} meses · ${llamadas} llamadas a Meta`;
+}
+function msgFalloGasto(m) {
+  const q = /OAuth|access token|session has expired|permission|grant/i.test(m) ? 'La <b>llave de Meta</b> ya no puede leer las cuentas publicitarias (¿se quitó el acceso «Ver rendimiento»?).'
+    : /Meta/.test(m) ? 'Meta no contesta bien.' : /\((401|403)\)/.test(m) ? 'La <b>llave de GitHub</b> de TELEOPERADORAS no vale (¿caducada?).' : /\(5\d\d\)|fetch failed|network/i.test(m) ? 'GitHub o la red fallan ahora mismo.' : 'Fallo sin clasificar.';
+  return `⚠️ <b>Datos de campañas de Meta: hoy no se han guardado</b>\n${q}\n<b>No se pierde nada:</b> cada mañana se repasan los últimos 28 días, así que mañana se recupera solo si se arregla.\nSi vuelve a salir mañana, díselo a Claude.\n<i>Detalle: ${h(m).slice(0, 200)}</i>`;
+}
+
 export default {
   async scheduled(ev, env, ctx) {
     const aviso = txt => telegram({ ...env, TG_CHAT: env.TG_AVISO || '' }, txt);
+    const aMano = ev.cron === '*/5 * * * *' && env.ESTADO && await env.ESTADO.get('probarGasto').catch(() => null);
+    if (aMano) await env.ESTADO.delete('probarGasto').catch(() => {});
+    if (ev.cron === GASTO_CRON || aMano) {   // histórico de las campañas: aparte de los leads, con su propio aviso
+      const fg = env.ESTADO ? await env.ESTADO.get('falloGasto', 'json').catch(() => null) : null;
+      try {
+        console.log(await guardaGasto(env));
+        if (fg) { await aviso(`✅ <b>Datos de campañas de Meta: vuelven a guardarse</b>\nFallaron desde el ${horaES(fg.desde)}. Recuperados los últimos 28 días: no se ha perdido nada.`); await env.ESTADO.delete('falloGasto'); }
+      } catch (e) {
+        console.log('Fallo (gasto): ' + e.message);
+        await aviso(msgFalloGasto(e.message));
+        if (env.ESTADO) await env.ESTADO.put('falloGasto', JSON.stringify({ desde: (fg && fg.desde) || new Date().toISOString(), msg: e.message })).catch(() => {});
+        throw e;
+      }
+      return;
+    }
     const est = env.ESTADO ? await env.ESTADO.get('fallo', 'json').catch(() => null) : null;
     try {
       pasada.n = 0; console.log(await pasada(env, ev.cron !== '*/5 * * * *'));
