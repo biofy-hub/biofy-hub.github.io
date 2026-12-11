@@ -54,6 +54,6 @@ else {
       for (const l of j.data) { const t = new Date(l.created_time.replace('+0000', 'Z')), antes = t < inicio, ok = hay.has(l.id); n++; if (!ok && !antes) faltan++;
         console.log('   ', f.cuenta.padEnd(10), hES(t), ok ? 'en TELEOPERADORAS' : antes ? '(antes del encendido: no entra)' : 'FALTA'); }
     }
-    console.log(`   En Meta: ${n} · faltan: ${faltan}${faltan ? ' → entran solos en cuanto el programa funcione (o en el repaso de 6 horas, si es de las últimas 48 horas)' : ''}`);
+    console.log(`   En Meta: ${n} · faltan: ${faltan}${faltan ? ' → entran solos en cuanto el programa funcione (o en el repaso de cada hora, si es de las últimas 48 horas)' : ''}`);
   }
 }
