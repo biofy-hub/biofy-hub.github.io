@@ -8,7 +8,7 @@ workers_dev = false   # sin dirección pública
 GH_REPO = "Juan-biofy/teleoperadoras-datos"
 
 [triggers]
-crons = ["*/5 * * * *", "17 */6 * * *"]   # cada 5 minutos los leads; cada 6 horas, la lista de formularios activos
+crons = ["*/5 * * * *", "17 * * * *"]   # cada 5 minutos los leads; cada hora, la lista de formularios activos y el repaso de 48 horas (Juan, 11/12)
 
 # Estado de los fallos (aviso al primero, cada hora y al volver; 10/12, noche). Sin datos de clientes.
 [[kv_namespaces]]

@@ -5,11 +5,11 @@
      3. los cifra con la llave de administrar de TELEOPERADORAS y los añade a b/meta-<cuenta>-<AAAAMMDD>.json, sin repartir;
      4. avisa por Telegram (bot «Biofy Leads») a Juan y a Miriam, con nombre y teléfono (Juan, 10/12).
    Solo entran los nuevos: la primera vez apunta la hora y no importa nada de antes.
-   Formularios: solo los que han tenido algún lead en los últimos 90 días (regla de Juan); la lista se repasa cada 6 horas
-   (segundo horario), para no pasar del límite de 50 llamadas por pasada del plan gratuito.
+   Formularios: solo los que han tenido algún lead en los últimos 90 días (regla de Juan); la lista se repasa CADA HORA
+   (segundo horario; Juan, 11/12: antes cada 6 horas), con una llamada por página, dentro del límite de 50 llamadas por pasada.
    Secretos (en Cloudflare, nunca en el código): META_TOKEN, TL_AK, GH_TOKEN, TG_TOKEN, TG_CHAT, TG_AVISO. Variable: GH_REPO.
    Si falla (aprendido el 10/12, noche): avisa a TG_AVISO al primer fallo y luego cada hora; al volver a funcionar, avisa también.
-   El estado del fallo se guarda en ESTADO (KV de Cloudflare; sin datos de clientes). Cada 6 horas, repaso de seguridad de 48 horas
+   El estado del fallo se guarda en ESTADO (KV de Cloudflare; sin datos de clientes). Cada hora, repaso de seguridad de 48 horas
    (mete los leads que se hubieran escapado, nunca de antes del encendido). Diagnóstico desde el Mac: diagnostico.mjs.
    No escribe datos de clientes en los registros de Cloudflare: solo cifras. */
 const G = 'https://graph.facebook.com/v26.0/';
@@ -95,14 +95,15 @@ function msgFallo(m, f) {
     + `<b>No se pierden leads:</b> esperan en Meta y entran solos cuando se arregle.\nQué hacer: díselo a Claude en el chat. Si sigue, te vuelvo a avisar dentro de una hora.\n<i>Detalle: ${h(m).slice(0, 200)}</i>`;
 }
 
-/* ---------- Formularios con algún lead en 90 días (cada 6 horas) ---------- */
+/* ---------- Formularios con algún lead en 90 días (cada hora) ---------- */
 async function repasaFormularios(env) {
   const desde = Math.floor(Date.now() / 1000) - 90 * 86400, forms = [];
   for (const p of await todo(env, 'me/accounts', { fields: 'id,name,access_token', limit: 50 })) {
     const cuenta = /aqua/i.test(p.name) ? 'Aquasimply' : 'BIOFY';
-    for (const f of await todo(env, p.id + '/leadgen_forms', { fields: 'id,name', limit: 100, access_token: p.access_token })) {
-      const j = await meta(env, f.id + '/leads', { access_token: p.access_token, limit: 1, fields: 'id', filtering: JSON.stringify([{ field: 'time_created', operator: 'GREATER_THAN', value: desde }]) });
-      if ((j.data || []).length) forms.push({ id: f.id, name: f.name, page: p.id, cuenta });
+    // Una sola llamada por página: cada formulario con su último lead (11/12; antes, una llamada por formulario)
+    for (const f of await todo(env, p.id + '/leadgen_forms', { fields: 'id,name,leads.limit(1){created_time}', limit: 100, access_token: p.access_token })) {
+      const u = (((f.leads || {}).data || [])[0] || {}).created_time;
+      if (u && new Date(hora(u)) / 1000 > desde) forms.push({ id: f.id, name: f.name, page: p.id, cuenta });
     }
   }
   return forms;
@@ -116,10 +117,10 @@ async function pasada(env, repasar) {
   const est = await lee(env, 'cfg/meta.json');
   if (!est.dato) { await escribe(env, 'cfg/meta.json', { ult: ahora.toISOString(), inicio: ahora.toISOString(), vistos: [], forms: await repasaFormularios(env), fRev: ahora.toISOString() }, null); return 'Primera vez: desde ahora solo entran los leads nuevos.'; }
   const E = est.dato; let cambia = false;
-  if (repasar || !E.forms || !E.fRev || Date.now() - new Date(E.fRev) > 7 * 3600e3) { E.forms = await repasaFormularios(env); E.fRev = ahora.toISOString(); cambia = true; }
+  if (repasar || !E.forms || !E.fRev || Date.now() - new Date(E.fRev) > 2 * 3600e3) { E.forms = await repasaFormularios(env); E.fRev = ahora.toISOString(); cambia = true; }
   // Llaves de página (las pide Meta para leer leads); una llamada
   const tk = Object.fromEntries((await todo(env, 'me/accounts', { fields: 'id,access_token', limit: 50 })).map(p => [p.id, p.access_token]));
-  // 10 minutos de margen; los repetidos se saltan por su número. Cada 6 horas, repaso de 48 horas por si se escapó alguno (10/12, noche),
+  // 10 minutos de margen; los repetidos se saltan por su número. Cada hora, repaso de 48 horas por si se escapó alguno (10/12, noche),
   // pero nunca de antes del encendido (los de antes van por la vía de siempre).
   E.inicio ||= INICIO;
   const corto = new Date(E.ult).getTime() - 600e3, largo = Math.max(Date.now() - 48 * 3600e3, new Date(E.inicio).getTime());
