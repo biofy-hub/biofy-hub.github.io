@@ -84,28 +84,30 @@ window.TLAlmacen = async function (K) {
 
   /* ---- Hoja de producción de QUINIELAS (Registros móviles y, desde el Hub 6.0, MKT): se rellena sola al dar el OK y sigue siendo editable ----
      Si alguien la cambió a mano, no se pisa: se avisa. «auto» recuerda lo último que se puso solo. */
-  A.hoja = async (lunes, cambios) => {
+  A.hoja = async (lunes, cambios, hoja = 'tel') => {   // hoja: 'tel' (concertación) o 'mail' (mailing, Hub 7.0)
     const Q = Hub.llave('quinielas'); if (!Q || !Q.hk || !Q.t) return { ok: false, motivo: 'sin llave' };
-    const url = `https://api.github.com/repos/${Q.o}/${Q.r}/contents/h/tel/${lunes}.json`, HQ = { Authorization: 'Bearer ' + Q.t, Accept: 'application/vnd.github+json' }, k = await aes(Q.hk), aMano = [];
+    const url = `https://api.github.com/repos/${Q.o}/${Q.r}/contents/h/${hoja}/${lunes}.json`, HQ = { Authorization: 'Bearer ' + Q.t, Accept: 'application/vnd.github+json' }, k = await aes(Q.hk), aMano = [];
     for (let n = 0; n < 5; n++) {
       const r = await fetch(url + '?t=' + Date.now(), { headers: HQ, cache: 'no-store' }); if (!r.ok && r.status !== 404) throw new Error('No se puede leer la hoja de QUINIELAS (' + r.status + ').');
-      let sha = null, x = { v: 1, hoja: 'tel', semana: lunes, datos: {} };
+      let sha = null, x = { v: 1, hoja, semana: lunes, datos: {} };
       if (r.ok) { const j = await r.json(), e = JSON.parse(new TextDecoder().decode(u8(j.content.replace(/\n/g, '')))); sha = j.sha; x = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(e.i) }, k, u8(e.c)))); }
       aMano.length = 0; let toca = false; const igual = (a, b) => a.every((z, i) => (z || 0) === (b[i] || 0));
       // Dos tramos de la fila: «Registros móviles» (casillas 0-4, «auto») y, desde el Hub 6.0, «MKT» (5-9 y F. ZONA en la 10, «autoM») con los leads de marketing.
       // Las demás casillas de la fila no se tocan.
-      for (const { uid, dia, v, vm } of cambios) for (const [pos, ak, val, mkt] of [[[0, 1, 2, 3, 4], 'auto', v, false], [[5, 6, 7, 8, 9, 10], 'autoM', vm, true]]) {
+      // Hoja de Mailing (Hub 7.0, Juan, 11/12): solo «MKT» (casillas 0-5: CED, NUL, ERR, NO LOC, DEMO, VENT). «Demos com» (6-11) no se toca nunca: se rellena a mano.
+      const tramos = (v, vm) => hoja === 'mail' ? [[[0, 1, 2, 3, 4, 5], 'auto', v, true]] : [[[0, 1, 2, 3, 4], 'auto', v, false], [[5, 6, 7, 8, 9, 10], 'autoM', vm, true]];
+      for (const { uid, dia, v, vm } of cambios) for (const [pos, ak, val, mkt] of tramos(v, vm)) {
         const fila = (x.datos[uid] || {})[dia], act = pos.map(n => (fila || [])[n] || 0), aut = ((x[ak] ||= {})[uid] || {})[dia], nue = val || pos.map(() => 0);
         if (mkt && !val && !aut) continue;   // MKT que nunca se puso sola: no se toca (puede estar a mano)
         if (igual(act, nue) && (aut ? igual(aut, nue) : !val)) continue;
         if (!igual(act, nue) && !(aut ? igual(act, aut) : act.every(z => !z))) { if (!aMano.includes(uid)) aMano.push(uid); continue; }
-        const nf = (fila || []).slice(); while (nf.length < 10) nf.push(0); pos.forEach((n, i) => { nf[n] = nue[i] || 0; });
+        const nf = (fila || []).slice(); while (nf.length < Math.max(10, pos[pos.length - 1] + 1)) nf.push(0); pos.forEach((n, i) => { nf[n] = nue[i] || 0; });
         (x.datos[uid] ||= {})[dia] = nf; (x[ak][uid] ||= {})[dia] = nue; toca = true;
       }
       if (!toca) return { ok: true, aMano };
       x.guardada = new Date().toISOString(); x.quien = 'TELEOPERADORAS'; x.disp = 'teleop';
       const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(x))));
-      const w = await fetch(url, { method: 'PUT', headers: HQ, body: JSON.stringify({ message: `Hoja tel ${lunes}`, content: b64(new TextEncoder().encode(JSON.stringify({ v: 1, i: b64(iv), c: b64(c) }))), ...(sha ? { sha } : {}) }) });
+      const w = await fetch(url, { method: 'PUT', headers: HQ, body: JSON.stringify({ message: `Hoja ${hoja} ${lunes}`, content: b64(new TextEncoder().encode(JSON.stringify({ v: 1, i: b64(iv), c: b64(c) }))), ...(sha ? { sha } : {}) }) });
       if (w.ok) return { ok: true, aMano }; if (![409, 422].includes(w.status)) throw new Error('No se ha podido rellenar la hoja de QUINIELAS (' + w.status + ').'); await pausa(500 + Math.random() * 1200);
     }
     throw new Error('No se ha podido rellenar la hoja de QUINIELAS. Se reintenta solo.');
