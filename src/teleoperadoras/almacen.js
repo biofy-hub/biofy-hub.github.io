@@ -78,7 +78,7 @@ window.TLAlmacen = async function (K) {
     const o = JSON.parse(JSON.stringify(rem)), cerrado = rem.e !== 'abierta', tope = rem.env || '';
     for (const c of ['r', 'n']) for (const [id, x] of Object.entries(mio[c] || {})) { const y = (o[c] ||= {})[id]; if ((!y || x.t > y.t) && !(duena && cerrado && x.t > tope)) o[c][id] = x; }
     const k = h => h.t + h.f + h.q, ya = new Set((o.h || []).map(k)); o.h = (o.h || []).concat((mio.h || []).filter(h => !ya.has(k(h)) && !(duena && cerrado && h.t > tope))).sort((a, b) => a.t.localeCompare(b.t));
-    if (duena ? mio.e === 'enviada' && !cerrado : mio.v && mio.v !== rem.v) for (const c of ['e', 'env', 'ok', 'okPor', 'cerro', 'v']) { if (mio[c] === undefined) delete o[c]; else o[c] = mio[c]; }
+    if (duena ? (mio.e === 'enviada' || (mio.e === 'aceptada' && mio.auto)) && !cerrado : mio.v && mio.v !== rem.v) for (const c of ['e', 'env', 'ok', 'okPor', 'cerro', 'v', 'auto'])   // auto: OK automático de mailing (Hub 7.1) { if (mio[c] === undefined) delete o[c]; else o[c] = mio[c]; }
     return o;
   };
 
