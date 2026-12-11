@@ -116,7 +116,7 @@
     // Compañero de coche (Juan, 30/11): los nombres de su equipo, y nada más, para elegir con quién va
     if (llaves.quinielas && ['rellenar', 'jefe'].includes(webs.quinielas)) { const Q = S.quinielas || {};
       llaves.quinielas.companeros = (Q.equipo || []).concat(Q.jefes || []).filter(m => m.equipo === equipo && m.uid !== u.uid && !m.base).map(m => m.nombre); }
-    if (llaves.teleoperadoras) llaves.teleoperadoras.yo = g.HUB_TELE(u) ? { uid: u.uid, nombre: u.nombre, tk: u.tk || null } : null;
+    if (llaves.teleoperadoras) llaves.teleoperadoras.yo = g.HUB_TELE(u) ? { uid: u.uid, nombre: u.nombre, tk: u.tk || null, ...(u.labTel ? { lab: u.labTel } : {}) } : null;   // lab: labor (Hub 7.0)
     // Aviso de leads nuevos de marketing (Juan, 10/12; Hub 6.0): casilla de ACCESOS, solo para quien reparte (Jefe o Admin)
     if (llaves.teleoperadoras && u.avisoLeads && ['coord', 'admin'].includes(webs.teleoperadoras)) llaves.teleoperadoras.avisoMkt = true;
     if (llaves.comunidad) llaves.comunidad.uid = u.uid;
@@ -135,7 +135,7 @@
     for (const u of usuarios) if (!u.baja && u.webs && ['rellenar', 'todas', 'jefe'].includes(u.webs.quinielas) && !u.qk) u.qk = azar();
     for (const u of usuarios) if (g.HUB_TELE(u) && !u.tk) u.tk = azar();
     // Quien tuvo fichas sigue en la lista (activa: false), para poder ver lo que hizo
-    if (S && S.teleoperadoras) S.teleoperadoras.gente = usuarios.filter(u => u.tk).map(u => ({ uid: u.uid, nombre: u.nombre, tk: u.tk, activa: g.HUB_TELE(u), ...(u.baja ? { baja: u.baja, oculta: !!u.oculta } : {}) }));
+    if (S && S.teleoperadoras) S.teleoperadoras.gente = usuarios.filter(u => u.tk).map(u => ({ uid: u.uid, nombre: u.nombre, tk: u.tk, activa: g.HUB_TELE(u), ...(u.labTel ? { lab: u.labTel } : {}), ...(u.baja ? { baja: u.baja, oculta: !!u.oculta } : {}) }));
     if (S && S.quinielas) {
       // quien rellena quiniela (también una ficha sin acceso con «Usuario»: el admin se la rellena)
       const ficha = u => ({ uid: u.uid, nombre: u.nombre, rol: u.rol || '', tipo: u.tipo || '', equipo: g.HUB_EQUIPO_DE(u), qk: u.qk });
