@@ -17,9 +17,12 @@ const hES = t => new Date(t).toLocaleString('es-ES', { timeZone: 'Europe/Madrid'
 const abre = async raw => { const z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, k, raw.subarray(12)); return JSON.parse(new TextDecoder().decode(new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))); };
 
 console.log('1) ESTADO DEL FALLO (Cloudflare)');
-try { const f = execFileSync('npx', ['-y', 'wrangler@3.114.0', 'kv', 'key', 'get', 'fallo', '--binding', 'ESTADO', '--remote'], { cwd: new URL('.', import.meta.url).pathname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-  const x = JSON.parse(f); console.log(`   FALLANDO desde ${hES(x.desde)} · ${x.n} pasadas · último aviso ${hES(x.ult)}\n   Detalle: ${x.msg}`);
-} catch { console.log('   Sin fallo guardado (funciona, o no se ha podido leer Cloudflare).'); }
+// wrangler 3 lee el KV de Cloudflare sin «--remote» (esa opción no existe en la 3; comprobado el 11/12)
+try { const ks = JSON.parse(execFileSync('npx', ['-y', 'wrangler@3.114.0', 'kv', 'key', 'list', '--binding', 'ESTADO'], { cwd: new URL('.', import.meta.url).pathname, stdio: ['ignore', 'pipe', 'ignore'] }).toString());
+  if (!ks.some(k => k.name === 'fallo')) console.log('   Sin fallo: la última pasada fue bien.');
+  else { const x = JSON.parse(execFileSync('npx', ['-y', 'wrangler@3.114.0', 'kv', 'key', 'get', 'fallo', '--binding', 'ESTADO'], { cwd: new URL('.', import.meta.url).pathname, stdio: ['ignore', 'pipe', 'ignore'] }).toString());
+    console.log(`   FALLANDO desde ${hES(x.desde)} · ${x.n} pasadas · último aviso ${hES(x.ult)}\n   Detalle: ${x.msg}`); }
+} catch { console.log('   No se ha podido leer Cloudflare (¿sesión de wrangler caducada? «npx wrangler@3.114.0 login»).'); }
 
 console.log('\n2) ÚLTIMAS ESCRITURAS EN EL ALMACÉN');
 for (const c of gh([`repos/${REPO}/commits?per_page=8`])) { const d = gh([`repos/${REPO}/commits/${c.sha}`]); console.log('   ', hES(c.commit.author.date), '·', d.files.map(f => f.filename).join(', ')); }
