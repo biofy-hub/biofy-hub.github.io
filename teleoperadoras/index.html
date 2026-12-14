@@ -7,14 +7,14 @@
 <title>Teleoperadoras · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxn6ambp">
-<link rel="stylesheet" href="estilo.css?v=mxn6ambp">
-<script src="../comun/config.js?v=mxn6ambp"></script>
-<script src="../comun/perfiles.js?v=mxn6ambp"></script>
-<script src="../comun/nucleo.js?v=mxn6ambp"></script>
-<script src="../comun/volver.js?v=mxn6ambp"></script>
-<script src="almacen.js?v=mxn6ambp"></script>
-<script src="lector.js?v=mxn6ambp"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxn6pftg">
+<link rel="stylesheet" href="estilo.css?v=mxn6pftg">
+<script src="../comun/config.js?v=mxn6pftg"></script>
+<script src="../comun/perfiles.js?v=mxn6pftg"></script>
+<script src="../comun/nucleo.js?v=mxn6pftg"></script>
+<script src="../comun/volver.js?v=mxn6pftg"></script>
+<script src="almacen.js?v=mxn6pftg"></script>
+<script src="lector.js?v=mxn6pftg"></script>
 </head>
 <body>
 <div class="tlb" id="tlb" hidden><div class="hb" id="modo"></div><div class="hn" id="nav"></div></div>
@@ -378,8 +378,9 @@ Hub.listo.then(async function () {
     const cod = btoa(unescape(encodeURIComponent(JSON.stringify(D)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     try { navigator.clipboard.writeText(cod).catch(() => {}); } catch (e) {}   // por si el CRM pide volver a entrar: el marcador deja pegarlo
     window.open(CRM_ALTA + '#biofyhub=' + cod, '_blank', 'noopener');
-    abreD(`<h2>Clonar al CRM</h2><p>Se ha abierto <b>Nuevo cliente</b> del CRM en otra pestaña con los datos de <b>${esc(f.nombre)}</b>.</p><ol style="margin:10px 0 0 18px;line-height:1.6"><li>Pulsa <b>«Rellenar desde el Hub»</b> en tu barra de marcadores. Si el teléfono ya existe en el CRM, te avisa.</li><li>Revisa y pulsa <b>Grabar</b>. Después borra el DNI provisional y vuelve a grabar.</li>${mkt ? '<li>Pulsa <b>Nueva Tarea</b> y otra vez <b>«Rellenar desde el Hub»</b>: pone la tarea LEAD DIGITAL con su resultado. Revisa y graba.</li>' : '<li>El evento lo haces a mano, como siempre.</li>'}</ol><p class="mut" style="margin-top:12px">¿No tienes el botón en la barra de marcadores? Arrastra este a la barra (una sola vez): <a id="crmMarc" class="btn sec" href="#" draggable="true">Rellenar desde el Hub</a></p><div class="bots"><button class="btn" data-x="1">Hecho</button></div>`);
-    fetch('crm-marcador.js', { cache: 'no-store' }).then(r => r.text()).then(t => { const a = $('#crmMarc'); if (a) a.href = 'javascript:' + encodeURIComponent(t.replace(/^\/\*[\s\S]*?\*\/\s*/, '')); }).catch(() => {});
+    abreD(`<h2>Clonar al CRM</h2><p>Se ha abierto <b>Nuevo cliente</b> del CRM en otra pestaña con los datos de <b>${esc(f.nombre)}</b>.</p><ol style="margin:10px 0 0 18px;line-height:1.6"><li>Pulsa <b>«Rellenar desde el Hub»</b> en tu barra de marcadores. Si el teléfono ya existe en el CRM, te avisa.</li><li>Revisa y pulsa <b>Grabar</b>. Después borra el DNI provisional y vuelve a grabar.</li>${mkt ? '<li>Pulsa <b>Nueva Tarea</b> y otra vez <b>«Rellenar desde el Hub»</b>: pone la tarea LEAD DIGITAL con su resultado. Revisa y graba.</li>' : '<li>El evento lo haces a mano, como siempre.</li>'}</ol><details style="margin-top:12px"><summary><b>¿No tienes el botón «Rellenar desde el Hub»? Instálalo (una sola vez)</b></summary><ol style="margin:8px 0 0 18px;line-height:1.6"><li>Pulsa <button class="btn sec" id="crmCopia" type="button">Copiar el marcador</button></li><li>En Chrome, muestra la barra de marcadores (<b>Ctrl+Mayús+B</b>; en Mac, <b>Cmd+Mayús+B</b>).</li><li>Clic derecho en la barra → <b>«Añadir página…»</b>.</li><li>Nombre: <b>Rellenar desde el Hub</b>. En <b>URL</b>, pega lo copiado (Ctrl+V) y guarda.</li></ol><p class="mut">O arrastra este botón a la barra: <a id="crmMarc" class="btn sec" href="#" draggable="true">Rellenar desde el Hub</a></p></details><div class="bots"><button class="btn" data-x="1">Hecho</button></div>`);
+    fetch('crm-marcador.js', { cache: 'no-store' }).then(r => r.text()).then(t => { const u = 'javascript:' + encodeURIComponent(t.replace(/^\/\*[\s\S]*?\*\/\s*/, '')), a = $('#crmMarc'), c = $('#crmCopia'); if (a) a.href = u;
+      if (c) c.onclick = () => navigator.clipboard.writeText(u).then(() => { c.textContent = '✓ Copiado'; }, () => { prompt('Copia este texto (Ctrl+C):', u); }); }).catch(() => {});
   }
   // Cambiar datos (Hub 6.1): formulario dentro de la ficha. Se guarda solo lo que cambia, con quién y cuándo, en el historial.
   function editaFicha(id) { if (!AD) return; const f = IDX.get(id); if (!f) return;
