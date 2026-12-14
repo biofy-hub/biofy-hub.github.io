@@ -47,7 +47,7 @@ async function prueba() {
     return r.fulfill({ status: 404, body: '{}' });
   });
   // ANTES DE PUBLICAR: con TELEOP_SRC=<carpeta> se usan el index.html y el almacen.js de esa carpeta (p. ej. ~/biofy-hub/src/teleoperadoras)
-  if (process.env.TELEOP_SRC) for (const f of ['almacen.js', 'index.html'])
+  if (process.env.TELEOP_SRC) for (const f of ['almacen.js', 'index.html', 'crm-marcador.js'])
     await ctx.route(new RegExp('/teleoperadoras/' + f.replace('.', '\\.') + '(\\?.*)?$'), r => r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : 'text/html', body: require('fs').readFileSync(require('path').join(process.env.TELEOP_SRC, f), 'utf8') }));
   p.on('pageerror', e => err.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) err.push(m.text()); });
@@ -63,6 +63,14 @@ async function prueba() {
     const dia = await abre(repo.get(rutaDia).b);
     paso(!err.length && subidas > 0 && dia.r['prueba-1']?.k === 'nul' && dia.r['prueba-2']?.k === 'err',
       `marca 2 resultados y se suben (subidas: ${subidas}; en el día guardado: ${Object.keys(dia.r).length})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    // Clonar al CRM (14/12): abre «Nuevo cliente» del CRM con los datos en la dirección. El CRM de verdad no se abre (se intercepta).
+    await ctx.route('https://engloba.crmsmi.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>CRM de prueba</p>' }));
+    await p.locator('[data-card="prueba-3"] summary').click();
+    const [crm] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), p.locator('[data-crm="prueba-3"]').click()]);
+    const cod = (crm.url().match(/biofyhub=([\w-]+)/) || [])[1] || '', D = cod ? JSON.parse(Buffer.from(cod.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')) : {};
+    paso(!err.length && /clientes2\/alta\/falta\.asp/.test(crm.url()) && D.v === 1 && D.nombre === 'Cliente Inventado 3' && D.tels[0] === '600000003' && D.origenCli === 1 && D.mkt === false,
+      `«Clonar al CRM» abre Nuevo cliente con sus datos (${D.nombre || 'sin datos'})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    await crm.close(); await p.keyboard.press('Escape');
     await p.locator('[data-enviar]').first().click(); await p.locator('#env').click();
     for (let i = 0; i < 30; i++) { await p.waitForTimeout(500); if ((await abre(repo.get(rutaDia).b)).e === 'enviada') break; }
     const fin = await abre(repo.get(rutaDia).b);
