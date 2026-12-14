@@ -12,11 +12,11 @@
 <title>Quinielas · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxn8civl">
-<script src="../comun/config.js?v=mxn8civl"></script>
-<script src="../comun/perfiles.js?v=mxn8civl"></script>
-<script src="../comun/nucleo.js?v=mxn8civl"></script>
-<script src="../comun/volver.js?v=mxn8civl"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxneqltm">
+<script src="../comun/config.js?v=mxneqltm"></script>
+<script src="../comun/perfiles.js?v=mxneqltm"></script>
+<script src="../comun/nucleo.js?v=mxneqltm"></script>
+<script src="../comun/volver.js?v=mxneqltm"></script>
 <script src="articulos.js"></script>
 <style>
 .chip-baja{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--bad-soft);color:var(--bad);white-space:nowrap;vertical-align:middle}
@@ -178,7 +178,7 @@ table.t tr.dia{display:table-row}
 table.t tr.dia td.dl{text-align:center;font-size:10px;letter-spacing:.2px;padding:4px 3px;white-space:nowrap}
 /* Hojas a mano (Juan, 26/11): cada origen con su color para distinguir Registros móviles y MKT */
 /* Desde el 30/11, en todas las hojas: un color por origen, casillas marcadas y cabecera fija al bajar */
-.og-reg{--og:#2968fe}.og-mkt{--og:#8b5cf6}.og-aut{--og:#16a34a}.og-gui{--og:#e08a00}.og-vip{--og:#db2777}.og-vib{--og:#0891b2}.og-man{--og:#0d9488}.og-nul{--og:#dc2626}.og-tot{--og:#0f1b3d}
+.og-reg{--og:#2968fe}.og-mkt{--og:#8b5cf6}.og-aut{--og:#16a34a}.og-ref{--og:#ca8a04}.og-gui{--og:#e08a00}.og-vip{--og:#db2777}.og-vib{--og:#0891b2}.og-man{--og:#0d9488}.og-nul{--og:#dc2626}.og-tot{--og:#0f1b3d}
 table.hoja-t th[class*="og-"]{background:color-mix(in srgb,var(--og) 17%,var(--surface));color:color-mix(in srgb,var(--og) 72%,var(--ink))}
 table.hoja-t td[class*="og-"]{background:color-mix(in srgb,var(--og) 6%,var(--surface))}
 table.t.hoja-t tr.dia td.dl[class*="og-"]{background:color-mix(in srgb,var(--og) 17%,var(--surface));color:color-mix(in srgb,var(--og) 72%,var(--ink))}
@@ -279,7 +279,7 @@ Hub.listo.then(async function () {
 
   /* ---------- Listas (Juan, 23/11) ---------- */
   // Orígenes según el tipo de persona en ACCESOS (Juan, 24/11): los VIP tienen los suyos.
-  const ORIGENES_COM = ['Registros móviles', 'MKT', 'Autocaptado'];   // sin Guía desde el 01/12 (Juan); las visitas antiguas lo conservan
+  const ORIGENES_COM = ['Registros móviles', 'MKT', 'Autocaptado', 'Referido'];   // sin Guía desde el 01/12 (Juan); las visitas antiguas lo conservan. Referido (Juan, 14/12): aparte del autocaptado; va al final para no mover las columnas que ya había
   const ORIGENES_VIP = ['VIP', 'VIP Biofy', 'VIP Especial', 'MKT', 'Registros móviles'];
   const ORIGENES = ORIGENES_COM.concat(ORIGENES_VIP.filter(o => !ORIGENES_COM.includes(o)));   // todos, en orden (hoja de producción)
   const ORIGENES_TEC = ['Mantenimiento'];   // consultores técnicos: su único origen (Juan, 30/11)
@@ -1205,7 +1205,7 @@ Hub.listo.then(async function () {
   // Qué hojas ve cada uno
   const hojasVisibles = () => COORD ? [COORD] : GLOBAL ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'] : JEFE && K.verHojas ? ['com', 'vip', 'tec', 'inst', 'tel', 'mail'].filter(h => K.verHojas.includes(h)) : JEFE && K.equipoJefe ? [hojaDeEquipo(K.equipoJefe)] : ['com'];
   const puedeEditar = h => HOJAS_DEF[h].manual && (COORD === h || ADMIN);
-  const OG_HOJA = { 'Registros móviles': 'og-reg', 'MKT': 'og-mkt', 'Autocaptado': 'og-aut', 'VIP': 'og-vip', 'VIP Biofy': 'og-vib', 'VIP Especial': 'og-gui', 'Mantenimiento': 'og-man', 'Demos com': 'og-aut',
+  const OG_HOJA = { 'Registros móviles': 'og-reg', 'MKT': 'og-mkt', 'Autocaptado': 'og-aut', 'Referido': 'og-ref', 'VIP': 'og-vip', 'VIP Biofy': 'og-vib', 'VIP Especial': 'og-gui', 'Mantenimiento': 'og-man', 'Demos com': 'og-aut',
     'Nuevos': 'og-reg', 'Antiguos': 'og-man', 'Instalaciones': 'og-reg', 'Nulos': 'og-nul', 'Realizadas': 'og-aut', 'Dispositivos': 'og-gui', 'Demos': 'og-mkt', 'Venta mantenimiento': 'og-man', 'TOTAL': 'og-tot' };
   // Mailing (Juan, 01/12): estas dos personas salen de la hoja desde diciembre; los días anteriores se conservan
   const HASTA_HOJA = { mail: { '00057c0c6ade': '2026-11-30', 'e753eac60e5f': '2026-11-30' } };
