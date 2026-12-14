@@ -251,8 +251,11 @@ Hub.listo.then(async function () {
         reg.usuarios.push({ uid: uid(), nombre, rol: f.eRol.value.trim(), ...datos, webs, alta: hoy(), id: p.id, k: p.k });
         if (escrita === null) claves[p.id] = { nombre, pw, usuario };
       } else {
+        // Cambio de equipo, hojas o labor (regla de Juan, 11/12 y 14/12): se apunta el «antes» y la fecha; hasta final de ese mes sale en los dos sitios
+        const foto = () => ({ equipo: HUB_EQUIPO_DE(u), hojas: (u.hojas || []).slice().sort(), labTel: u.labTel || '' }), antes = foto();
         Object.assign(u, { nombre, rol: f.eRol.value.trim(), webs: ord(webs) === ord(u.webs) ? u.webs : webs });
         for (const [k, v] of Object.entries(datos)) { if (v) u[k] = v; else delete u[k]; }
+        if (JSON.stringify(antes) !== JSON.stringify(foto())) u.cambios = (u.cambios || []).concat({ f: hoy(), antes }).slice(-12);   // los 12 últimos: las hojas de meses pasados siguen saliendo bien
       }
       dlg.close(); vista();
     };

@@ -951,7 +951,8 @@ Hub.listo.then(async function () {
   async function vistaDia() {
     if (hasta < desde) [desde, hasta] = [hasta, desde];
     // Quien ve todos los equipos ve también a los jefes de equipo (Juan, 24/11)
-    const lista = (K.equipo || []).concat(GLOBAL ? (K.jefes || []).filter(j => !(K.equipo || []).some(m => m.uid === j.uid)) : [])
+    const lista = (K.equipo || []).filter(m => !m.movido || desde <= m.hasta)   // quien se fue a otro equipo: hasta final de ese mes (Juan, 14/12)
+      .concat(GLOBAL ? (K.jefes || []).filter(j => !(K.equipo || []).some(m => m.uid === j.uid)) : [])
       .concat(JEFE && K.uid ? [{ uid: K.uid, nombre: K.nombreCompleto, tipo: K.tipo || '', rol: '', equipo: K.equipoJefe }] : []).concat(JEFE && K.vip && !GLOBAL ? [{ uid: VIP_UID, nombre: K.nombreCompleto + ' (VIP)', tipo: 'VIP', rol: '', equipo: 'VIP' }] : []).concat(BAJAS.filter(m => !m.oculta));   // el jefe se ve también a sí mismo
     const equipo = await Promise.all(lista.map(async m => ({ ...m, carpeta: await carpeta(m.uid) })));
     const atajo = Object.keys(ATAJOS).find(k => { const [a, b] = ATAJOS[k](); return a === desde && b === hasta; }) || '';
@@ -978,7 +979,7 @@ Hub.listo.then(async function () {
     const primera = {}; for (const p of todas) { const [, cp, f] = p.split('/'), d = f.slice(0, 10); if (!primera[cp] || d < primera[cp]) primera[cp] = d; }
     // Personas: las de la lista (quien tiene que rellenarla) y cualquier otra que haya enviado en esas fechas
     const enRango = todas.filter(p => { const d = p.slice(-15, -5); return d >= desde && d <= hasta; });
-    const personas = equipo.map(m => ({ nombre: m.nombre, tipo: m.tipo || '', rol: [m.tipo, m.rol].filter(Boolean).join(' · '), carpeta: m.carpeta, baja: m.baja }));
+    const personas = equipo.map(m => ({ nombre: m.nombre, tipo: m.tipo || '', rol: [m.tipo, m.rol].filter(Boolean).join(' · '), carpeta: m.carpeta, baja: m.baja, movido: m.movido }));
     const ocultas = await Promise.all([...OCULTOS].map(carpeta));
     // quien envía sin estar en la lista: solo lo ven quienes ven todos los equipos (un jefe no puede abrir las de otros equipos)
     if (GLOBAL) for (const p of enRango) { const cp = p.split('/')[1]; if (!ocultas.includes(cp) && !personas.some(x => x.carpeta === cp)) personas.push({ nombre: null, tipo: '', rol: '', carpeta: cp }); }
@@ -991,7 +992,7 @@ Hub.listo.then(async function () {
     for (const x of elegidas) for (const d of dias) {
       const ruta = `q/${x.carpeta}/${d}.json`, q = qsDe[ruta] || null;
       const antes = !primera[x.carpeta] || d < primera[x.carpeta];
-      if (q || !x.baja && (desde === hasta || laborable(d) && d <= hoyISO() && !antes)) registros.push({ x, d, q, antes });
+      if (q || !x.baja && !x.movido && (desde === hasta || laborable(d) && d <= hoyISO() && !antes)) registros.push({ x, d, q, antes });
     }
     const delegDe = x => { const q = registros.find(r => r.x === x && r.q); return (q && q.q.delegacion) || DELEGACIONES.find(d => (x.rol || '').toLowerCase().includes(d.toLowerCase())) || ''; };
     const vale = r => delegFiltro === 'Todas' || !delegDe(r.x) || delegDe(r.x) === delegFiltro;
