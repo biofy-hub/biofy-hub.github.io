@@ -29,7 +29,7 @@ async function prueba() {
   await pon(rutaDia, { dia: hoy, e: 'abierta', r: {}, n: {}, h: [] });   // su día ya existe en GitHub: el caso que fallaba en la 7.1
   let subidas = 0, deVerdad = 0;
   const ses = { uid, nombre: 'PRUEBA', nombreCompleto: 'PRUEBA INVENTADA', perfil: 'Teleoperadora', admin: false, permisos: { teleoperadoras: 'tele' },
-    llaves: { teleoperadoras: { t: 'falso', o: 'biofy-prueba', r: 'falso', rol: 'tele', yo: { uid, nombre: 'PRUEBA INVENTADA', tk } } }, id: '0', llave: 'prueba', k: 'prueba', build, exp: Date.now() + 36e5 };
+    llaves: { teleoperadoras: { t: 'falso', o: 'biofy-prueba', r: 'falso', rol: 'tele', yo: { uid, nombre: 'PRUEBA INVENTADA', tk }, crm: { u: 'https://crm-prueba.invalid/', k: 'clave-de-prueba' } } }, id: '0', llave: 'prueba', k: 'prueba', build, exp: Date.now() + 36e5 };
 
   const b = await chromium.launch(), ctx = await b.newContext({ locale: 'es-ES' }), p = await ctx.newPage(), err = [];
   await ctx.route('https://api.github.com/**', async r => {
@@ -47,7 +47,7 @@ async function prueba() {
     return r.fulfill({ status: 404, body: '{}' });
   });
   // ANTES DE PUBLICAR: con TELEOP_SRC=<carpeta> se usan el index.html y el almacen.js de esa carpeta (p. ej. ~/biofy-hub/src/teleoperadoras)
-  if (process.env.TELEOP_SRC) for (const f of ['almacen.js', 'index.html', 'crm-marcador.js'])
+  if (process.env.TELEOP_SRC) for (const f of ['almacen.js', 'index.html'])
     await ctx.route(new RegExp('/teleoperadoras/' + f.replace('.', '\\.') + '(\\?.*)?$'), r => r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : 'text/html', body: require('fs').readFileSync(require('path').join(process.env.TELEOP_SRC, f), 'utf8') }));
   p.on('pageerror', e => err.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) err.push(m.text()); });
@@ -63,14 +63,16 @@ async function prueba() {
     const dia = await abre(repo.get(rutaDia).b);
     paso(!err.length && subidas > 0 && dia.r['prueba-1']?.k === 'nul' && dia.r['prueba-2']?.k === 'err',
       `marca 2 resultados y se suben (subidas: ${subidas}; en el día guardado: ${Object.keys(dia.r).length})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
-    // Clonar al CRM (14/12): abre «Nuevo cliente» del CRM con los datos en la dirección. El CRM de verdad no se abre (se intercepta).
-    await ctx.route('https://engloba.crmsmi.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>CRM de prueba</p>' }));
-    await p.locator('[data-card="prueba-3"] summary').click();
-    const [crm] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), p.locator('[data-crm="prueba-3"]').click()]);
-    const cod = (crm.url().match(/biofyhub=([\w-]+)/) || [])[1] || '', D = cod ? JSON.parse(Buffer.from(cod.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')) : {};
-    paso(!err.length && /clientes2\/alta\/falta\.asp/.test(crm.url()) && D.v === 1 && D.nombre === 'Cliente Inventado 3' && D.tels[0] === '600000003' && D.origenCli === 1 && D.mkt === false,
-      `«Clonar al CRM» abre Nuevo cliente con sus datos (${D.nombre || 'sin datos'})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
-    await crm.close(); await p.keyboard.press('Escape');
+    // Crear en el CRM (14/12, plan D): el Hub manda los datos al programa «biofy-crm». Aquí el programa es de mentira (se intercepta): no se toca el CRM.
+    let pedido = null;
+    await ctx.route('https://crm-prueba.invalid/**', r => { pedido = { clave: r.request().headers()['x-hub-clave'], cuerpo: r.request().postDataJSON() };
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, cliente: '99999' }) }); });
+    await p.locator('[data-card="prueba-3"] summary').click(); await p.locator('[data-crm="prueba-3"]').click();
+    await p.locator('#crmVa').click(); for (let i = 0; i < 20 && !/Creado en el CRM/.test(await p.locator('#crmEst').innerText().catch(() => '')); i++) await p.waitForTimeout(250);
+    const D = (pedido && pedido.cuerpo && pedido.cuerpo.D) || {}, msj = await p.locator('#crmEst').innerText().catch(() => '');
+    paso(!err.length && pedido && pedido.clave === 'clave-de-prueba' && D.nombre === 'Cliente Inventado 3' && D.tels[0] === '600000003' && D.mkt === false && /cliente 99999/.test(msj),
+      `«Crear en el CRM» manda la ficha al programa del CRM y enseña el resultado (${D.nombre || 'sin datos'} → «${msj.slice(0, 40)}»)` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    await p.locator('#crmFin').click().catch(() => {});
     await p.locator('[data-enviar]').first().click(); await p.locator('#env').click();
     for (let i = 0; i < 30; i++) { await p.waitForTimeout(500); if ((await abre(repo.get(rutaDia).b)).e === 'enviada') break; }
     const fin = await abre(repo.get(rutaDia).b);

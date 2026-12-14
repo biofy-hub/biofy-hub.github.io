@@ -56,6 +56,9 @@ const HB = lee('hub', ['clave']);
 const QN = arg('quinielas') ? lee('quinielas', ['owner', 'repo', 'pub', 'priv']) : null;   // llave del registro de Accesos y llave de publicar (gh), si ya existe
 // Teleoperadoras (30/11): repositorio privado propio. Sin «token» todavía, el módulo avisa de que falta la llave.
 const TL = arg('teleoperadoras') ? lee('teleoperadoras', ['owner', 'repo', 'ak']) : null;
+// SMI CRM (Juan, 14/12; plan D): al Hub solo van la dirección del programa «biofy-crm» y la llave del Hub. NUNCA el usuario ni la contraseña del CRM.
+const CRMF = '/Users/diseno/claves-biofy/crm-secretos.json', CRM = TL && existsSync(CRMF) ? (({ url, hubClave }) => url && hubClave ? { u: url, k: hubClave } : null)(JSON.parse(readFileSync(CRMF, 'utf8'))) : null;
+if (TL) console.log(CRM ? 'TELEOPERADORAS: con «Crear en el CRM»' : 'TELEOPERADORAS: sin «Crear en el CRM» (falta url o hubClave en crm-secretos.json)');
 const CURSO = randomBytes(33).toString('base64');   // llave nueva del curso en cada montaje
 const BUILD = Date.now().toString(36);              // cada publicación, una versión: el navegador no usa copias viejas
 const b64 = f => readFileSync(f).toString('base64');
@@ -276,7 +279,7 @@ if (TL) for (const u of usuarios) if (!u.baja && u.webs && !u.webs.teleoperadora
 if (arg('teleop-coord')) { const u = usuarios.find(x => !x.baja && x.nombre === arg('teleop-coord')); if (!u) falla('--teleop-coord: no encuentro a esa persona'); u.webs.teleoperadoras = 'coord';
   historial.push({ fecha: new Date().toISOString().slice(0, 10), quien: 'Claude', que: `${u.nombre}: Teleoperadoras (coordinadora), petición de Juan` }); }
 const secretos = {
-  ...(TL ? { teleoperadoras: { owner: TL.owner, repo: TL.repo, token: TL.token || null, ak: TL.ak } } : {}),
+  ...(TL ? { teleoperadoras: { owner: TL.owner, repo: TL.repo, token: TL.token || null, ak: TL.ak, ...(CRM ? { crm: CRM } : {}) } } : {}),
   fotos: HB.fotosClave || null,
   ...(QN ? { quinielas: { owner: QN.owner, repo: QN.repo, token: QN.token || null, pub: QN.pub, priv: QN.priv, vapid: QN.vapid ? QN.vapid.pub : null,
     pubEq: Object.fromEntries(Object.entries(QN.equipos).map(([e, k]) => [e, k.pub])), privEq: Object.fromEntries(Object.entries(QN.equipos).map(([e, k]) => [e, k.priv])), hk: QN.hk } } : {}),
@@ -393,7 +396,7 @@ for (const { u, contenido, kk } of resumen) {
   if (!bueno) ok = false;
   console.log(`${bueno ? 'OK ' : 'MAL'} ${contenido.perfil.padEnd(36)} ${contenido.admin ? '[admin Hub] ' : ''}${pw ? '' : '(contraseña solo en el Excel) '}llaves: ${Object.keys(abreK?.llaves || {}).map(m => m + ' (' + contenido.permisos[m] + ')').join(', ') || 'ninguna'}`);
 }
-const enClaro = [PZ.read_token, PZ.write_token, DB.read_token, DB.write_token, FM.token, FM.claves.priv.d, CURSO, HB.clave, HB.gh, HB.fichas.ver, HB.fichas.admin, HB.fotosClave, HB.comunidad, ...Object.values(HB.novedades || {}), TL && TL.token, TL && TL.ak, ...usuarios.map(u => u.tk), QN && QN.token, QN && QN.priv.d, QN && QN.vapid && QN.vapid.priv, QN && QN.hk, ...(QN ? Object.values(QN.equipos).map(k => k.priv.d) : []), ...usuarios.map(u => u.k), ...usuarios.map(u => u.qk), ...accesos.map(u => u.pw)].filter(Boolean);
+const enClaro = [PZ.read_token, PZ.write_token, DB.read_token, DB.write_token, FM.token, FM.claves.priv.d, CURSO, HB.clave, HB.gh, HB.fichas.ver, HB.fichas.admin, HB.fotosClave, HB.comunidad, ...Object.values(HB.novedades || {}), TL && TL.token, TL && TL.ak, CRM && CRM.k, ...usuarios.map(u => u.tk), QN && QN.token, QN && QN.priv.d, QN && QN.vapid && QN.vapid.priv, QN && QN.hk, ...(QN ? Object.values(QN.equipos).map(k => k.priv.d) : []), ...usuarios.map(u => u.k), ...usuarios.map(u => u.qk), ...accesos.map(u => u.pw)].filter(Boolean);
 const archivos = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? archivos(p) : [p]; });
 for (const f of archivos(out)) {
   const t = readFileSync(f, 'utf8');

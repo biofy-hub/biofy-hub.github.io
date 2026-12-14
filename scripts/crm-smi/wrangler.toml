@@ -1,0 +1,6 @@
+# Programa de Cloudflare «biofy-crm» (Juan, 14/12/2026): el Hub le pide crear clientes y tareas en el SMI CRM.
+# Secretos (se ponen con subir-secretos.mjs, nunca aquí): CRM_LOGIN, CRM_PASSWORD, HUB_CLAVE.
+name = "biofy-crm"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true   # dirección pública: solo atiende peticiones con la llave del Hub (X-Hub-Clave)
