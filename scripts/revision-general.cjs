@@ -2,6 +2,7 @@
 // Abre la portada y cada módulo en un navegador automático (ordenador y móvil) y avisa de:
 //   · errores de programa en la página;  · archivos del Hub que no cargan (404, 500…);  · páginas que se salen de ancho en el móvil.
 // Sin contraseña: cada módulo debe cargar sin errores y llevar a la entrada. No lee ni toca datos.
+// Desde el 14/12, al final lanza scripts/prueba-teleoperadoras.cjs (TELEOPERADORAS por dentro, con datos inventados).
 // Uso: node scripts/revision-general.cjs   (con PATH="$HOME/bin:$PATH")
 const { chromium } = require('/Users/diseno/.claude/skills/playwright-skill/node_modules/playwright');
 const fs = require('fs'), path = require('path');
@@ -25,5 +26,8 @@ const rutas = [...new Set([...cfg.matchAll(/ruta:\s*'([^']+)'/g)].map(m => m[1])
       await c.close();
     }
   }
-  console.log(mal ? `${mal} con problemas` : 'Todo carga sin errores'); await b.close();
+  await b.close();
+  // 14/12 (Juan, tras el fallo de la 7.1): además de cargar, TELEOPERADORAS se prueba por dentro con datos inventados (marcar, subir y enviar el día)
+  mal += (await require('./prueba-teleoperadoras.cjs')()).length;
+  console.log(mal ? `${mal} con problemas` : 'Todo carga sin errores y TELEOPERADORAS funciona por dentro');
 })();

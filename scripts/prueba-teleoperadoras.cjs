@@ -1,0 +1,76 @@
+// Prueba por dentro de TELEOPERADORAS PUBLICADA, con DATOS INVENTADOS (Juan, 14/12/2026: «blindarnos contra estos errores»).
+// Nace del fallo del Hub 7.1 (arreglado en la 7.4): la página abría, pero al marcar un resultado se rompía y no subía nada.
+// La revisión general solo miraba que las páginas cargaran; esta hace lo que hace una teleoperadora:
+//   1. entra con una sesión de prueba (no es nadie real) y un «GitHub falso» dentro del navegador de prueba:
+//      ni lee ni escribe el almacén de verdad (cualquier petición a GitHub de verdad hace fallar la prueba);
+//   2. tiene 3 fichas inventadas entregadas hoy y su día ya creado (el caso que se rompía);
+//   3. marca dos resultados y comprueba que se suben, que el día guardado los lleva y que no hay errores;
+//   4. envía su día y comprueba que queda «enviada» con los resultados.
+// Uso: node scripts/prueba-teleoperadoras.cjs   (con PATH="$HOME/bin:$PATH"). La lanza también revision-general.cjs.
+const { chromium } = require('/Users/diseno/.claude/skills/playwright-skill/node_modules/playwright');
+const { webcrypto: c, createHash, randomBytes } = require('crypto'), { gzipSync, gunzipSync } = require('zlib');
+const WEB = 'https://biofy-hub.github.io/';
+
+async function prueba() {
+  const fallos = [], paso = (ok, t) => { console.log(`${ok ? 'OK ' : 'MAL'} TELEOPERADORAS por dentro · ${t}`); if (!ok) fallos.push(t); };
+  const build = (await (await fetch(WEB + 'comun/llaveros.json?t=' + Date.now())).json()).build;
+  const tk = randomBytes(32).toString('base64'), uid = 'prueba' + randomBytes(3).toString('hex');
+  const carpeta = createHash('sha256').update('biofy-teleoperadoras/' + uid).digest('hex').slice(0, 16);
+  const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), ahora = new Date().toISOString();
+  const key = await c.subtle.importKey('raw', Buffer.from(tk, 'base64'), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const cierra = async o => { const iv = randomBytes(12); return Buffer.concat([iv, Buffer.from(await c.subtle.encrypt({ name: 'AES-GCM', iv }, key, gzipSync(JSON.stringify(o))))]); };
+  const abre = async b => JSON.parse(gunzipSync(Buffer.from(await c.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)))).toString());
+  const fichas = [1, 2, 3].map(n => ({ id: 'prueba-' + n, nombre: 'Cliente Inventado ' + n, tels: ['60000000' + n], poblacion: 'Pueblo de Prueba', cp: '14000', o: 'Proveedor 1', tipo: 'Prueba' }));
+  // El «GitHub falso»: ruta → { sha, bytes }
+  const repo = new Map(), nuevoSha = () => randomBytes(20).toString('hex');
+  const pon = async (p, o) => repo.set(p, { sha: nuevoSha(), b: await cierra(o) });
+  const rutaDia = `d/${carpeta}/${hoy}.json`;
+  await pon(`e/${carpeta}/prueba1.json`, { t: ahora, dia: hoy, fichas, por: 'Prueba', aQuien: 'Prueba', lab: 'c' });
+  await pon(rutaDia, { dia: hoy, e: 'abierta', r: {}, n: {}, h: [] });   // su día ya existe en GitHub: el caso que fallaba en la 7.1
+  let subidas = 0, deVerdad = 0;
+  const ses = { uid, nombre: 'PRUEBA', nombreCompleto: 'PRUEBA INVENTADA', perfil: 'Teleoperadora', admin: false, permisos: { teleoperadoras: 'tele' },
+    llaves: { teleoperadoras: { t: 'falso', o: 'biofy-prueba', r: 'falso', rol: 'tele', yo: { uid, nombre: 'PRUEBA INVENTADA', tk } } }, id: '0', llave: 'prueba', k: 'prueba', build, exp: Date.now() + 36e5 };
+
+  const b = await chromium.launch(), ctx = await b.newContext({ locale: 'es-ES' }), p = await ctx.newPage(), err = [];
+  await ctx.route('https://api.github.com/**', async r => {
+    const q = r.request(), u = new URL(q.url()), m = u.pathname.match(/^\/repos\/biofy-prueba\/falso\/(.*)$/);
+    if (!m) { deVerdad++; return r.fulfill({ status: 403, body: '{}' }); }   // nunca al GitHub de verdad
+    const ruta = m[1];
+    if (ruta.startsWith('git/trees/')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ truncated: false, tree: [...repo].map(([path, x]) => ({ path, type: 'blob', sha: x.sha })) }) });
+    if (ruta.startsWith('git/blobs/')) { const x = [...repo.values()].find(x => x.sha === ruta.slice(10)); return x ? r.fulfill({ status: 200, contentType: 'application/octet-stream', body: x.b }) : r.fulfill({ status: 404, body: '{}' }); }
+    if (ruta.startsWith('contents/')) {
+      const path = decodeURIComponent(ruta.slice(9)), x = repo.get(path);
+      if (q.method() === 'GET') return x ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sha: x.sha, content: x.b.toString('base64') }) }) : r.fulfill({ status: 404, body: '{}' });
+      if (q.method() === 'PUT') { const j = q.postDataJSON(); if ((x && j.sha !== x.sha) || (!x && j.sha)) return r.fulfill({ status: 409, body: '{}' });
+        const s = nuevoSha(); repo.set(path, { sha: s, b: Buffer.from(j.content, 'base64') }); subidas++; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ content: { sha: s } }) }); }
+    }
+    return r.fulfill({ status: 404, body: '{}' });
+  });
+  // ANTES DE PUBLICAR: con TELEOP_SRC=<carpeta> se usan el index.html y el almacen.js de esa carpeta (p. ej. ~/biofy-hub/src/teleoperadoras)
+  if (process.env.TELEOP_SRC) for (const f of ['almacen.js', 'index.html'])
+    await ctx.route(new RegExp('/teleoperadoras/' + f.replace('.', '\\.') + '(\\?.*)?$'), r => r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : 'text/html', body: require('fs').readFileSync(require('path').join(process.env.TELEOP_SRC, f), 'utf8') }));
+  p.on('pageerror', e => err.push(e.message));
+  p.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) err.push(m.text()); });
+  await p.addInitScript(([k, v]) => sessionStorage.setItem(k, v), ['hub_sesion', JSON.stringify(ses)]);
+  try {
+    await p.goto(WEB + 'teleoperadoras/index.html?rev=' + Date.now(), { timeout: 45000 });
+    await p.waitForSelector('[data-r]', { timeout: 30000 });
+    paso(!err.length, 'abre y enseña sus 3 fichas de hoy' + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    await p.locator('[data-r="prueba-1,nul"]').click(); await p.waitForTimeout(800);
+    await p.locator('[data-r="prueba-2,err"]').click();
+    for (let i = 0; i < 30 && !subidas; i++) await p.waitForTimeout(500);
+    await p.waitForTimeout(1500);
+    const dia = await abre(repo.get(rutaDia).b);
+    paso(!err.length && subidas > 0 && dia.r['prueba-1']?.k === 'nul' && dia.r['prueba-2']?.k === 'err',
+      `marca 2 resultados y se suben (subidas: ${subidas}; en el día guardado: ${Object.keys(dia.r).length})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    await p.locator('[data-enviar]').first().click(); await p.locator('#env').click();
+    for (let i = 0; i < 30; i++) { await p.waitForTimeout(500); if ((await abre(repo.get(rutaDia).b)).e === 'enviada') break; }
+    const fin = await abre(repo.get(rutaDia).b);
+    paso(!err.length && fin.e === 'enviada' && Object.keys(fin.r).length === 2, `envía su día (estado guardado: ${fin.e}; resultados: ${Object.keys(fin.r).length})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+  } catch (e) { paso(false, 'la prueba no pudo seguir: ' + e.message.split('\n')[0] + (err.length ? ' · ERRORES: ' + err.join(' | ') : '')); }
+  paso(deVerdad === 0, deVerdad ? `intentó usar el GitHub de verdad ${deVerdad} veces (bloqueado)` : 'no toca el almacén de verdad');
+  await b.close();
+  return fallos;
+}
+module.exports = prueba;
+if (require.main === module) prueba().then(f => { console.log(f.length ? `TELEOPERADORAS por dentro: ${f.length} con problemas` : 'TELEOPERADORAS por dentro: todo bien'); process.exit(f.length ? 1 : 0); });

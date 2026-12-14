@@ -38,6 +38,9 @@ const aqui = dirname(fileURLToPath(import.meta.url)), raiz = join(aqui, '..');
 const arg = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : null; };
 const out = join(raiz, 'publicar');
 const falla = m => { console.error('ERROR: ' + m); process.exit(1); };
+// Vigilante del código (Juan, 14/12, tras el fallo de la 7.1): si hay una nota «//» que se come código o algo que no se lee, NO se monta
+try { console.log(execFileSync(process.execPath, [join(aqui, 'vigila-codigo.cjs'), join(raiz, 'src')], { encoding: 'utf8' }).trim()); }
+catch (e) { console.error((e.stdout || '') + (e.stderr || '')); falla('el vigilante del código ha encontrado problemas (arriba). Arréglalos antes de montar.'); }
 const lee = (k, campos) => {
   const S = JSON.parse(readFileSync(arg(k) || falla('falta --' + k), 'utf8'));
   for (const c of campos) if (!S[c]) falla(`falta «${c}» en los secretos de ${k}`);
