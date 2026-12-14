@@ -55,7 +55,9 @@ const HB = lee('hub', ['clave']);
 // Quinielas (23/11): repositorio privado y claves ECDH. Sin «token» todavía, nadie recibe la llave (el módulo no guarda).
 const QN = arg('quinielas') ? lee('quinielas', ['owner', 'repo', 'pub', 'priv']) : null;   // llave del registro de Accesos y llave de publicar (gh), si ya existe
 // Teleoperadoras (30/11): repositorio privado propio. Sin «token» todavía, el módulo avisa de que falta la llave.
-const TL = arg('teleoperadoras') ? lee('teleoperadoras', ['owner', 'repo', 'ak']) : null;
+// Obligatoria (Juan, 14/12, tras el fallo de la 7.10): sin ella TELEOPERADORAS se publica sin almacén («falta conectar su almacén de datos»)
+if (!arg('teleoperadoras')) falla('falta --teleoperadoras /Users/diseno/claves-biofy/teleoperadoras-secretos.json (sin ella TELEOPERADORAS se queda sin almacén).');
+const TL = lee('teleoperadoras', ['owner', 'repo', 'ak']);
 // SMI CRM (Juan, 14/12; plan D): al Hub solo van la dirección del programa «biofy-crm» y la llave del Hub. NUNCA el usuario ni la contraseña del CRM.
 const CRMF = '/Users/diseno/claves-biofy/crm-secretos.json', CRM = TL && existsSync(CRMF) ? (({ url, hubClave }) => url && hubClave ? { u: url, k: hubClave } : null)(JSON.parse(readFileSync(CRMF, 'utf8'))) : null;
 if (TL) console.log(CRM ? 'TELEOPERADORAS: con «Crear en el CRM»' : 'TELEOPERADORAS: sin «Crear en el CRM» (falta url o hubClave en crm-secretos.json)');
