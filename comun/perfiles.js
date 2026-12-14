@@ -103,7 +103,8 @@
       const Q = S.quinielas || {};
       Object.assign(llaves.quinielas, { equipoJefe: equipo, privEq: (Q.privEq || {})[equipo] || null,
         bajas: (Q.bajas || []).filter(m => m.equipo === equipo).map(m => ({ uid: m.uid, nombre: m.nombre, rol: m.rol, tipo: m.tipo, equipo: m.equipo, baja: m.baja, oculta: m.oculta })),
-        equipo: (Q.equipo || []).filter(m => m.equipo === equipo).map(m => ({ uid: m.uid, nombre: m.nombre, rol: m.rol, tipo: m.tipo, equipo: m.equipo })) });
+        equipo: (Q.equipo || []).filter(m => m.equipo === equipo).map(m => ({ uid: m.uid, nombre: m.nombre, rol: m.rol, tipo: m.tipo, equipo: m.equipo }))
+          .concat((Q.movidos || []).filter(m => m.equipo === equipo && !(Q.equipo || []).some(x => x.uid === m.uid && x.equipo === equipo))) });   // quien se fue a otro equipo: hasta final de ese mes (14/12)
     }
     // Hojas elegidas en ACCESOS para un jefe: la llave de cada equipo elegido (y, en las que van a mano, la de las hojas)
     const vh = (u.verHojas || []).filter(h => g.HUB_VER_HOJAS[h]);
@@ -124,6 +125,15 @@
     if (S.fotos) llaves.fotos = { k: S.fotos };   // fotos de las personas (Juan, 23/11): las ve todo el Hub
     // uid (5.24, seguridad): al refrescar la sesión solo se acepta un llavero de la MISMA persona (ver listo() en nucleo.js)
     return { uid: u.uid, nombre: dispositivo ? u.nombre : u.nombre.split(' ')[0], nombreCompleto: u.nombre, perfil: u.rol || '', admin: webs.hub === 'admin', permisos: webs, llaves };
+  };
+  // Bajas y cambios hasta final de mes (regla de Juan, 11/12; programada el 14/12). Fechas «AAAA-MM-DD».
+  g.HUB_FIN_MES = f => { const [a, m] = String(f).split('-').map(Number); return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10); };
+  // Hoja de producción a mano: false = no sale; '' = sale siempre; 'AAAA-MM-DD' = sale hasta ese día (final del mes de la baja o del cambio)
+  g.HUB_HASTA_HOJA = (u, h) => {
+    const esta = (u.hojas || []).includes(h), fueAntes = (u.cambios || []).filter(c => c.antes && (c.antes.hojas || []).includes(h)).map(c => g.HUB_FIN_MES(c.f)).sort().pop();
+    if (!esta && !fueAntes) return false;
+    const tope = [u.baja && g.HUB_FIN_MES(u.baja), !esta && fueAntes].filter(Boolean).sort()[0];
+    return tope || '';
   };
   // Teleoperadoras: quién recibe fichas. Las «Teleoperadora» y la «Coordinadora».
   g.HUB_TELE = u => !u.baja && !u.sinAcceso && !!u.webs && ['tele', 'coord'].includes(u.webs.teleoperadoras);
@@ -156,8 +166,15 @@
       // Quién sale en cada hoja de producción a mano, en el orden del registro (el de la hoja en papel). Con o sin acceso al Hub.
       S.quinielas.hojas = {};
       // orden: el de la hoja en papel si se dio (ordenHojas), y si no, el del registro
-      for (const h of Object.keys(g.HUB_HOJAS)) S.quinielas.hojas[h] = usuarios.map((u, i) => [u, i]).filter(([u]) => !(u.baja && u.oculta) && (u.hojas || []).includes(h))
-        .sort(([a, i], [b, j]) => ((a.ordenHojas || {})[h] ?? 1e3 + i) - ((b.ordenHojas || {})[h] ?? 1e3 + j)).map(([u]) => ({ uid: u.uid, nombre: u.nombre, ...(u.baja ? { hasta: u.baja, baja: u.baja } : {}) }));
+      // Regla de Juan (11/12, todo el Hub): la baja y quien deja la hoja (cambio en ACCESOS) siguen saliendo HASTA FINAL DE ESE MES; desde el siguiente, no.
+      // «hasta» = último día que sale (la hoja lo usa con sale(p, d)). Sin «hasta», sale siempre.
+      for (const h of Object.keys(g.HUB_HOJAS)) S.quinielas.hojas[h] = usuarios.map((u, i) => [u, i, g.HUB_HASTA_HOJA(u, h)]).filter(([u, , t]) => !(u.baja && u.oculta) && t !== false)
+        .sort(([a, i], [b, j]) => ((a.ordenHojas || {})[h] ?? 1e3 + i) - ((b.ordenHojas || {})[h] ?? 1e3 + j)).map(([u, , t]) => ({ uid: u.uid, nombre: u.nombre, ...(t ? { hasta: t } : {}), ...(u.baja ? { baja: u.baja } : {}) }));
+      // Cambio de equipo (Juan, 14/12: «en los dos sitios»): hasta final de ese mes, su jefe de antes la sigue viendo en su lista
+      const mov = new Map();   // una fila por persona y equipo de antes (la última fecha)
+      for (const u of usuarios) if (!u.baja && u.qk) for (const c of u.cambios || []) if (c.antes && c.antes.equipo && c.antes.equipo !== g.HUB_EQUIPO_DE(u)) {
+        const k = u.uid + '|' + c.antes.equipo, t = g.HUB_FIN_MES(c.f); if (!mov.has(k) || mov.get(k).hasta < t) mov.set(k, { uid: u.uid, nombre: u.nombre, rol: u.rol || '', tipo: u.tipo || '', equipo: c.antes.equipo, hasta: t, movido: true }); }
+      S.quinielas.movidos = [...mov.values()];
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
