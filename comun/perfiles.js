@@ -76,7 +76,7 @@
     if (S.comunidad && S.comunidad.t && ['ver', 'editar'].includes(w.comunidad)) L.comunidad = { t: S.comunidad.t, o: S.comunidad.o, r: S.comunidad.r, k: S.comunidad.k };
     // Teleoperadoras: lo propio de cada persona se añade en HUB_CONTENIDO. La de administrar lleva la llave de todas.
     if (S.teleoperadoras && S.teleoperadoras.token && ['tele', 'coord', 'admin'].includes(w.teleoperadoras)) { const T = S.teleoperadoras;
-      L.teleoperadoras = { t: T.token, o: T.owner, r: T.repo, rol: w.teleoperadoras === 'tele' ? 'tele' : 'admin', ...(w.teleoperadoras !== 'tele' ? { ak: T.ak, gente: T.gente || [] } : {}) }; }
+      L.teleoperadoras = { t: T.token, o: T.owner, r: T.repo, rol: w.teleoperadoras === 'tele' ? 'tele' : 'admin', ...(w.teleoperadoras !== 'tele' ? { ak: T.ak, gente: T.gente || [] } : {}), ...(T.crm ? { crm: T.crm } : {}) }; }   // crm: programa «biofy-crm» (14/12)
     // Ventas de mantenimiento: solo la llave del equipo Instaladores y sus nombres; no abre las quinielas de los demás
     if (S.quinielas && S.quinielas.token && w.mantenimientos === 'gestionar') { const Q = S.quinielas;
       L.mantenimientos = { t: Q.token, o: Q.owner, r: Q.repo, privEq: (Q.privEq || {}).Instaladores || null, gente: Q.instaladores || [] }; }
