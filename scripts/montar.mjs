@@ -69,7 +69,7 @@ const LOGO = '/Users/diseno/formularios/src/logo-horizontal-blue.svg', LOGO_W = 
 /* 1. Copia de src/ */
 rmSync(out, { recursive: true, force: true });
 cpSync(join(raiz, 'src'), out, { recursive: true });
-for (const f of ['index.html', 'modulo.html', 'accesos/index.html', 'productos/index.html', 'quinielas/index.html', 'comunidad/index.html', 'teleoperadoras/index.html', 'mantenimientos/index.html', 'novedades/index.html']) {
+for (const f of ['index.html', 'modulo.html', 'accesos/index.html', 'productos/index.html', 'quinielas/index.html', 'comunidad/index.html', 'teleoperadoras/index.html', 'mantenimientos/index.html', 'novedades/index.html', 'estadistica/index.html']) {
   const p = join(out, f);
   writeFileSync(p, readFileSync(p, 'utf8').replace(/(src|href)="((\.\.\/)?comun\/[^"?]+\.(js|css))"/g, `$1="$2?v=${BUILD}"`));
 }

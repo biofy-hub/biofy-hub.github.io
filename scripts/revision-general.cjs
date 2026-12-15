@@ -29,5 +29,7 @@ const rutas = [...new Set([...cfg.matchAll(/ruta:\s*'([^']+)'/g)].map(m => m[1])
   await b.close();
   // 14/12 (Juan, tras el fallo de la 7.1): además de cargar, TELEOPERADORAS se prueba por dentro con datos inventados (marcar, subir y enviar el día)
   mal += (await require('./prueba-teleoperadoras.cjs')()).length;
-  console.log(mal ? `${mal} con problemas` : 'Todo carga sin errores y TELEOPERADORAS funciona por dentro');
+  // Hub 8.0 (15/12): la ESTADÍSTICA, también por dentro con datos inventados
+  mal += (await require('./prueba-estadistica.cjs')()).length;
+  console.log(mal ? `${mal} con problemas` : 'Todo carga sin errores y TELEOPERADORAS y ESTADÍSTICA funcionan por dentro');
 })();

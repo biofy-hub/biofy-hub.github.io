@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Estadística · Biofy Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comun/estilo.css">
+<style>
+main{max-width:1200px;margin:auto;padding:26px 16px 110px}
+h1{font-size:28px;font-weight:800;line-height:1.2}h2{font-size:17px;font-weight:800;margin-bottom:10px}h3{font-size:14px;font-weight:800;margin:16px 0 8px}
+.mut{color:var(--ink-3);font-size:13.5px}
+.aviso{background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn);border-radius:14px;padding:10px 14px;font-size:13.5px;margin:12px 0 18px}
+.top2{display:flex;gap:10px 14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}.top2 .fin{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;overflow:auto;margin-bottom:16px}
+.tabs button{border:0;background:none;padding:8px 12px;border-radius:10px;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--ink-2);white-space:nowrap;font-family:inherit}
+.tabs .on{background:var(--brand);color:#fff}.tabs i{font-style:normal;font-size:11.5px;margin-left:5px;opacity:.75}
+.hojas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.hojas button{border:1px solid var(--line-2);background:var(--surface);border-radius:99px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink-2)}
+.hojas .on{background:var(--brand);border-color:var(--brand);color:#fff}
+.card{padding:16px;margin-bottom:14px}
+.btn{width:auto;padding:0 18px;margin:0;height:42px;font-family:inherit}.btn.sec{background:var(--surface);color:var(--ink);border:1px solid var(--line-2)}.btn.mini{height:32px;padding:0 12px;font-size:13px;border-radius:10px}
+.campo{height:42px;border-radius:12px}select.campo{padding-right:8px}textarea.campo{height:auto;padding:10px 14px}
+label.l{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px}.kpi small{display:block;font-size:12px;color:var(--ink-3);font-weight:600}.kpi b{font-size:26px;font-weight:800}.kpi em{display:block;font-style:normal;font-size:12px;color:var(--ink-3)}
+.tc{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:var(--surface-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.02em;color:var(--ink-3);position:sticky;top:0}
+th:first-child,td:first-child,td.t,th.t{text-align:left}tr.tot td{font-weight:800;background:var(--surface-2)}tr.clic{cursor:pointer}tr.clic:hover td{background:var(--brand-soft)}
+td .z{color:var(--ink-3)}
+.neg{color:var(--bad);font-weight:700}
+.chip{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700;background:var(--surface-3);color:var(--ink-2)}
+.chip.ok{background:var(--good-soft);color:var(--good)}.chip.mal{background:var(--bad-soft);color:var(--bad)}.chip.pen{background:var(--warn-soft);color:var(--ink)}
+tr.nueva td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+dialog{border:0;border-radius:20px;padding:22px;width:min(860px,calc(100vw - 24px));max-height:calc(100vh - 40px);background:var(--surface);color:var(--ink);box-shadow:0 30px 80px rgba(10,20,50,.35)}
+dialog::backdrop{background:rgba(10,20,50,.45)}
+.form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 12px;margin:12px 0}.form .x2{grid-column:span 2}.form .x4{grid-column:1/-1}
+.form h3{grid-column:1/-1;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.bots{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.calc{font-size:13px;color:var(--ink-2);background:var(--surface-2);border-radius:12px;padding:9px 12px;grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:99}
+.solo-pdf{display:none}
+@media (max-width:760px){.dos{grid-template-columns:1fr}.form{grid-template-columns:1fr 1fr}.form .x2{grid-column:1/-1}h1{font-size:23px}}
+@media print{.tlb,.hub-top,header,.top2 .fin,.tabs,.hojas,.aviso,.no-pdf{display:none!important}.solo-pdf{display:block}main{padding:0;max-width:none}.card,.tc{box-shadow:none;break-inside:avoid}th{position:static}body{background:#fff}.pag{break-after:page}}
+</style>
+<script src="../comun/config.js"></script>
+<script src="../comun/perfiles.js"></script>
+<script src="../comun/nucleo.js"></script>
+<script src="../comun/volver.js"></script>
+</head>
+<body>
+<main><div id="app"><p class="mut">Abriendo la estadística…</p></div></main>
+<dialog id="dlg"></dialog>
+<script>
+/* ESTADÍSTICA (Juan, 15/12/2026; Hub 8.0): PRIMERA VERSIÓN, PARA VER CÓMO FUNCIONA.
+   · Solo administradores del Hub (no tiene permisos propios en ACCESOS: nadie más puede verla).
+   · NO está conectada con nada (ni QUINIELAS ni hojas ni DASHBOARD) y lleva VENTAS INVENTADAS.
+   · Lo que se escribe se guarda solo en este navegador (localStorage). El almacén seguro aparte (decisión del 12/12) llega en la versión siguiente.
+   · Copia la forma del Excel «GLOBAL MES» de administración: una hoja por comercial (y consultor técnico), OFERTA RECU,
+     resúmenes (TOTAL PRODUCCION, TOTAL DIAS, ANALISIS), INCIDENCIAS, NULOS, RECOGIDAS y CIERRES, en dos quincenas, y el PDF «ESTADISTICAS». */
+Hub.listo.then(function () {
+  const S = Hub.sesion();
+  if (!S || !S.admin) { location.replace('../index.html'); return; }
+  Hub.cabecera('Estadística', 'barras');
+  const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg'), esc = Hub.esc;
+
+  /* ---------- Listas (de la hoja CONFIGURACION del Excel) ---------- */
+  const OFERTAS = { ultra: 'Ultra', plus: 'Plus', bio: 'Bio', minibio: 'Minibio', recu: 'Oferta RECU' }, OF4 = ['ultra', 'plus', 'bio', 'minibio'];
+  const CONF = ['Pendiente', 'Confirmado', 'Nulo', 'Retroceso', 'No apto', 'Cerr. comercial'];
+  const ESTADOS = ['', 'Pendiente', 'Abonado', 'Incidencia FF', 'Incidencia interna'];
+  const ARTS = { 'Ósmosis': ['Vitaqua', 'Vatten', 'Slim', 'Voqua'], 'Fuentes': ['Fontan sobremesa', 'Fontan pie', 'Columbia sobremesa', 'Columbia pie'], 'Descalcificador': ['Descalcificador 10 L', 'Descalcificador 20 L'], 'Desincrustador': ['Descalpro'], 'Unik': ['Unik'], 'Ozono': ['Aquamax'], 'Varios': ['Enfriador', 'Jarra', 'UV', 'Grifos', 'Hidron', 'Prolime'] };
+  const CAT = {}; Object.entries(ARTS).forEach(([c, l]) => l.forEach(a => CAT[a] = c));
+  const ORIGENES = ['Autocaptado', 'Guía', 'MKT', 'Referido', 'Referido premium', 'Saldado agua', 'VIP', 'VIP Biofy', 'Móviles', 'CT'];
+  const FINANCIERAS = ['Findirect', 'Pepper', 'Sabadell', 'Sofinco', 'Micro', 'Caixa', 'Remesa', 'Efectivo', 'Transferencia'];
+  const COBROS = ['Efectivo', 'TPV', 'Transferencia'];
+  // Personas INVENTADAS (no es nadie real): comerciales («-BIO»), un consultor técnico («-CT») y concertadoras
+  const HOJAS = [{ id: 'c1', n: 'Comercial Uno', t: 'BIO' }, { id: 'c2', n: 'Comercial Dos', t: 'BIO' }, { id: 'c3', n: 'Comercial Tres', t: 'BIO' }, { id: 'c4', n: 'Comercial Cuatro', t: 'BIO' }, { id: 'ct1', n: 'Consultor Uno', t: 'CT' }];
+  const RECU = { id: 'recu', n: 'Oferta RECU', t: 'RECU' };
+  const CONCERT = ['Teleoperadora A', 'Teleoperadora B', 'Teleoperadora C'];
+  const hojaDe = id => id === 'recu' ? RECU : HOJAS.find(h => h.id === id) || { id, n: id, t: 'BIO' };
+
+  /* ---------- Utilidades ---------- */
+  const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), HOY = iso(new Date());
+  const fC = s => s ? s.slice(8) + '/' + s.slice(5, 7) : '', mesN = m => new Date(m + '-15T12:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  // Números: los guardados ya son números; lo escrito a mano va a la española (3.046,95)
+  const num = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+  const eur = n => n ? n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '<span class="z">–</span>';
+  const nf = n => n ? (Math.round(n * 100) / 100).toLocaleString('es-ES') : '<span class="z">0</span>', pct = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–';
+  const aviso = t => { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3000); };
+  const opc = (l, v) => l.map(x => { const [k, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(k)}" ${String(k) === String(v ?? '') ? 'selected' : ''}>${esc(t || '—')}</option>`; }).join('');
+  const quin = d => +d.slice(8) <= 15 ? 1 : 2;
+
+  /* ---------- Datos: solo en este navegador ---------- */
+  const CLAVE = 'hub_estadistica_prueba_v1';
+  function ejemplo() {
+    // Ventas inventadas de diciembre de 2026 (1.ª quincena y parte de la 2.ª), siempre las mismas
+    let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280, de = l => l[Math.floor(r() * l.length)];
+    const dias = []; for (let d = 1; d <= 19; d++) { const x = `2026-12-${String(d).padStart(2, '0')}`; if (new Date(x + 'T12:00').getDay() % 6) dias.push(x); }
+    const IMP = { ultra: 4876.95, plus: 3656.95, bio: 3046.95, minibio: 2436.95, recu: 1826.95 }, ventas = []; let n = 1;
+    for (const d of dias) for (const h of [...HOJAS, RECU]) { if (r() < (h.id === 'recu' ? .25 : .55)) continue;
+      const of = h.id === 'recu' ? 'recu' : de(['ultra', 'plus', 'plus', 'bio', 'bio', 'minibio']), viejo = d < '2026-12-12', c = viejo ? de(['Confirmado', 'Confirmado', 'Confirmado', 'Confirmado', 'Nulo', 'No apto', 'Cerr. comercial']) : de(['Pendiente', 'Pendiente', 'Confirmado']);
+      const fin = de(['Sofinco', 'Sofinco', 'Caixa', 'Caixa', 'Findirect', 'Micro', 'Remesa']), imp = IMP[of], c1 = de([0, 0, 50, 100]);
+      const a1 = of === 'recu' ? 'Vitaqua' : de(['Vitaqua', 'Vatten', 'Slim', 'Voqua', 'Aquamax']), a2 = r() < .25 ? de(['Descalcificador 20 L', 'Grifos', 'Jarra']) : '';
+      ventas.push({ id: 'v' + n, hoja: h.id, dia: d, prod: h.t === 'CT' && r() < .3 ? 2 : 1, cliente: `Cliente inventado ${String(n).padStart(3, '0')}`, dni: '', poblacion: de(['Córdoba', 'Montilla', 'Lucena', 'Pozoblanco', 'Priego', 'Cabra']),
+        diaConf: c === 'Confirmado' ? d : '', fInst: c === 'Confirmado' && viejo ? d : '', oferta: of, aprobadaFF: c === 'Confirmado' ? 'Sí' : c === 'Pendiente' ? '' : 'No', conf: c,
+        estado: c === 'Confirmado' && viejo && r() < .7 ? 'Abonado' : c === 'Confirmado' && r() < .1 ? 'Incidencia FF' : c === 'Confirmado' ? 'Pendiente' : '',
+        arts: [a1, a2, '', ''], origen: h.t === 'CT' ? 'CT' : de(['MKT', 'MKT', 'Móviles', 'VIP', 'VIP Biofy', 'Autocaptado', 'Referido']), importe: imp, cuota1: c1, cobro: c1 ? de(COBROS) : '', fCobro: c1 ? d : '',
+        financiera: fin, cuotas: de([60, 60, 60, 48, 36]), fAbono: '', concertadora: h.t === 'CT' ? '' : de(CONCERT), incidencia: false, obs: '', t: d + 'T10:00:00Z' }); n++; }
+    // Un retroceso de una venta de noviembre (se apunta en el mes en que pasa, como en el Excel)
+    ventas.push({ id: 'v' + n, hoja: 'c2', dia: '2026-12-09', prod: 0, cliente: 'Cliente inventado de noviembre', dni: '', poblacion: 'Lucena', diaConf: '', fInst: '', oferta: 'plus', aprobadaFF: 'Sí', conf: 'Retroceso', estado: '', arts: ['Vatten', '', '', ''], origen: 'MKT', importe: 3656.95, cuota1: 0, cobro: '', fCobro: '', financiera: 'Sofinco', cuotas: 60, fAbono: '', concertadora: 'Teleoperadora B', incidencia: false, obs: 'Retroceso de una venta de noviembre', t: '2026-12-09T10:00:00Z' });
+    return { v: 1, ventas, listas: {
+      incidencias: [{ id: 'i1', dia: '2026-12-04', hoja: 'c1', cliente: 'Cliente inventado 004', motivo: 'Falta documentación de la financiera', penalizada: 'No' }],
+      nulos: [{ id: 'n1', dia: '2026-12-03', hoja: 'c3', cliente: 'Cliente inventado 011', motivo: 'Denegada por la financiera' }],
+      recogidas: [{ id: 'r1', dia: '2026-12-10', hoja: 'c4', cliente: 'Cliente inventado de octubre', motivo: 'Devolución en plazo' }],
+      cierres: [{ id: 'z1', dia: '2026-12-05', hoja: 'c2', cliente: 'Cliente inventado 020', motivo: 'Cerrada por el comercial' }] } };
+  }
+  let D; try { D = JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { D = null; }
+  if (!D || !Array.isArray(D.ventas)) D = ejemplo();
+  const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (e) { aviso('No se ha podido guardar en este navegador.'); } };
+
+  /* ---------- Cálculos (los mismos que el Excel) ---------- */
+  // Cuánto vale una venta: confirmada = su producción (RECU cuenta 0,5); retroceso = resta 1 (0,5 en RECU); nula, no apta o cerrada = 0
+  const peso = v => v.oferta === 'recu' ? .5 : 1, valor = v => v.conf === 'Confirmado' ? (v.prod || 1) * peso(v) : v.conf === 'Retroceso' ? -peso(v) : 0;
+  const cat = v => { const c = [...new Set(v.arts.filter(Boolean).map(a => CAT[a]).filter(Boolean))]; return c.length > 1 ? 'Multiproducto' : c[0] || ''; };
+  function cuenta(l) {
+    const c = { prod: 0, ff: 0, conf: 0, nul: 0, ret: 0, neto: 0, abon: 0, imp: 0, pen: 0 }; OF4.concat('recu').forEach(o => c['o_' + o] = 0);
+    for (const v of l) { if (v.conf !== 'Retroceso') c.prod += (v.prod || 1) * peso(v); if (v.aprobadaFF === 'Sí') c.ff++;
+      if (v.conf === 'Confirmado') { c.conf += valor(v); c.imp += num(v.importe); }
+      if (['Nulo', 'No apto', 'Cerr. comercial'].includes(v.conf)) c.nul++; if (v.conf === 'Retroceso') c.ret += peso(v); if (v.conf === 'Pendiente') c.pen++;
+      if (v.estado === 'Abonado') c.abon += valor(v); c.neto += valor(v); c['o_' + v.oferta] += valor(v); }
+    return c;
+  }
+
+  /* ---------- Estado de la pantalla ---------- */
+  const meses = () => [...new Set(D.ventas.map(v => v.dia.slice(0, 7)).concat(HOY.slice(0, 7)))].sort();
+  let mes = meses().includes('2026-12') ? '2026-12' : HOY.slice(0, 7), per = 'mes', tab = 'resumen', hoja = 'c1', lista = 'incidencias';
+  const enPer = d => d.slice(0, 7) === mes && (per === 'mes' || quin(d) === +per), ventasP = () => D.ventas.filter(v => enPer(v.dia));
+  const perN = () => per === 'mes' ? mesN(mes) : `${per}.ª quincena de ${mesN(mes)}`;
+
+  /* ---------- Pantallas ---------- */
+  const tabla = (cab, filas, tot) => `<div class="tc"><table><thead><tr>${cab.map((h, i) => `<th class="${i ? '' : 't'}">${h}</th>`).join('')}</tr></thead><tbody>${filas.join('') || `<tr><td colspan="${cab.length}" class="t mut">No hay nada en este periodo.</td></tr>`}${tot || ''}</tbody></table></div>`;
+  const filaRes = (n, c, cls = '') => `<tr class="${cls}"><td>${esc(n)}</td><td>${nf(c.prod)}</td><td>${nf(c.ff)}</td><td>${nf(c.conf)}</td><td>${nf(c.nul)}</td><td>${c.ret ? `<span class="neg">−${nf(c.ret)}</span>` : nf(0)}</td><td><b>${nf(c.neto)}</b></td><td>${nf(c.abon)}</td>${OF4.map(o => `<td>${nf(c['o_' + o])}</td>`).join('')}<td>${nf(c.o_recu)}</td><td>${pct(c.conf, c.prod)}</td><td>${eur(c.imp)}</td></tr>`;
+  const CAB_RES = ['', 'Producidas', 'Aprob. FF', 'Confirmadas', 'Nulas', 'Retrocesos', 'Neto', 'Abonadas', 'Ultra', 'Plus', 'Bio', 'Minibio', 'RECU', '% conf.', 'Importe conf.'];
+  const V = {
+    resumen() { const l = ventasP(), T = cuenta(l), pen = l.filter(v => v.conf === 'Pendiente').length;
+      return `<div class="kpis">${[['Producidas', T.prod], ['Confirmadas', T.conf, pct(T.conf, T.prod) + ' de las producidas'], ['Nulas', T.nul], ['Retrocesos', T.ret], ['Neto', T.neto], ['Abonadas', T.abon], ['Por completar', pen, 'confirmación pendiente']].map(([t, v, e]) => `<div class="kpi"><small>${t}</small><b>${nf(v)}</b>${e ? `<em>${e}</em>` : ''}</div>`).join('')}</div>
+        <h2>Por comercial · ${perN()}</h2>${tabla(CAB_RES, [...HOJAS, RECU].map(h => filaRes(h.n + (h.t === 'CT' ? ' (CT)' : ''), cuenta(l.filter(v => v.hoja === h.id)))), filaRes('Total', T, 'tot'))}
+        <p class="mut" style="margin-top:8px">Como en el Excel: RECU cuenta 0,5; un retroceso resta en el mes en que pasa; «Neto» = confirmadas − retrocesos. Las nulas incluyen «No apto» y «Cerr. comercial».</p>`; },
+    dias() { const l = ventasP(), ds = [...new Set(l.map(v => v.dia))].sort(), F = ds.map(d => { const c = cuenta(l.filter(v => v.dia === d)), r = cuenta(l.filter(v => v.dia === d && v.oferta === 'recu')); return `<tr><td>${new Date(d + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</td><td>${quin(d)}.ª</td><td>${nf(c.prod)}</td><td>${nf(c.conf)}</td><td>${nf(c.nul)}</td><td>${nf(c.neto)}</td><td>${nf(r.prod)}</td><td>${pct(c.conf, c.prod)}</td></tr>`; }), T = cuenta(l);
+      const ndias = ds.length; return `<h2>Por día · ${perN()}</h2>${tabla(['Día', 'Quincena', 'Producidas', 'Confirmadas', 'Nulas', 'Neto', 'RECU', '% conf.'], F, `<tr class="tot"><td>Total (${ndias} días)</td><td></td><td>${nf(T.prod)}</td><td>${nf(T.conf)}</td><td>${nf(T.nul)}</td><td>${nf(T.neto)}</td><td>${nf(T.o_recu)}</td><td>${pct(T.conf, T.prod)}</td></tr><tr><td class="t mut">Media por día</td><td></td><td>${nf(ndias ? T.prod / ndias : 0)}</td><td>${nf(ndias ? T.conf / ndias : 0)}</td><td></td><td>${nf(ndias ? T.neto / ndias : 0)}</td><td></td><td></td></tr>`)}`; },
+    ventas() { const h = hojaDe(hoja), l = ventasP().filter(v => v.hoja === hoja).sort((a, b) => a.dia.localeCompare(b.dia)), c = cuenta(l);
+      return `<div class="hojas no-pdf">${[...HOJAS, RECU].map(x => `<button class="${x.id === hoja ? 'on' : ''}" data-hoja="${x.id}">${esc(x.n)}${x.t === 'CT' ? ' · CT' : ''} <span style="opacity:.7">${ventasP().filter(v => v.hoja === x.id).length}</span></button>`).join('')}</div>
+        <div class="top2"><div><h2 style="margin:0">${esc(h.n)} · ${perN()}</h2><p class="mut">${l.length} ventas · neto ${nf(c.neto)} · ${l.filter(v => v.conf === 'Pendiente').length} por completar (marcadas en amarillo)</p></div><div class="fin"><button class="btn" data-nueva="1">Nueva venta</button></div></div>
+        ${tabla(['Día', 'Cliente', 'Población', 'Oferta', 'Prod.', 'CONF/NUL', 'Estado', 'Aprob. FF', 'Categoría', 'Origen', 'Importe', 'Financiera', 'Cuotas', 'Concertadora'], l.map(v => `<tr class="clic ${v.conf === 'Pendiente' ? 'nueva' : ''}" data-v="${v.id}" tabindex="0"><td>${fC(v.dia)}</td><td class="t">${esc(v.cliente)}</td><td class="t">${esc(v.poblacion)}</td><td class="t">${OFERTAS[v.oferta]}</td><td>${v.prod}</td><td class="t">${chipConf(v.conf)}</td><td class="t">${esc(v.estado)}</td><td class="t">${esc(v.aprobadaFF)}</td><td class="t">${esc(cat(v))}</td><td class="t">${esc(v.origen)}</td><td>${eur(num(v.importe))}</td><td class="t">${esc(v.financiera)}</td><td>${v.cuotas || ''}</td><td class="t">${esc(v.concertadora)}</td></tr>`))}`; },
+    analisis() { const l = ventasP(), grupo = (t, k, todos) => { const g = {}; l.forEach(v => { const x = k(v) || '(sin dato)'; (g[x] ||= []).push(v); }); const ks = todos ? todos.filter(x => g[x]).concat(Object.keys(g).filter(x => !todos.includes(x))) : Object.keys(g).sort();
+        return `<div><h3>${t}</h3>${tabla(['', 'Producidas', 'Confirmadas', 'Nulas', 'Neto', '% conf.'], ks.map(x => { const c = cuenta(g[x]); return `<tr><td>${esc(x)}</td><td>${nf(c.prod)}</td><td>${nf(c.conf)}</td><td>${nf(c.nul)}</td><td>${nf(c.neto)}</td><td>${pct(c.conf, c.prod)}</td></tr>`; }))}</div>`; };
+      const arts = {}; l.forEach(v => v.arts.filter(Boolean).forEach(a => { (arts[a] ||= { n: 0, c: 0 }).n++; if (v.conf === 'Confirmado') arts[a].c++; }));
+      return `<h2>Análisis · ${perN()}</h2><div class="dos">${grupo('Por origen', v => v.origen, ORIGENES)}${grupo('Por concertadora', v => v.concertadora, CONCERT)}${grupo('Por financiera', v => v.financiera, FINANCIERAS)}${grupo('Por categoría', cat, Object.keys(ARTS).concat('Multiproducto'))}
+        <div><h3>Por artículo</h3>${tabla(['Artículo', 'En ventas', 'En confirmadas'], Object.entries(arts).sort((a, b) => b[1].n - a[1].n).map(([a, x]) => `<tr><td>${esc(a)}</td><td>${x.n}</td><td>${x.c}</td></tr>`))}</div>${grupo('Por quincena', v => quin(v.dia) + '.ª quincena')}</div>`; },
+    listas() { const L = D.listas[lista] || [], N = { incidencias: 'Incidencias', nulos: 'Nulos', recogidas: 'Recogidas', cierres: 'Cierres' }, M = { incidencias: 'Motivo', nulos: 'Motivo del nulo', recogidas: 'Motivo de la recogida', cierres: 'Observaciones' };
+      return `<div class="hojas no-pdf">${Object.entries(N).map(([k, t]) => `<button class="${k === lista ? 'on' : ''}" data-lista="${k}">${t} <span style="opacity:.7">${(D.listas[k] || []).filter(x => enPer(x.dia)).length}</span></button>`).join('')}</div>
+        <div class="top2"><div><h2 style="margin:0">${N[lista]} · ${perN()}</h2><p class="mut">Listas a mano, como las hojas del Excel.</p></div><div class="fin"><button class="btn" data-nueval="1">Añadir</button></div></div>
+        ${tabla(['Día', 'Comercial', 'Cliente', M[lista], ...(lista === 'incidencias' ? ['Penalizada'] : []), ''], L.filter(x => enPer(x.dia)).sort((a, b) => a.dia.localeCompare(b.dia)).map(x => `<tr><td>${fC(x.dia)}</td><td class="t">${esc(hojaDe(x.hoja).n)}</td><td class="t">${esc(x.cliente)}</td><td class="t" style="white-space:normal">${esc(x.motivo)}</td>${lista === 'incidencias' ? `<td class="t">${esc(x.penalizada || '')}</td>` : ''}<td><button class="btn sec mini no-pdf" data-quital="${x.id}">Quitar</button></td></tr>`))}`; }
+  };
+  const chipConf = c => `<span class="chip ${c === 'Confirmado' ? 'ok' : c === 'Pendiente' ? 'pen' : 'mal'}">${esc(c)}</span>`;
+  const TABS = [['resumen', 'Resumen'], ['dias', 'Por día'], ['ventas', 'Ventas por comercial'], ['analisis', 'Análisis'], ['listas', 'Incidencias y nulos']];
+
+  function pinta() {
+    const ms = meses(); if (!ms.includes(mes)) mes = ms[ms.length - 1];
+    app.innerHTML = `<div class="top2"><div><h1>Estadística</h1><p class="mut">Ventas y progreso comercial de toda la empresa. Solo administradores.</p></div><div class="fin"><button class="btn sec" id="pdf">PDF «Estadísticas»</button><button class="btn sec" id="reset">Volver a los datos de ejemplo</button></div></div>
+      <div class="aviso"><b>Versión de prueba.</b> Las ventas son inventadas y no está conectada con nada (ni QUINIELAS ni hojas ni DASHBOARD). Lo que cambies se guarda solo en este ordenador. <b>No escribas datos reales de clientes.</b></div>
+      <div class="top2 no-pdf"><label class="l">Mes<select class="campo" id="mes">${opc(ms.map(m => [m, mesN(m)]), mes)}</select></label><label class="l">Periodo<select class="campo" id="per">${opc([['mes', 'Mes completo'], ['1', '1.ª quincena (1-15)'], ['2', '2.ª quincena (16-fin)']], per)}</select></label></div>
+      <nav class="tabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</nav>
+      <section>${V[tab]()}</section><div id="pdfz" class="solo-pdf"></div>`;
+    enlaza();
+  }
+  function enlaza() {
+    const on = (s, fn) => app.querySelectorAll(s).forEach(e => e.onclick = () => fn(e));
+    on('[data-tab]', e => { tab = e.dataset.tab; pinta(); }); on('[data-hoja]', e => { hoja = e.dataset.hoja; pinta(); }); on('[data-lista]', e => { lista = e.dataset.lista; pinta(); });
+    $('#mes').onchange = e => { mes = e.target.value; pinta(); }; $('#per').onchange = e => { per = e.target.value; pinta(); };
+    on('[data-v]', e => editaVenta(D.ventas.find(v => v.id === e.dataset.v))); app.querySelectorAll('[data-v]').forEach(e => e.onkeydown = k => { if (k.key === 'Enter') e.click(); });
+    on('[data-nueva]', () => editaVenta(null)); on('[data-nueval]', () => nuevaLista()); on('[data-quital]', e => { D.listas[lista] = D.listas[lista].filter(x => x.id !== e.dataset.quital); guarda(); pinta(); aviso('Quitada de la lista.'); });
+    on('#reset', () => pregunta('Volver a los datos de ejemplo', 'Se borra lo que hayas cambiado en este ordenador y vuelven las ventas inventadas.', 'Volver al ejemplo', () => { D = ejemplo(); guarda(); pinta(); aviso('Datos de ejemplo cargados.'); }));
+    on('#pdf', () => pdf());
+  }
+  function pregunta(t, p, si, fn) { dlg.innerHTML = `<h2>${t}</h2><p class="mut">${p}</p><div class="bots"><button class="btn sec" id="no">Cancelar</button><button class="btn" id="si">${si}</button></div>`; dlg.showModal(); $('#no').onclick = () => dlg.close(); $('#si').onclick = () => { dlg.close(); fn(); }; }
+
+  /* ---------- Una venta: todas las columnas del Excel ---------- */
+  function editaVenta(v) {
+    const nueva = !v, x = v ? JSON.parse(JSON.stringify(v)) : { id: 'v' + Date.now().toString(36), hoja, dia: HOY.slice(0, 7) === mes ? HOY : mes + '-01', prod: 1, cliente: '', dni: '', poblacion: '', diaConf: '', fInst: '', oferta: hoja === 'recu' ? 'recu' : 'plus', aprobadaFF: '', conf: 'Pendiente', estado: '', arts: ['', '', '', ''], origen: hojaDe(hoja).t === 'CT' ? 'CT' : '', importe: '', cuota1: '', cobro: '', fCobro: '', financiera: '', cuotas: 60, fAbono: '', concertadora: '', incidencia: false, obs: '' };
+    const artOpc = [['', '—'], ...Object.entries(ARTS).flatMap(([c, l]) => l.map(a => [a, `${a} (${c})`]))];
+    const f = (k, t, h, cls = '') => `<label class="l ${cls}">${t}${h}</label>`, inp = (k, tipo = 'text', extra = '') => `<input class="campo" data-k="${k}" type="${tipo}" value="${esc(x[k] ?? '')}" ${extra}>`, sel = (k, l) => `<select class="campo" data-k="${k}">${opc(l, x[k])}</select>`;
+    dlg.innerHTML = `<h2>${nueva ? 'Nueva venta' : 'Venta de ' + esc(x.cliente)}</h2><p class="mut">Las mismas columnas que la hoja del comercial en el Excel. Lo de color gris se calcula solo.</p><div class="form">
+      <h3>Venta (la parte del comercial)</h3>${f('hoja', 'Hoja', sel('hoja', [...HOJAS, RECU].map(h => [h.id, h.n])))}${f('dia', 'Día de producción', inp('dia', 'date'))}${f('prod', 'Producción', sel('prod', [['1', '1'], ['2', '2 (CT)'], ['0', '0']]))}${f('oferta', 'Oferta', sel('oferta', Object.entries(OFERTAS)))}
+      ${f('cliente', 'Cliente', inp('cliente', 'text', 'maxlength="120"'), 'x2')}${f('poblacion', 'Población', inp('poblacion', 'text', 'maxlength="80"'))}${f('origen', 'Origen del cliente', sel('origen', ['', ...ORIGENES]))}
+      ${[0, 1, 2, 3].map(i => f('a' + i, 'Artículo ' + (i + 1), `<select class="campo" data-art="${i}">${opc(artOpc, x.arts[i])}</select>`)).join('')}
+      ${f('importe', 'Importe (€)', inp('importe', 'text', 'inputmode="decimal"'))}${f('cuota1', '1.ª cuota (€)', inp('cuota1', 'text', 'inputmode="decimal"'))}${f('cobro', 'Forma de cobro', sel('cobro', ['', ...COBROS]))}${f('cuotas', 'N.º de cuotas', inp('cuotas', 'number', 'min="0" max="120"'))}
+      <h3>Lo que completa administración</h3>${f('dni', 'DNI', inp('dni', 'text', 'maxlength="9" placeholder="No pongas DNI reales"'))}${f('diaConf', 'Día de confirmación', inp('diaConf', 'date'))}${f('fInst', 'Fecha de instalación', inp('fInst', 'date'))}${f('aprobadaFF', 'Aprobada FF', sel('aprobadaFF', ['', 'Sí', 'No']))}
+      ${f('conf', 'CONF/NUL', sel('conf', CONF))}${f('estado', 'Estado', sel('estado', ESTADOS))}${f('financiera', 'Tipo de financiación', sel('financiera', ['', ...FINANCIERAS]))}${f('concertadora', 'Concertadora', sel('concertadora', ['', ...CONCERT]))}
+      ${f('fCobro', 'Fecha de cobro', inp('fCobro', 'date'))}${f('fAbono', 'Fecha de abono', inp('fAbono', 'date'))}<label class="l x2" style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" data-k="incidencia" ${x.incidencia ? 'checked' : ''}> Incidencia</label>
+      ${f('obs', 'Observaciones', `<textarea class="campo" data-k="obs" rows="2" maxlength="600">${esc(x.obs)}</textarea>`, 'x4')}<div class="calc" id="calc"></div></div>
+      <div class="bots">${nueva ? '' : '<button class="btn sec" id="borra" style="margin-right:auto">Quitar venta</button>'}<button class="btn sec" id="no">Cancelar</button><button class="btn" id="si">${nueva ? 'Crear venta' : 'Guardar'}</button></div>`;
+    dlg.showModal();
+    const lee = () => { dlg.querySelectorAll('[data-k]').forEach(e => { x[e.dataset.k] = e.type === 'checkbox' ? e.checked : e.value; }); x.prod = +x.prod; x.cuotas = +x.cuotas || 0; x.arts = [0, 1, 2, 3].map(i => dlg.querySelector(`[data-art="${i}"]`).value); };
+    const calc = () => { lee(); const fin = num(x.importe) - num(x.cuota1); $('#calc').innerHTML = `Categoría: <b>${esc(cat(x)) || '—'}</b> · Importe financiado: <b>${eur(fin > 0 ? fin : 0)}</b> · Cuenta en el neto: <b>${nf(valor(x)) || '0'}</b>${x.oferta === 'recu' ? ' (RECU cuenta 0,5)' : ''}`; };
+    dlg.querySelectorAll('select,input,textarea').forEach(e => e.oninput = e.onchange = calc); calc();
+    $('#no').onclick = () => dlg.close();
+    if (!nueva) $('#borra').onclick = () => pregunta('Quitar esta venta', esc(x.cliente) + ': se quita de la estadística de prueba.', 'Quitar', () => { D.ventas = D.ventas.filter(y => y.id !== x.id); guarda(); pinta(); aviso('Venta quitada.'); });
+    $('#si').onclick = () => { lee(); if (!x.cliente.trim()) return aviso('Escribe el cliente.'); if (!/^\d{4}-\d\d-\d\d$/.test(x.dia)) return aviso('Pon el día de producción.');
+      if (x.hoja === 'recu') x.oferta = 'recu'; else if (x.oferta === 'recu') x.hoja = 'recu';
+      x.cliente = x.cliente.trim(); x.t = new Date().toISOString(); const i = D.ventas.findIndex(y => y.id === x.id); if (i < 0) D.ventas.push(x); else D.ventas[i] = x;
+      guarda(); dlg.close(); mes = x.dia.slice(0, 7); hoja = x.hoja; if (tab !== 'ventas') tab = 'ventas'; pinta(); aviso(nueva ? 'Venta creada.' : 'Venta guardada.'); };
+  }
+  function nuevaLista() {
+    dlg.innerHTML = `<h2>Añadir a ${lista}</h2><div class="form"><label class="l">Día<input class="campo" id="ld" type="date" value="${HOY.slice(0, 7) === mes ? HOY : mes + '-01'}"></label><label class="l">Comercial<select class="campo" id="lh">${opc([...HOJAS, RECU].map(h => [h.id, h.n]), hoja)}</select></label><label class="l x2">Cliente<input class="campo" id="lc" maxlength="120"></label><label class="l x4">Motivo<input class="campo" id="lm" maxlength="300"></label>${lista === 'incidencias' ? '<label class="l">Penalizada<select class="campo" id="lp"><option>No</option><option>Sí</option></select></label>' : ''}</div><div class="bots"><button class="btn sec" id="no">Cancelar</button><button class="btn" id="si">Añadir</button></div>`;
+    dlg.showModal(); $('#no').onclick = () => dlg.close();
+    $('#si').onclick = () => { const it = { id: 'l' + Date.now().toString(36), dia: $('#ld').value, hoja: $('#lh').value, cliente: $('#lc').value.trim(), motivo: $('#lm').value.trim(), ...(lista === 'incidencias' ? { penalizada: $('#lp').value } : {}) };
+      if (!it.dia || !it.cliente) return aviso('Pon el día y el cliente.'); (D.listas[lista] ||= []).push(it); guarda(); dlg.close(); mes = it.dia.slice(0, 7); pinta(); aviso('Añadido.'); };
+  }
+
+  /* ---------- PDF «ESTADISTICAS dd.mm.yy» (como la macro del Excel): resumen, días, análisis y listas; se guarda con «Guardar como PDF» ---------- */
+  function pdf() {
+    const antes = tab, partes = ['resumen', 'dias', 'analisis'].map(k => { tab = k; return `<div class="pag">${V[k]()}</div>`; });
+    tab = 'listas'; const lAnt = lista; const ls = ['incidencias', 'nulos', 'recogidas', 'cierres'].map(k => { lista = k; return V.listas(); }).join(''); lista = lAnt; tab = antes;
+    const z = $('#pdfz'); z.innerHTML = `<h1>Estadísticas · ${perN()}</h1><p class="mut">Sacado del Biofy Hub el ${new Date().toLocaleDateString('es-ES')} · versión de prueba con datos inventados</p>` + partes.join('') + ls;
+    app.querySelector('section').classList.add('no-pdf'); const t = document.title; document.title = 'ESTADISTICAS ' + new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
+    setTimeout(() => { print(); document.title = t; app.querySelector('section').classList.remove('no-pdf'); z.innerHTML = ''; }, 50);
+  }
+  pinta();
+});
+</script>
+</body>
+</html>
