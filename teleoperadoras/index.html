@@ -7,14 +7,14 @@
 <title>Teleoperadoras · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxol6szz">
-<link rel="stylesheet" href="estilo.css?v=mxol6szz">
-<script src="../comun/config.js?v=mxol6szz"></script>
-<script src="../comun/perfiles.js?v=mxol6szz"></script>
-<script src="../comun/nucleo.js?v=mxol6szz"></script>
-<script src="../comun/volver.js?v=mxol6szz"></script>
-<script src="almacen.js?v=mxol6szz"></script>
-<script src="lector.js?v=mxol6szz"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxomrhf3">
+<link rel="stylesheet" href="estilo.css?v=mxomrhf3">
+<script src="../comun/config.js?v=mxomrhf3"></script>
+<script src="../comun/perfiles.js?v=mxomrhf3"></script>
+<script src="../comun/nucleo.js?v=mxomrhf3"></script>
+<script src="../comun/volver.js?v=mxomrhf3"></script>
+<script src="almacen.js?v=mxomrhf3"></script>
+<script src="lector.js?v=mxomrhf3"></script>
 </head>
 <body>
 <div class="tlb" id="tlb" hidden><div class="hb" id="modo"></div><div class="hn" id="nav"></div></div>
@@ -105,7 +105,9 @@ Hub.listo.then(async function () {
     uneEd(AD ? (A.datos['cfg/ediciones.json'] || {}).ed : LLAMA ? edM[E[YO].c] : []).forEach(e => { const f = IDX.get(e.id); if (f) aplicaEd(f, e); });
     const notaT = {}, resT = {};
     for (const [p, x] of Object.entries(DT)) { const i = idxP(p), d = x.dia; if (i === undefined) continue; if (Object.keys(x.r).length) ds.add(d);
-      for (const [id, r] of Object.entries(x.r)) { const f = IDX.get(id); if (f && r.k && !(resT[id] > r.t)) { resT[id] = r.t; f.r = r.k; f.int = r.int || 0; f.rde = i; f.rdia = d; } }
+      for (const [id, r] of Object.entries(x.r)) { const f = IDX.get(id); if (f && r.k && !(resT[id] > r.t)) { resT[id] = r.t; f.r = r.k; f.int = r.int || 0; f.rde = i; f.rdia = d; }
+        // Hub 7.14 (Juan, 14/12): la dirección que pide «Concertada» va con el resultado; solo rellena la ficha si no tenía (lo cambiado por Jefe o Admin manda)
+        if (f && typeof r.dir === 'string' && r.dir.trim() && !String(f.direccion ?? '').trim()) f.direccion = limpiaV('direccion', r.dir); }
       for (const [id, y] of Object.entries(x.n || {})) { const f = IDX.get(id); if (f && !(notaT[id] > y.t)) { notaT[id] = y.t; f.nota = y.x; } }
       for (const h of x.h || []) { const f = IDX.get(h.f); if (f) { f.hist.push(h); f.toc = true; } } }
     F = [...IDX.values()];
@@ -423,9 +425,19 @@ Hub.listo.then(async function () {
   const pregunta = (t, p, si) => new Promise(ok => { abreD(`<h2>${t}</h2><p class="mut">${p}</p><div class="bots"><button class="btn sec" data-x="1">Cancelar</button><button class="btn" id="si">${si}</button></div>`); let r = false; $('#si').onclick = () => { r = true; dlg.close(); }; dlg.addEventListener('close', () => ok(r), { once: true }); });
 
   /* ---------- Acciones ---------- */
-  function pon(f, k, int) {
+  // Hub 7.14 (Juan, 14/12): «Concertada» pide la dirección si la ficha no la tiene; sin ella no se marca. Va al CRM como domicilio
+  function pideDir(f) {
+    abreD(`<h2>Dirección del cliente</h2><p class="mut">${esc(f.nombre)}. Para marcarla como Concertada hace falta la dirección de la visita. Se guarda en la ficha y pasa al CRM como domicilio.</p><label>Dirección<input class="campo" id="dirC" maxlength="200" autocomplete="off" placeholder="Calle, número, piso…"></label><p id="dirE" class="mut" role="alert" style="color:var(--err,#c0392b)"></p><div class="bots"><button class="btn sec" data-x="1">Cancelar</button><button class="btn" id="dirOk">Guardar y marcar Concertada</button></div>`);
+    const inp = $('#dirC'); inp.focus();
+    const va = () => { const v = limpiaV('direccion', inp.value); if (v.length < 5) { $('#dirE').textContent = 'Escribe la dirección completa (calle y número).'; inp.focus(); return; } dlg.close(); pon(f, 'prod', 0, v); };
+    $('#dirOk').onclick = va; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); va(); } };
+  }
+  function pon(f, k, int, dir) {
+    if (k === 'prod' && !dir && !String(f.direccion ?? '').trim()) return pideDir(f);
     const era = esPend(f, f.de), q = !k, eraR = !!f.r, rv = tab === 'equipo' && rev >= 0, i = rv ? rev : YO, d = eraR ? f.rdia : rv ? diaE : HOY, x = toca(i, d), t = ahora();
-    x.r[f.id] = { k, t, ...(k === 'noloc' ? { int } : {}) }; const h = { t, f: f.id, k, p: MIO, q: (q ? 'Resultado quitado' : RES[k] + (k === 'noloc' ? ` (${pl(int, 'intento', 'intentos')})` : '')) + (era && !q ? ', estaba en pendientes' : '') }; x.h.push(h);
+    const dirAnt = x.r[f.id] && x.r[f.id].dir;   // si se cambia o se quita el resultado, la dirección puesta no se pierde
+    x.r[f.id] = { k, t, ...(k === 'noloc' ? { int } : {}), ...(dir || dirAnt ? { dir: dir || dirAnt } : {}) }; const h = { t, f: f.id, k, p: MIO, q: (q ? 'Resultado quitado' : RES[k] + (k === 'noloc' ? ` (${pl(int, 'intento', 'intentos')})` : '')) + (era && !q ? ', estaba en pendientes' : '') }; x.h.push(h);
+    if (dir) x.h.push({ t, f: f.id, k: '', p: MIO, q: 'Dirección puesta al concertar: ' + dir });
     QD[f.id] ||= eraR ? 'b' : 'a'; pulsa = q ? 0 : f.id; marca(i, d, rv); arma(); repinta(); pulsa = 0;
     if (k === 'prod' || k === 'vent') { const el = app.querySelector(`[data-card="${f.id}"] .on`); if (el) { const b = el.getBoundingClientRect(); confeti(b.left + b.width / 2, b.top + 20); } }
     avisa(q ? 'Resultado quitado.' : era ? `${RES[k]}. Cuenta para hoy y queda en «Hoy».` : k === 'prod' ? 'Concertada. Recuerda crearla en el CRM.' : RES[k] + ' guardado.');
