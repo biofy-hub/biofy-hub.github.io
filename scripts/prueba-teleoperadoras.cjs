@@ -73,10 +73,27 @@ async function prueba() {
     paso(!err.length && pedido && pedido.clave === 'clave-de-prueba' && D.nombre === 'Cliente Inventado 3' && D.tels[0] === '600000003' && D.mkt === false && /cliente 99999/.test(msj),
       `«Crear en el CRM» manda la ficha al programa del CRM y enseña el resultado (${D.nombre || 'sin datos'} → «${msj.slice(0, 40)}»)` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
     await p.locator('#crmFin').click().catch(() => {});
+    // Dirección obligatoria al marcar Concertada (Hub 7.14, Juan 14/12): la ficha 3 no tiene dirección
+    await p.locator('[data-r="prueba-3,prod"]').click(); await p.waitForSelector('#dirC', { timeout: 5000 });
+    await p.locator('[data-x="1"]').first().click(); await p.waitForTimeout(500);   // Cancelar: no se marca
+    const sinMarcar = !(await abre(repo.get(rutaDia).b)).r['prueba-3'] && !(await p.locator('[data-card="prueba-3"]').getAttribute('style') || '').includes('--prod');
+    await p.locator('[data-r="prueba-3,prod"]').click(); await p.waitForSelector('#dirC'); await p.locator('#dirOk').click();
+    const pideBien = /dirección completa/.test(await p.locator('#dirE').innerText());   // vacía: no deja
+    await p.locator('#dirC').fill('Calle Inventada 12, 2.º B'); await p.locator('#dirOk').click();
+    await p.waitForTimeout(500);   // la subida va a su ritmo (cada 2 minutos como mucho): aquí se mira la pantalla; el almacén, al enviar el día
+    const marcada = ((await p.locator('[data-card="prueba-3"]').getAttribute('style')) || '').includes('--prod');
+    paso(!err.length && sinMarcar && pideBien && marcada, `«Concertada» pide la dirección si no la hay: con Cancelar o vacía no se marca; con dirección, sí (cancelar: ${sinMarcar ? 'no marca' : 'MARCA'} · vacía: ${pideBien ? 'avisa' : 'NO AVISA'} · con dirección: ${marcada ? 'marcada' : 'SIN MARCAR'})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    pedido = null; if (!(await p.locator('[data-crm="prueba-3"]').isVisible())) await p.locator('[data-card="prueba-3"] summary').click();
+    await p.locator('[data-crm="prueba-3"]').click(); await p.locator('#crmVa').click(); for (let i = 0; i < 20 && !pedido; i++) await p.waitForTimeout(250);
+    paso(!err.length && pedido && pedido.cuerpo.D.dom === 'Calle Inventada 12, 2.º B', `«Crear en el CRM» manda esa dirección como domicilio (${(pedido && pedido.cuerpo.D.dom) || 'sin domicilio'})`);
+    await p.locator('#crmFin').click().catch(() => {});
     await p.locator('[data-enviar]').first().click(); await p.locator('#env').click();
     for (let i = 0; i < 30; i++) { await p.waitForTimeout(500); if ((await abre(repo.get(rutaDia).b)).e === 'enviada') break; }
     const fin = await abre(repo.get(rutaDia).b);
-    paso(!err.length && fin.e === 'enviada' && Object.keys(fin.r).length === 2, `envía su día (estado guardado: ${fin.e}; resultados: ${Object.keys(fin.r).length})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    const r3 = fin.r['prueba-3'] || {};
+    paso(r3.k === 'prod' && r3.dir === 'Calle Inventada 12, 2.º B' && (fin.h || []).some(h => h.f === 'prueba-3' && /Dirección puesta al concertar/.test(h.q)),
+      `la dirección queda guardada con la Concertada y en el historial (${r3.k || 'sin resultado'} · ${r3.dir || 'sin dirección'})`);
+    paso(!err.length && fin.e === 'enviada' && Object.keys(fin.r).length === 3, `envía su día (estado guardado: ${fin.e}; resultados: ${Object.keys(fin.r).length})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
   } catch (e) { paso(false, 'la prueba no pudo seguir: ' + e.message.split('\n')[0] + (err.length ? ' · ERRORES: ' + err.join(' | ') : '')); }
   paso(deVerdad === 0, deVerdad ? `intentó usar el GitHub de verdad ${deVerdad} veces (bloqueado)` : 'no toca el almacén de verdad');
   await b.close();
