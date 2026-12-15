@@ -94,6 +94,36 @@ async function prueba() {
     paso(r3.k === 'prod' && r3.dir === 'Calle Inventada 12, 2.º B' && (fin.h || []).some(h => h.f === 'prueba-3' && /Dirección puesta al concertar/.test(h.q)),
       `la dirección queda guardada con la Concertada y en el historial (${r3.k || 'sin resultado'} · ${r3.dir || 'sin dirección'})`);
     paso(!err.length && fin.e === 'enviada' && Object.keys(fin.r).length === 3, `envía su día (estado guardado: ${fin.e}; resultados: ${Object.keys(fin.r).length})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+
+    // Crear ficha a mano (Hub 7.15, Juan 11/12 y 15/12): ahora entra una ADMINISTRADORA inventada, con el mismo «GitHub falso»
+    const ak = randomBytes(32).toString('base64'), kA = await c.subtle.importKey('raw', Buffer.from(ak, 'base64'), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    const abreA = async b => JSON.parse(gunzipSync(Buffer.from(await c.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, kA, b.subarray(12)))).toString());
+    const sesA = { ...ses, uid: 'adm' + uid, nombre: 'ADMIN PRUEBA', nombreCompleto: 'ADMIN PRUEBA INVENTADA', permisos: { teleoperadoras: 'admin' }, llaves: { teleoperadoras: { t: 'falso', o: 'biofy-prueba', r: 'falso', rol: 'admin', ak, gente: [{ uid, nombre: 'PRUEBA INVENTADA', tk, activa: true }] } } };
+    const pA = await ctx.newPage(), errA = []; pA.on('pageerror', e => errA.push(e.message)); pA.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) errA.push(m.text()); });
+    await pA.addInitScript(([k, v]) => sessionStorage.setItem(k, v), ['hub_sesion', JSON.stringify(sesA)]);
+    await pA.goto(WEB + 'teleoperadoras/index.html?rev=' + Date.now(), { timeout: 45000 });
+    await pA.locator('#nav [data-t="reparto"]').click(); await pA.locator('[data-mano]').click(); await pA.waitForSelector('#mSi');
+    if (process.env.FOTOS) for (const [n, w] of [['ordenador', 1280], ['movil', 390]]) { await pA.setViewportSize({ width: w, height: 900 }); await pA.waitForTimeout(300); await pA.screenshot({ path: `${process.env.FOTOS}/ficha-a-mano-${n}.png` }); }   // capturas del formulario, si se piden
+    const ayer = new Date(new Date(hoy + 'T12:00') - 864e5).toISOString().slice(0, 10), rutaAyer = `d/${carpeta}/${ayer}.json`, nB = () => [...repo.keys()].filter(k => k.startsWith('b/'));
+    await pA.fill('[data-mc="nombre"]', 'Cliente Inventado 9'); await pA.fill('[data-mc="tel"]', '600000001'); await pA.locator('#mSi').click();   // Concertada sin dirección: no deja
+    const pideDirA = /dirección completa/.test(await pA.locator('#mErr').innerText()) && !nB().length;
+    await pA.fill('[data-mc="direccion"]', 'Calle Inventada 9'); await pA.locator('#mSi').click();   // teléfono de la ficha 1: tiene que avisar
+    await pA.waitForFunction(() => /ya está/.test(document.querySelector('#mErr').textContent), null, { timeout: 8000 }).catch(() => {});
+    const avisaRep = /ya está/.test(await pA.locator('#mErr').innerText()) && (await pA.locator('#mSi').innerText()) === 'Crear igualmente' && !nB().length;
+    await pA.fill('[data-mc="tel"]', '600000099'); await pA.selectOption('#mDia', ayer); await pA.locator('#mSi').click();
+    for (let i = 0; i < 30 && !repo.has(rutaAyer); i++) await pA.waitForTimeout(300);
+    const lote = nB().length ? await abreA(repo.get(nB()[0]).b) : {}, fid = ((lote.fichas || [])[0] || {}).id, dA = repo.has(rutaAyer) ? await abre(repo.get(rutaAyer).b) : { r: {} };
+    const ents = await Promise.all([...repo.keys()].filter(k => k.startsWith(`e/${carpeta}/`) && k !== `e/${carpeta}/prueba1.json`).map(async k => abre(repo.get(k).b)));
+    const ent = ents.find(e => e.fichas.some(f => f.id === fid)) || {};
+    paso(!errA.length && avisaRep && pideDirA, `«Crear ficha a mano»: avisa si el teléfono ya está y pide la dirección para Concertada (repetido: ${avisaRep ? 'avisa' : 'NO AVISA'} · sin dirección: ${pideDirA ? 'no deja' : 'DEJA'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
+    paso(!errA.length && lote.origen === 'A mano' && lote.tipo === 'Creada a mano' && ent.dia === ayer && ent.fichas[0].o === 'A mano' && dA.r[fid]?.k === 'prod' && (dA.h || []).some(h => h.f === fid && /creada a mano/.test(h.q)) && /Cliente Inventado 9/.test(await pA.locator('#dlg h2').innerText()),
+      `«Crear ficha a mano» con Concertada de ayer: crea la ficha, la entrega ese día y guarda el resultado (origen: ${lote.origen || 'NINGUNO'} · entregada el: ${ent.dia || 'NO'} · resultado: ${(dA.r[fid] || {}).k || 'NINGUNO'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
+    await pA.locator('#dlg [data-x]').first().click(); await pA.locator('[data-mano]').click(); await pA.waitForSelector('#mSi');
+    await pA.fill('[data-mc="nombre"]', 'Cliente Inventado 10'); await pA.fill('[data-mc="tel"]', '600000010'); await pA.selectOption('#mQue', 'sin'); await pA.locator('#mSi').click();
+    for (let i = 0; i < 30 && nB().length < 2; i++) await pA.waitForTimeout(300);
+    await pA.locator('#dlg [data-x]').first().click().catch(() => {}); await pA.waitForTimeout(300);
+    const enRepartir = /Cliente Inventado 10/.test(await pA.locator('#app').innerText());
+    paso(!errA.length && nB().length === 2 && enRepartir, `«Crear ficha a mano» sin repartir: queda en Repartir (${enRepartir ? 'sale' : 'NO SALE'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
   } catch (e) { paso(false, 'la prueba no pudo seguir: ' + e.message.split('\n')[0] + (err.length ? ' · ERRORES: ' + err.join(' | ') : '')); }
   paso(deVerdad === 0, deVerdad ? `intentó usar el GitHub de verdad ${deVerdad} veces (bloqueado)` : 'no toca el almacén de verdad');
   await b.close();
