@@ -7,14 +7,14 @@
 <title>Teleoperadoras · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxomrhf3">
-<link rel="stylesheet" href="estilo.css?v=mxomrhf3">
-<script src="../comun/config.js?v=mxomrhf3"></script>
-<script src="../comun/perfiles.js?v=mxomrhf3"></script>
-<script src="../comun/nucleo.js?v=mxomrhf3"></script>
-<script src="../comun/volver.js?v=mxomrhf3"></script>
-<script src="almacen.js?v=mxomrhf3"></script>
-<script src="lector.js?v=mxomrhf3"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxosld26">
+<link rel="stylesheet" href="estilo.css?v=mxosld26">
+<script src="../comun/config.js?v=mxosld26"></script>
+<script src="../comun/perfiles.js?v=mxosld26"></script>
+<script src="../comun/nucleo.js?v=mxosld26"></script>
+<script src="../comun/volver.js?v=mxosld26"></script>
+<script src="almacen.js?v=mxosld26"></script>
+<script src="lector.js?v=mxosld26"></script>
 </head>
 <body>
 <div class="tlb" id="tlb" hidden><div class="hb" id="modo"></div><div class="hn" id="nav"></div></div>
@@ -53,7 +53,7 @@ Hub.listo.then(async function () {
   // Columnas a enseñar: «Fuera de zona», solo si hay alguno; Demo y Venta, con mailing o si hay alguna; Concertadas, salvo en lo que es solo de mailing
   const MKT = 'Marketing', ksV = (...cs) => { const m = cs.some(c => c && c.lab === 'm'), solo = cs.length > 0 && cs.every(c => c && c.lab === 'm');
     return KS.filter(k => k === 'prod' ? !solo || cs.some(c => c && c.prod) : k === 'fz' ? cs.some(c => c && c.fz) : k === 'demo' || k === 'vent' ? m || cs.some(c => c && c[k]) : true); };
-  const ORIG = ['Proveedor 1', 'Proveedor 2', 'Engloba', MKT], ORIG_ARCH = ORIG.slice(0, 3), BOLSA = 'Bolsa de pendientes', FZB = 'Fuera de zona (bolsa)', enOri = (f, o) => o === BOLSA ? !!f.bolsa : o === FZB ? !!f.bolsaFz : !f.bolsaFz && !f.bolsa && (!o || f.o === o), EST = { abierta: 'Sin enviar', enviada: 'Enviado, pendiente del OK', aceptada: 'OK dado' };
+  const MANO = 'A mano', ORIG = ['Proveedor 1', 'Proveedor 2', 'Engloba', MKT, MANO], ORIG_ARCH = ORIG.slice(0, 3), BOLSA = 'Bolsa de pendientes', FZB = 'Fuera de zona (bolsa)', enOri = (f, o) => o === BOLSA ? !!f.bolsa : o === FZB ? !!f.bolsaFz : !f.bolsaFz && !f.bolsa && (!o || f.o === o), EST = { abierta: 'Sin enviar', enviada: 'Enviado, pendiente del OK', aceptada: 'OK dado' };
   const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), HOY = iso(new Date()), ahora = () => new Date().toISOString(), diaDe = t => iso(new Date(t)), hora = t => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const fD = (d, o) => new Date(d + 'T12:00').toLocaleDateString('es-ES', o || { weekday: 'long', day: 'numeric', month: 'long' }), corta = d => d.slice(8) + '/' + d.slice(5, 7), hace = d => { const n = Math.round((new Date(HOY) - new Date(d)) / 864e5); return n ? `hace ${pl(n, 'día', 'días')}` : 'hoy'; };
   const lunesDe = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return iso(x); };
@@ -140,7 +140,8 @@ Hub.listo.then(async function () {
   async function tarea(fn, boton) { if (boton) boton.disabled = true; try { await fn(); return true; } catch (e) { avisa(e instanceof TypeError ? 'Sin conexión. Inténtalo otra vez.' : e.message); return false; } finally { if (boton && boton.isConnected) boton.disabled = false; } }
   const aleat = () => Date.now().toString(36) + [...crypto.getRandomValues(new Uint8Array(4))].map(x => x.toString(16).padStart(2, '0')).join('');
   const limpiaF = f => { const o = {}; for (const c of ['id', 'nombre', 'tels', 'cp', 'poblacion', 'provincia', 'direccion', 'edad', 'nacimiento', 'sexo', 'nif', 'titulares', 'puntos', 'compras', 'ref', 'o', 'tipo', 'sub', 'rep', 'ya', 'meta']) if (f[c] !== undefined && f[c] !== '') o[c] = f[c]; return o; };
-  const entrega = (i, l, arr, de, corr) => A.escribe(`e/${E[i].c}/${aleat()}.json`, { t: ahora(), dia: HOY, por: MIO, arr: !!arr, ...(E[i].lab === 'm' ? { lab: 'm' } : {}), ...(corr ? { corr: true } : {}), aQuien: E[i].n, ...(arr ? { deQuien: de } : {}), fichas: l.map(f => ({ ...limpiaF(f), hist: f.hist })) });
+  // dia: otro día solo al crear una ficha a mano con resultado atrasado (Hub 7.15)
+  const entrega = (i, l, arr, de, corr, dia = HOY) => A.escribe(`e/${E[i].c}/${aleat()}.json`, { t: ahora(), dia, por: MIO, arr: !!arr, ...(E[i].lab === 'm' ? { lab: 'm' } : {}), ...(corr ? { corr: true } : {}), aQuien: E[i].n, ...(arr ? { deQuien: de } : {}), fichas: l.map(f => ({ ...limpiaF(f), hist: f.hist })) });
   const guardaRuta = () => A.escribe('cfg/ruta.json', { rutas: RUTAS, aq: AQ }, (r, m) => ({ ...m, rutas: m.rutas.concat(((r && r.rutas) || []).filter(x => !m.rutas.some(y => y.n === x.n))) }));   // si otra persona añadió rutas (p. ej., las de Alicante, 02/12), no se pierden
   // Hoja de QUINIELAS: los días con el OK rellenan «Registros móviles» (CED, NUL, ERR, NO LOC, PROD)
   // Desde el Hub 6.0 (Juan, 10/12), también «MKT» con las fichas de Marketing, con su columna «F. ZONA» (Juan, 10/12)
@@ -199,7 +200,7 @@ Hub.listo.then(async function () {
       const L = E.map((g, i) => ({ g, i, d: cif(i, diaE) })).filter(x => !x.g.oculta && (x.g.activa || x.d.ced || x.d.tra)).map(x => ({ ...x, tiene: x.d.ced || x.d.tra || (diaE === HOY && pends(x.i)) })).sort((a, b) => !a.tiene - !b.tiene || a.g.n.localeCompare(b.g.n, 'es')), n = e => L.filter(x => x.tiene && est(x.i, diaE) === e).length, TX = { abierta: 'Sin enviar', enviada: 'Por revisar', aceptada: 'OK dado' };
       return tit('Equipo', 'Quién ha enviado su día. Toca a una persona para verlo.', diasN(diaE, 'de')) + (L.length ? `<div class="resu">${['enviada', 'abierta', 'aceptada'].map(e => `<span><i class="luz ${e}" style="animation:none"></i>${n(e)} ${{ enviada: 'por revisar', abierta: 'sin enviar', aceptada: 'con el OK' }[e]}</span>`).join('')}</div><div class="card lista-c">${L.map((x, j) => { const e = x.tiene ? est(x.i, diaE) : 'nada'; return `<button class="fila-c" style="--i:${j}" data-per="${x.i}" ${x.tiene ? '' : 'disabled'}><span class="luz ${e}"></span>${ini(x.g)}<span class="t"><b>${esc(x.g.n)}</b><small>${x.tiene ? `${pl(x.d.tra, "llamada", "llamadas")}, ${pl(x.d.ced, 'entregada', 'entregadas')}` : 'Sin fichas este día'}</small></span>${x.tiene ? `<span class="mini-res">${x.g.lab === 'm' ? `<span class="v">${pl(x.d.vent, 'venta', 'ventas')}</span><span>${pl(x.d.demo, 'demo', 'demos')}</span>` : `<span class="v">${pl(x.d.prod, 'concertada', 'concertadas')}</span>`}<span>${pl(x.d.nul, 'nulo', 'nulos')}</span><span>${pl(x.d.err, 'error', 'errores')}</span><span>${x.d.noloc} no localiza</span>${x.d.fz ? `<span>${x.d.fz} fuera de zona</span>` : ''}${diaE === HOY ? `<span>${porLl(x.i) + pends(x.i)} sin llamar</span>` : ''}<span class="e-${e}">${TX[e]}</span></span><span class="fl">›</span>` : ''}</button>`; }).join('')}</div>` : '<div class="card vacio"><p><b>Todavía no hay teleoperadoras con acceso.</b></p><p class="mut">Se da en ACCESOS: en el módulo Teleoperadoras, «Teleoperadora».</p></div>'); },
     reparto() { const L = F.filter(f => f.de === null), l = filtra(L), v = l.slice(0, fil.n), g = activas(); if (!g.some(([, i]) => i === +fil.a && est(i) === 'abierta')) fil.a = (g.find(([, i]) => est(i) === 'abierta') || [0, -1])[1]; const pue = {}, sub = {}; L.forEach(f => { if (enOri(f, fil.o)) (pue[f.cp] ||= [f.poblacion, 0])[1]++; sub[f.sub] = (sub[f.sub] || 0) + 1; });
-      return tit('Repartir', 'Marca las fichas y entrégaselas a una persona.', '<button class="btn sec fin" data-t="subir">Subir archivo</button>') + (L.length ? `<div class="oris">${[['', 'Todas'], ...ORIG.concat(BOLSA, FZB).map(o => [o, o])].map(([o, t]) => `<button class="${fil.o === o ? 'on' : ''}" aria-pressed="${fil.o === o}" data-fo="${o}"><b>${ct('o' + o, L.filter(f => enOri(f, o)).length)}</b><small>${t}</small></button>`).join('')}</div><div class="card"><div class="fila" style="margin-bottom:12px">${multi('rep', 'Pueblos, por código postal', listaPue(pue), fil.p, 'Todos')}<label>Orden y subida<select class="campo" id="fs">${opc([['', 'Todas, las más antiguas primero'], ['mez', 'Mezclar orígenes, por código postal'], ['az', 'Por nombre, de la A a la Z'], ...Object.keys(sub).sort().map(d => [d, `${corta(d)}, ${hace(d)} (${sub[d]})`])], fil.s)}</select></label></div>
+      return tit('Repartir', 'Marca las fichas y entrégaselas a una persona.', '<div class="bots fin" style="margin:0"><button class="btn sec" data-mano="1">Crear ficha a mano</button><button class="btn sec" data-t="subir">Subir archivo</button></div>') + (L.length ? `<div class="oris">${[['', 'Todas'], ...ORIG.concat(BOLSA, FZB).map(o => [o, o])].map(([o, t]) => `<button class="${fil.o === o ? 'on' : ''}" aria-pressed="${fil.o === o}" data-fo="${o}"><b>${ct('o' + o, L.filter(f => enOri(f, o)).length)}</b><small>${t}</small></button>`).join('')}</div><div class="card"><div class="fila" style="margin-bottom:12px">${multi('rep', 'Pueblos, por código postal', listaPue(pue), fil.p, 'Todos')}<label>Orden y subida<select class="campo" id="fs">${opc([['', 'Todas, las más antiguas primero'], ['mez', 'Mezclar orígenes, por código postal'], ['az', 'Por nombre, de la A a la Z'], ...Object.keys(sub).sort().map(d => [d, `${corta(d)}, ${hace(d)} (${sub[d]})`])], fil.s)}</select></label></div>
         <div class="rapidas"><span>Seleccionar las primeras</span>${[10, 20, 30].map(n => `<button class="mini" data-prim="${n}">${n}</button>`).join('')}<input class="campo" id="otro" type="number" min="1" inputmode="numeric" placeholder="Otro" aria-label="Otro número"><button class="mini" id="otroB">Seleccionar</button><button class="mini" id="quita" style="margin-left:auto" ${SEL.size ? '' : 'disabled'}>Quitar la selección</button></div>
         <div class="tc">${v.map((f, i) => `<label class="sel" style="--i:${Math.min(i, 20)}"><input type="checkbox" data-sel="${f.id}" ${SEL.has(f.id) ? 'checked' : ''}><b>${esc(f.nombre)}<button type="button" class="mini verp" data-verp="${f.id}">Ver ficha</button></b><span>${tel(f.tels[0] || '')}</span><span class="mut">${f.cp ? `<b class="cpr">${esc(f.cp)}</b> ` : ''}${esc(f.poblacion)} · ${f.o}${f.rep ? ' · repetida' : ''}${tratada(f) ? ' · <b class="toc">Ya tratada</b>' : ''}${f.ya ? `<span class="ya">Ya se llamó: ${esc(f.ya)}</span>` : ''}</span><span class="sub"><b>${corta(f.sub)}</b> ${hace(f.sub)}</span></label>`).join('') || '<p style="padding:16px">No queda ninguna ficha con estos filtros.</p>'}</div>${l.length > v.length ? `<br><button class="btn sec" id="mas">Ver más (quedan ${l.length - v.length})</button>` : ''}</div>
         <div class="pie ${SEL.size ? '' : 'off'}"><b class="g" id="ns">${SEL.size}</b><span id="nst">${SEL.size === 1 ? 'seleccionada' : 'seleccionadas'}</span><div class="fin">${g.length ? `<select class="campo" id="fa" aria-label="Para quién">${opc(optG((x, i) => 'Para ' + x.n + (est(i) !== 'abierta' ? ' (ya ha enviado su día)' : '')).map(([i, t]) => [i, t, est(i) !== 'abierta']), fil.a)}</select><button class="btn" id="dar" ${SEL.size ? '' : 'disabled'}>Entregar</button>${fil.o !== FZB ? '<button class="btn sec" id="aFz">A Fuera de zona</button>' : ''}` : 'Da acceso a alguna teleoperadora en ACCESOS.'}</div></div>` : vacio(LOTES.length ? 'Está todo repartido.' : 'Sube el primer archivo para empezar.')); },
@@ -421,6 +422,51 @@ Hub.listo.then(async function () {
       if (!cambios.length) { verFicha(IDX.get(id) || f); return avisa('No has cambiado nada.'); }
       arma(); repinta(); verFicha(IDX.get(id)); avisa(`${pl(cambios.length, 'dato cambiado', 'datos cambiados')}. Queda en el historial.`); };
   }
+  /* Crear una ficha a mano (Juan, 11/12 y 15/12; Hub 7.15): solo Jefe y Admin, para fichas que no vienen en ningún archivo (p. ej., de papel).
+     Se guarda como un archivo propio (b/, tipo «Creada a mano»; se puede quitar en «Subir archivo» mientras no esté repartida).
+     Al crearla: sin repartir, entregada a una persona, o entregada con su resultado de hoy o de un día de la última semana.
+     Si ese día ya tenía el OK, la hoja de QUINIELAS se pone al día sola. «Concertada» pide la dirección (regla del Hub 7.14). */
+  function creaMano() { if (!AD) return;
+    const dias = [...Array(7)].map((_, n) => mas(HOY, -n)), per = optG();
+    abreD(`<h2>Crear ficha a mano</h2><p class="mut">Para una ficha que no viene en ningún archivo (por ejemplo, una de papel). Queda en su historial quién la creó y cuándo.</p><div class="edf">${Object.entries(CAMPOS).map(([c, t]) => `<label>${t}${c === 'nombre' || c === 'tel' ? ' *' : ''}<input class="campo" data-mc="${c}" maxlength="${c === 'direccion' ? 200 : 120}" autocomplete="off" ${['tel', 'otros', 'cp', 'edad'].includes(c) ? 'inputmode="numeric"' : ''} ${c === 'otros' ? 'placeholder="Separados por comas"' : c === 'direccion' ? 'placeholder="Calle, número, piso…"' : ''}></label>`).join('')}<label>Origen<select class="campo" id="mOri">${opc(ORIG.map(o => [o, o]), MANO)}</select></label></div>
+      <div class="edf" style="margin-top:12px"><label>Qué hacer con ella<select class="campo" id="mQue">${opc([['sin', 'Dejarla sin repartir'], ...(per.length ? [['ent', 'Entregarla a una persona'], ['res', 'Entregarla con su resultado']] : [])], 'res')}</select></label><label id="mPerL">Para quién<select class="campo" id="mPer">${opc(per)}</select></label><label id="mResL">Resultado<select class="campo" id="mRes"></select></label><label id="mDiaL">Día del resultado<select class="campo" id="mDia">${opc(dias.map(d => [d, d === HOY ? 'Hoy' : fD(d)]), HOY)}</select></label></div>
+      <label id="mNotaL" style="display:flex;flex-direction:column;gap:5px;margin-top:12px;font-size:13px;font-weight:600">Observaciones<textarea class="campo nota" id="mNota" maxlength="1500" rows="2" placeholder="Opcional"></textarea></label><p id="mErr" class="mut" role="alert" style="color:var(--err,#c0392b);margin-top:8px"></p><div class="bots"><button class="btn sec" data-x="1">Cancelar</button><button class="btn" id="mSi">Crear ficha</button></div>`);
+    let igual = false; const q = s => dlg.querySelector(s), err = h => { q('#mErr').innerHTML = h; };
+    const pinta2 = () => { const que = q('#mQue').value, a = +q('#mPer').value, ori = q('#mOri').value, ks = E[a] && E[a].lab === 'm' ? KS_M : KS.filter(k => k !== 'demo' && k !== 'vent' && (k !== 'fz' || ori === MKT)), ant = q('#mRes').value || 'prod';
+      q('#mRes').innerHTML = opc(ks.map(k => [k, RES[k]]), ks.includes(ant) ? ant : ks[0]); q('#mPerL').hidden = q('#mNotaL').hidden = que === 'sin'; q('#mResL').hidden = q('#mDiaL').hidden = que !== 'res';
+      q('#mSi').textContent = igual ? 'Crear igualmente' : 'Crear ficha'; };
+    ['#mQue', '#mPer', '#mOri'].forEach(s => q(s).onchange = pinta2); dlg.querySelectorAll('[data-mc="tel"],[data-mc="otros"]').forEach(e => e.oninput = () => { if (igual) { igual = false; err(''); pinta2(); } }); pinta2();
+    q('#mSi').onclick = async ev => { const v = Object.fromEntries(Object.keys(CAMPOS).map(c => [c, limpiaV(c, q(`[data-mc="${c}"]`).value)])), ori = q('#mOri').value, que = q('#mQue').value, a = +q('#mPer').value, k = que === 'res' ? q('#mRes').value : '', d = que === 'res' ? q('#mDia').value : HOY, nota = que === 'sin' ? '' : q('#mNota').value.trim().slice(0, 1500);
+      if (!v.nombre) return err('Escribe el nombre.');
+      if (!/^\+?\d{6,15}$/.test(v.tel)) return err('Escribe el teléfono bien: solo números, sin espacios raros.');
+      if (v.cp && v.cp.length !== 5) return err('El código postal tiene que tener 5 números.');
+      if (!ORIG.includes(ori) || !dias.includes(d)) return err('Elige el origen y el día de la lista.');
+      if (que !== 'sin' && (!E[a] || !E[a].activa)) return err('Elige a quién se la entregas.');
+      if (k && !ksF({ lab: E[a].lab, o: ori }).includes(k)) return err('Ese resultado no vale para esa persona o ese origen.');
+      if (k === 'prod' && v.direccion.length < 5) return err('Para marcarla como Concertada hace falta la dirección completa (calle y número).');
+      const tels = [...new Set([v.tel, ...(v.otros ? v.otros.split(', ') : [])])]; let fid = '', creada = false, ok = false, dup = null;
+      ok = await tarea(async () => { await A.trae(); arma();
+        dup = igual ? null : tels.map(t => TEL.get(t)).find(Boolean) || null; if (dup) return;   // teléfono que ya está: se avisa y se pide confirmar
+
+        if (que === 'ent' && est(a) !== 'abierta') throw new Error(`${E[a].n} ya ha enviado su día de hoy. Elige a otra persona o ponle el resultado.`);
+        const id = aleat(), t = ahora(); fid = id + '-0';
+        const fi = limpiaF({ id: fid, nombre: v.nombre, tels, direccion: v.direccion, cp: v.cp, poblacion: v.poblacion, provincia: v.provincia, edad: v.edad });
+        await A.escribe(`b/${id}.json`, { t, por: MIO, origen: ori, tipo: 'Creada a mano', archivo: 'Ficha a mano · ' + v.nombre, fichas: [fi], reps: [] }); creada = true;
+        if (que === 'sin') return;
+        await entrega(a, [{ ...fi, o: ori, tipo: 'Creada a mano', sub: diaDe(t), hist: [] }], false, null, false, d);
+        if (!k && !nota) return;
+        const x = toca(a, d), p = rutaD(a, d);
+        if (k) { x.r[fid] = { k, t, ...(k === 'noloc' ? { int: 1 } : {}) }; x.h.push({ t, f: fid, k, p: MIO, q: RES[k] + (k === 'noloc' ? ' (1 intento)' : '') + ', ficha creada a mano' }); }
+        if (nota) { (x.n ||= {})[fid] = { x: nota, t }; x.h.push({ t, f: fid, p: MIO, q: 'Observación: ' + nota }); }
+        sucios.add(p); if (!await sube()) throw new Error('La ficha está creada y entregada, pero el resultado no se ha podido subir: se reintenta solo en cuanto haya conexión.');
+        if (k && est(a, d) === 'aceptada') trasOk(a, d);   // ese día ya tenía el OK: la hoja de QUINIELAS se pone al día
+      }, ev.currentTarget);
+      if (dup) { igual = true; pinta2(); err(`⚠️ Ese teléfono ya está en la ficha de <b>${esc(dup.nombre)}</b> (${esc(dup.o)}${dup.r ? ', ' + RES[dup.r] : dup.de === null ? ', sin repartir' : ', la tiene ' + esc(E[dup.de].n)}). <button type="button" class="mini" id="mVer">Ver esa ficha</button> Si es otra persona, pulsa «Crear igualmente».`); q('#mVer').onclick = () => verFicha(dup); return; }
+      if (!ok && creada) avisa('La ficha se ha creado, pero falta un paso: revísala en Buscar.');
+      if (!creada) return;
+      arma(); repinta(); const f = IDX.get(fid); if (f) verFicha(f); else dlg.close();
+      avisa(que === 'sin' ? 'Ficha creada, lista para repartir.' : k ? `Ficha creada y entregada a ${E[a].n}, con ${RES[k]} del ${corta(d)}.` : `Ficha creada y entregada a ${E[a].n}.`); };
+  }
   function abreD(h) { dlg.innerHTML = h; dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close()); dlg.showModal(); }
   const pregunta = (t, p, si) => new Promise(ok => { abreD(`<h2>${t}</h2><p class="mut">${p}</p><div class="bots"><button class="btn sec" data-x="1">Cancelar</button><button class="btn" id="si">${si}</button></div>`); let r = false; $('#si').onclick = () => { r = true; dlg.close(); }; dlg.addEventListener('close', () => ok(r), { once: true }); });
 
@@ -448,7 +494,7 @@ Hub.listo.then(async function () {
   const trasOk = (i, d) => aQuinielas(i, d).then(r => { if (r.aMano && r.aMano.length) avisa(`En QUINIELAS, los números de ${E[i].n} de ese día están puestos a mano: no se han cambiado.`); }).catch(e => { hojaHecha = false; avisa(e.message); });
   function enlaza() {
     const on = (s, fn) => app.querySelectorAll(s).forEach(e => e.onclick = ev => { ev.preventDefault(); fn(e); });
-    on('[data-t]', e => ir(e.dataset.t)); on('[data-crm]', e => { const f = IDX.get(e.dataset.crm); if (f) clonaCRM(f); });   // Crear en el CRM (14/12)
+    on('[data-t]', e => ir(e.dataset.t)); on('[data-mano]', () => creaMano()); on('[data-crm]', e => { const f = IDX.get(e.dataset.crm); if (f) clonaCRM(f); });   // Crear en el CRM (14/12)
 on('[data-lab]', e => { const i = +e.dataset.lab; if (MIAS.includes(i) && i !== YO) { YO = i; QD = {}; abierta = null; diaM = HOY; pinta(); scrollTo(0, 0); } }); on('[data-ab]', e => { abierta = e.dataset.ab; repinta(); }); on('[data-fo]', e => { fil.o = e.dataset.fo; fil.n = 40; repinta(); }); if ($('#todos')) $('#todos').ontoggle = e => todos = e.target.open;
     on('[data-r]', e => { const [id, k] = e.dataset.r.split(','), f = IDX.get(id); if (!f) return; if (k === 'noloc') noloc(f); else pon(f, f.r === k ? '' : k, 0); });
     on('[data-sigue]', e => { const id = e.dataset.sigue, c = e.closest('.ficha'); const fin = () => { delete QD[id]; if (abierta === id) abierta = null; repinta(); }; if (quieto) return fin(); e.disabled = true; c.classList.add('sale'); setTimeout(fin, 300); });
