@@ -31,6 +31,7 @@ window.HUB_MODULOS = [
   { id:'fichas',      permiso:'fichas',      ruta:'productos/', nombre:'Fichas de producto', etiqueta:'Productos', icono:'ficha', grupo:'formacion', estado:'uso', etapa:'estable', desc:'Todas nuestras máquinas con su foto, sus datos y su ficha.' },
   { id:'formularios', permiso:'formularios', ruta:'formularios/', nombre:'Formularios', etiqueta:'Formularios', icono:'portapapeles', grupo:'herramientas', estado:'uso', etapa:'beta', desc:'Cuestionarios del equipo y sus respuestas.' },
   { id:'bot',         permiso:'bot',         nombre:'Bot de WhatsApp', etiqueta:'Bot', icono:'chat', grupo:'herramientas', estado:'obra', etapa:'concepto', desc:'Atención automática para las campañas.' },
+  { id:'estadistica', permiso:'estadistica', ruta:'estadistica/', nombre:'Estadística', etiqueta:'Estadística', icono:'barras', grupo:'admin', estado:'obra', etapa:'alfa', desc:'Las ventas y el progreso comercial de toda la empresa. Primera versión, con datos inventados.' },   // Hub 8.0 (Juan, 15/12): solo administradores (no tiene perfiles en ACCESOS)
   { id:'accesos',     permiso:'hub',         ruta:'accesos/', nombre:'Accesos', etiqueta:'Accesos', icono:'llave', grupo:'admin', estado:'uso', etapa:'beta', desc:'Altas, bajas y qué módulos ve cada persona.' }
 ];
 
