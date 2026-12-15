@@ -174,6 +174,14 @@ table.t td.bl{border-left:1px solid var(--line)}
 .num-h{width:44px;height:32px;border:1px solid var(--line-2);border-radius:8px;text-align:center;font:inherit;font-weight:700;background:var(--surface);color:var(--ink)}
 .num-h:focus{outline:2px solid var(--brand);outline-offset:1px}
 table.hoja-t td.n{padding:4px 6px}
+/* Hub 7.13 (Juan, 15/12): cada número de las hojas automáticas se puede pulsar para ver de qué visitas sale */
+table.hoja-t td.ver-o{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+table.hoja-t td.ver-o:hover,table.hoja-t td.ver-o:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.ori-l{display:flex;flex-direction:column;gap:8px;max-height:60dvh;overflow:auto}
+.ori-v{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.ori-v .t{flex:1;min-width:0}.ori-v b{display:block;font-size:14.5px}.ori-v small{display:block;color:var(--ink-3);font-size:12.5px}
+.ori-v .imp{font-weight:800;white-space:nowrap}
+@media (max-width:600px){.ori-v{flex-wrap:wrap}.ori-v .btn{width:100%;justify-content:center}}
 table.t tr.dia{display:table-row}
 table.t tr.dia td.dl{text-align:center;font-size:10px;letter-spacing:.2px;padding:4px 3px;white-space:nowrap}
 /* Hojas a mano (Juan, 26/11): cada origen con su color para distinguir Registros móviles y MKT */
@@ -1096,7 +1104,7 @@ Hub.listo.then(async function () {
       try { await guardaEstado(q, i, e); if (sel.value === e) { l.classList.remove('guardando'); l.classList.add('hecho'); setTimeout(() => l.classList.remove('hecho'), 1200); } }
       catch (err) { sel.value = q.visitas[i].mantEstado || ''; pon(sel.value); aviso(err.message, true); }
     });
-    app.querySelector('#volver').onclick = () => pestana === 'buscar' ? vistaBuscar() : vistaDia();
+    app.querySelector('#volver').onclick = () => pestana === 'buscar' ? vistaBuscar() : pestana === 'hoja' ? vistaHoja() : vistaDia();   // desde la hoja (Hub 7.13), vuelve a la hoja
     app.querySelector('#pdfq').onclick = e => pdfQuiniela(q, e.currentTarget);
     app.querySelector('#impq').onclick = e => imprimeQuinielas([q], e.currentTarget);
     scrollTo(0, 0);
@@ -1167,9 +1175,10 @@ Hub.listo.then(async function () {
      Teleoperadoras y mailing las rellena a mano su coordinadora (como el papel, pero digital). */
   const contar = (q, f) => q ? q.visitas.filter(f).length : 0;
   const nVentas = (q, f) => q ? q.visitas.filter(f).flatMap(ventasDe).length : 0;
-  const hojaOrigenes = (os, conf) => os.flatMap(o => (conf ? [['conf', 'Conf']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: o, s: t, v: q => r === 'venta' ? nVentas(q, x => x.origen === o) : contar(q, x => x.origen === o && tiene(x, r)) })))
+  const hojaOrigenes = (os, conf) => os.flatMap(o => (conf ? [['conf', 'Conf']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: o, s: t, v: q => r === 'venta' ? nVentas(q, x => x.origen === o) : contar(q, x => x.origen === o && tiene(x, r)), f: x => x.origen === o && tiene(x, r) })))
     // TOTAL (Juan, 09/12): cada dato sumando todos los orígenes (antes solo «Total ventas», que ahora es su «Vent»)
-    .concat((conf ? [['conf', 'Conf']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: 'TOTAL', s: t, v: q => r === 'venta' ? nVentas(q, () => true) : contar(q, x => tiene(x, r)) })));   // todas las visitas, como el «Total ventas» de antes
+    .concat((conf ? [['conf', 'Conf']] : []).concat([['nulo', 'Nul'], ['demo', 'Demo'], ['venta', 'Vent']]).map(([r, t]) => ({ g: 'TOTAL', s: t, v: q => r === 'venta' ? nVentas(q, () => true) : contar(q, x => tiene(x, r)), f: x => tiene(x, r) })));   // todas las visitas, como el «Total ventas» de antes
+  // f (Hub 7.13): qué visitas cuenta cada columna, para enseñarlas al pulsar el número. No cambia cómo se calcula (eso es v)
   // Dispositivos de los instaladores (Juan, 01/12): no suman «Otro…» (lo escrito a mano), desincrustadores ni enfriadores
   const CUENTAN = new Set((window.QN_ARTICULOS || []).filter(([c]) => !['Desincrustador', 'Enfriador'].includes(c)).flatMap(([, ps]) => ps.map(p => p.n)));
   const pct = (g, a, b) => ({ g, s: '%', pct: [a, b] });
@@ -1182,20 +1191,20 @@ Hub.listo.then(async function () {
     // Como su cuadro (NUEVOS y ANTIGUOS) más «Mant»; CED = todas las visitas, Demo y Venta son lo que se marca, y los % son sobre CED. Sin la columna «Sin indicar» (Juan, 01/12): nuevo o antiguo es obligatorio
     tec: { nombre: 'Consultores técnicos', cols: () => {
       const cols = [], ceds = [];
-      const grupo = (g, es) => { const ced = cols.length; ceds.push(ced); const n = (t, f) => cols.push({ g, s: t, v: q => contar(q, x => es(x) && f(x)) }), por = (t, f) => n(t, f);   // sin porcentajes (Juan, 09/12)
+      const grupo = (g, es) => { const ced = cols.length; ceds.push(ced); const n = (t, f) => cols.push({ g, s: t, v: q => contar(q, x => es(x) && f(x)), f: x => es(x) && f(x) }), por = (t, f) => n(t, f);   // sin porcentajes (Juan, 09/12)
         n('CED', () => true); n('Mant', x => tiene(x, 'mant')); por('Nul', x => tiene(x, 'nulo')); por('No loc', x => tiene(x, 'noloc')); por('Pend', x => tiene(x, 'pend')); por('Demo', x => tiene(x, 'demo')); por('Vent', x => tiene(x, 'venta')); };
       grupo('Nuevos', x => x.cliTipo === 'nuevo'); grupo('Antiguos', x => x.cliTipo === 'antiguo');
       grupo('TOTAL', x => !!x.cliTipo);   // Juan, 09/12: cada dato de nuevos + antiguos (antes solo «Total ventas», que ahora es su «Vent»)
       return cols;
     }, texto: 'Sale sola de las quinielas de los consultores técnicos, como su cuadro: clientes nuevos y antiguos. CED son todas las visitas; Pend, las que acaban en «Pendiente» (no son las ventas pendientes); Demo y Ventas, lo marcado en cada una.' },
     inst: { nombre: 'Instaladores', texto: 'Sale sola de las quinielas de los instaladores, con las columnas de su cuadro. En Dispositivos no suman los desincrustadores, los enfriadores ni lo escrito a mano en «Otro». En Venta mantenimiento, «Cantadas» son las que marca el técnico (cuentan como venta) y «Activadas», las que Carmen ya ha dado por buenas. Recogidas: las visitas de tipo «Recogida» (lo recogido no suma en Dispositivos).', cols: () => [
-      { g: 'Instalaciones', s: '', v: q => q ? q.visitas.length : 0 },
-      { g: 'Nulos', s: '', v: q => contar(q, x => x.resultado === 'nulo') },   // sin porcentajes (Juan, 09/12)
-      { g: 'Recogidas', s: '', v: q => contar(q, x => x.trabajo === 'Recogida') },   // Juan, 02/12; antes de «Realizadas» desde el 09/12 (menos importancia)
-      { g: 'Realizadas', s: '', v: q => contar(q, x => x.resultado === 'hecha') },
-      { g: 'Dispositivos', s: '', v: q => q ? q.visitas.reduce((t, x) => t + (x.articulos || []).filter(a => CUENTAN.has(a.nombre)).length, 0) : 0 },   // como en el cuadro (allí se escribe el aparato: Voqua…)
+      { g: 'Instalaciones', s: '', v: q => q ? q.visitas.length : 0, f: () => true },
+      { g: 'Nulos', s: '', v: q => contar(q, x => x.resultado === 'nulo'), f: x => x.resultado === 'nulo' },   // sin porcentajes (Juan, 09/12)
+      { g: 'Recogidas', s: '', v: q => contar(q, x => x.trabajo === 'Recogida'), f: x => x.trabajo === 'Recogida' },   // Juan, 02/12; antes de «Realizadas» desde el 09/12 (menos importancia)
+      { g: 'Realizadas', s: '', v: q => contar(q, x => x.resultado === 'hecha'), f: x => x.resultado === 'hecha' },
+      { g: 'Dispositivos', s: '', v: q => q ? q.visitas.reduce((t, x) => t + (x.articulos || []).filter(a => CUENTAN.has(a.nombre)).length, 0) : 0, f: x => (x.articulos || []).some(a => CUENTAN.has(a.nombre)) },   // como en el cuadro (allí se escribe el aparato: Voqua…)
       // Juan, 09/12: «Cantadas» = las que marca el técnico (cuentan como venta desde ya); «Activadas» = las que Carmen da por buenas en VENTAS DE MANTENIMIENTO
-      { g: 'Venta mantenimiento', s: 'Cantadas', v: q => contar(q, x => x.ventaMant) }, { g: 'Venta mantenimiento', s: 'Activadas', v: q => contar(q, x => x.ventaMant && x.mantEstado === 'act') }] },
+      { g: 'Venta mantenimiento', s: 'Cantadas', v: q => contar(q, x => x.ventaMant), f: x => x.ventaMant }, { g: 'Venta mantenimiento', s: 'Activadas', v: q => contar(q, x => x.ventaMant && x.mantEstado === 'act'), f: x => x.ventaMant && x.mantEstado === 'act' }] },
     tel: { nombre: 'Teleoperadoras', manual: true, cols: () => MANUAL_TEL.concat(['CED', 'NUL', 'ERR', 'NO LOC', 'PROD'].map((s, i) => ({ g: 'TOTAL', s, suma: [i, i + 5] })), { g: 'TOTAL', s: 'F. ZONA', suma: [10] }), texto: '«Registros móviles» se rellena sola desde TELEOPERADORAS al dar el OK y se puede corregir; MKT, igual, con los leads de marketing (desde el Hub 6.0; si estaba puesta a mano, no se pisa). TOTAL = Registros móviles + MKT, dato a dato (se calcula solo).' },
     mail: { nombre: 'Mailing', manual: true, cols: () => MANUAL_MAIL.concat(['CED', 'NUL', 'ERR', 'NO LOC', 'DEMO', 'VENT'].map((s, i) => ({ g: 'TOTAL', s, suma: [i, i + 6] }))), texto: 'La rellena la coordinadora de mailing. TOTAL = MKT + Demos com, dato a dato (se calcula solo).' }
   };
@@ -1270,7 +1279,7 @@ Hub.listo.then(async function () {
     const unDia = modoHoja === 'semana' && diaHoja !== '';
     const dias = unDia ? [semanaDias[+diaHoja]] : modoHoja === 'semana' ? semanaDias : diasEntre(mesHoja + '-01', finDeMes(mesHoja + '-01')).filter(laborable);
     // Filas: [nombre, valores por día]
-    let personas = [], valor = () => null, datosHoja = null;
+    let personas = [], valor = () => null, datosHoja = null, qDe = () => null;
     try {
       if (D.manual) {
         personas = ((K.hojas && K.hojas[hojaSel]) || []).map(p => ({ ...p, hasta: (HASTA_HOJA[hojaSel] || {})[p.uid] || p.hasta })).filter(p => dias.some(d => sale(p, d)));
@@ -1286,7 +1295,8 @@ Hub.listo.then(async function () {
         const lista = (K.equipo || []).map(m => m.nombre);
         const nombres = [...new Set(qs.map(q => q.comercial))].sort((a, b) => ((lista.indexOf(a) + 1) || 999) - ((lista.indexOf(b) + 1) || 999) || a.localeCompare(b));
         personas = nombres.map(n => ({ nombre: n }));
-        valor = (p, d) => { const q = qs.find(x => x.comercial === p.nombre && x.fecha === d); return q ? completa(cols, cols.map(c => c.v ? c.v(q) : 0)) : null; };
+        qDe = (p, d) => qs.find(x => x.comercial === p.nombre && x.fecha === d);   // la quiniela de la que sale cada casilla (Hub 7.13: también para la lista de visitas)
+        valor = (p, d) => { const q = qDe(p, d); return q ? completa(cols, cols.map(c => c.v ? c.v(q) : 0)) : null; };
       }
     } catch (e) { app.querySelector('#cuerpo').innerHTML = `<div class="aviso-q">${ic('info')}<span>${esc(e.message)}</span></div>`; return; }
 
@@ -1294,9 +1304,9 @@ Hub.listo.then(async function () {
     const vacio = cols.map(() => null);
     const og = c => OG_HOJA[c.g] || '';
     const celda = (c, x, k, ed, p, d) => ed && c.m ? `<td class="n ${og(c)} ${c.s === cols[0].s || (k && cols[k - 1].g !== c.g) ? 'bl' : ''}"><input class="num-h" inputmode="numeric" data-u="${esc(p.uid)}" data-d="${d}" data-k="${k}" value="${x == null || x === 0 && !((datosHoja.dato.datos[p.uid] || {})[d]) ? '' : x}" aria-label="${esc(p.nombre + ' ' + c.g + ' ' + c.s)}"></td>`
-      : `<td class="n ${og(c)} ${k === 0 || cols[k - 1].g !== c.g ? 'bl' : ''} ${x ? '' : 'cero'}">${x == null ? '' : c.pct ? x + ' %' : x}</td>`;
+      : `<td class="n ${og(c)} ${k === 0 || cols[k - 1].g !== c.g ? 'bl' : ''} ${x ? '' : 'cero'}${x > 0 && c.f && !D.manual ? ' ver-o" tabindex="0" role="button" data-k="' + k + '" data-p="' + (p ? personas.indexOf(p) : '') + '" data-d="' + (d || '') + '" title="Ver de qué visitas sale' : ''}">${x == null ? '' : c.pct ? x + ' %' : x}</td>`;
     const fila = (p, vals, i, d, ed) => `<tr><td class="n">${i + 1}º</td><td>${esc(p.nombre)}${p.baja ? '<span class="chip-baja">Baja</span>' : chapaBaja(p.nombre)}</td>${(vals || vacio).map((x, k) => celda(cols[k], x, k, ed, p, d)).join('')}</tr>`;
-    const totFila = (t, filas) => `<tr class="tot"><td></td><td>${t}</td>${sumaFilas(cols, filas).map((x, k) => celda(cols[k], x, k, false)).join('')}</tr>`;
+    const totFila = (t, filas, d) => `<tr class="tot"><td></td><td>${t}</td>${sumaFilas(cols, filas).map((x, k) => celda(cols[k], x, k, false, null, d)).join('')}</tr>`;
     // Cabecera de dos filas: grupos y subcolumnas
     const grupos = []; cols.forEach(c => { const u = grupos[grupos.length - 1]; if (u && u.g === c.g) u.n++; else grupos.push({ g: c.g, n: 1, s: c.s }); });
     // Juan, 27/11: en la fila de cada día, los nombres de las columnas (CED, NUL…) encima de cada casilla, para rellenar más fácil
@@ -1309,7 +1319,7 @@ Hub.listo.then(async function () {
       for (const d of dias) {
         const ps = personas.filter(p => sale(p, d)), vals = ps.map(p => valor(p, d) || (editable ? cols.map(() => 0) : null));
         totalesDia.push(sumaFilas(cols, vals.map(v => v || vacio)));
-        cuerpo += filaDia(d, d === dias[0]) + ps.map((p, i) => fila(p, vals[i], i, d, editable)).join('') + totFila('Totales', vals.map(v => v || vacio));
+        cuerpo += filaDia(d, d === dias[0]) + ps.map((p, i) => fila(p, vals[i], i, d, editable)).join('') + totFila('Totales', vals.map(v => v || vacio), d);
       }
     } else {   // mes: una fila por persona con todo el mes
       const vals = personas.map(p => sumaFilas(cols, dias.map(d => (sale(p, d) && valor(p, d)) || vacio)));
@@ -1331,6 +1341,30 @@ Hub.listo.then(async function () {
       z.innerHTML = `<h1 style="font-size:16px">${esc(titulo)} · Totales</h1><p>${esc(periodo)}</p><table class="t hoja-t">${c.querySelector('.hoja-t thead').outerHTML}<tbody>${personas.map((p, i) => fila(p, ts[i], i, null, false)).join('')}${totFila('Total', ts)}</tbody></table>`; };
     c.querySelector('#csv').onclick = e => excelHoja({ D, cols, personas, dias, valor, titulo, periodo }, e.currentTarget);
     if (editable) enlazaEdicion(c, datosHoja, cols);
+    // Hub 7.13 (Juan, 15/12): al pulsar un número, la lista de visitas de las que sale (persona o todo el equipo; un día o todo el periodo)
+    if (!D.manual) {
+      const abreO = td => verOrigen({ c: cols[+td.dataset.k], p: td.dataset.p === '' ? null : personas[+td.dataset.p], ds: td.dataset.d ? [td.dataset.d] : dias, qDe, personas, periodo: td.dataset.d ? fechaLarga(td.dataset.d) : periodo, hoja: D.nombre });
+      c.querySelector('table.hoja-t').addEventListener('click', e => { const td = e.target.closest('td.ver-o'); if (td) abreO(td); });
+      c.querySelector('table.hoja-t').addEventListener('keydown', e => { const td = e.target.closest('td.ver-o'); if (td && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abreO(td); } });
+    }
+  }
+
+  // Ventana con las visitas de las que sale un número de la hoja (Hub 7.13). Cada visita, con su botón «Abrir la quiniela»
+  function verOrigen({ c, p, ds, qDe, personas, periodo, hoja }) {
+    const ps = p ? [p] : personas, filas = [];
+    for (const d of ds) for (const x of ps) { if (!sale(x, d)) continue; const q = qDe(x, d); if (q) q.visitas.forEach(v => { if (c.f(v)) filas.push({ q, v }); }); }
+    filas.sort((a, b) => a.q.fecha.localeCompare(b.q.fecha) || a.q.comercial.localeCompare(b.q.comercial, 'es'));
+    const esVenta = c.s === 'Vent', nV = esVenta ? filas.reduce((t, f) => t + ventasDe(f.v).length, 0) : 0;
+    const imp = v => { const vs = ventasDe(v); return vs.length ? vs.reduce((t, x) => t + num(x.importe), 0) : num(v.importe); };
+    const tituloC = [c.g, c.s].filter(Boolean).join(' · ');
+    dlg.innerHTML = `<div class="dc"><h2>${esc(tituloC)}</h2>
+      <p class="muted" style="font-size:14px">${esc(hoja)} · ${esc(p ? p.nombre : 'Todo el equipo')} · ${esc(periodo)}<br>${filas.length === 1 ? '1 visita' : filas.length + ' visitas'}${esVenta && nV !== filas.length ? ` (${nV} ventas: alguna visita tiene más de una)` : ''}${c.g === 'Dispositivos' ? ' (el número de la hoja cuenta aparatos, no visitas)' : ''}</p>
+      <div class="ori-l">${filas.map(({ q, v }, i) => { const ex = [v.oferta || conRecogido(v), ventasDe(v).length > 1 ? ventasDe(v).length + ' ventas' : '', c.g === 'Dispositivos' ? 'Aparatos: ' + (v.articulos || []).filter(a => CUENTAN.has(a.nombre)).map(a => a.nombre).join(', ') : ''].filter(Boolean).join(' · ');
+        return `<div class="ori-v"><span class="t"><b>${esc(v.cliente || 'Sin nombre')}</b><small>${esc([fechaCortaL(q.fecha), p ? '' : q.comercial, v.poblacion].filter(Boolean).join(' · '))}</small><small>${resTexto(q, v)}${ex ? ' · ' + esc(ex) : ''}</small></span>${imp(v) ? `<span class="imp">${euros(imp(v))}</span>` : ''}<button class="btn chico sec" type="button" data-i="${i}">Abrir la quiniela</button></div>`; }).join('') || '<p class="vacio-q">No se encuentran las visitas de este número.</p>'}</div>
+      <div class="acciones"><div class="der"><button class="btn chico" type="button" id="cerrarO">Cerrar</button></div></div></div>`;
+    dlg.showModal();
+    dlg.querySelector('#cerrarO').onclick = () => dlg.close();
+    dlg.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { dlg.close(); detalle(filas[+b.dataset.i].q); });
   }
 
   // Hoja a mano: cada número se guarda solo, a los pocos segundos
