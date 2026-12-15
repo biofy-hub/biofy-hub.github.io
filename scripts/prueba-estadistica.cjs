@@ -57,7 +57,7 @@ async function prueba() {
     paso(!err.length && /Cliente nulo de la prueba/.test(await p.locator('section').innerText()), 'añade un nulo a su lista' + E(err));
     if (process.env.FOTOS) { await p.setViewportSize({ width: 390, height: 844 }); await p.locator('[data-tab="resumen"]').click(); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTOS + '/estadistica-movil.png' }); }
     const ancho = await p.evaluate(() => document.documentElement.scrollWidth);
-    paso(!process.env.FOTOS || ancho <= 390, `en el móvil no se sale de ancho (${ancho})`);
+    if (process.env.FOTOS) paso(ancho <= 390, `en el móvil no se sale de ancho (${ancho})`);   // sin FOTOS, el ancho en el móvil lo mira la revisión general
     paso(!c.deVerdad, 'no toca ningún almacén'); await c.close();
   } catch (e) { paso(false, 'la prueba no pudo seguir: ' + e.message.split('\n')[0]); }
   await b.close();
