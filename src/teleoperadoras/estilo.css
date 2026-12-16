@@ -120,3 +120,15 @@ b.toc{color:var(--ink-3);font-weight:600}
 @media (max-width:560px){.edf{grid-template-columns:1fr}}
 /* Hub 8.1: «por repartir» arriba en Repartir (Juan, 16/12): marketing grande, registros aparte y más pequeño */
 .porrep{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;margin:0 0 14px}.porrep p{margin:0;color:var(--ink-2);font-weight:600}.porrep .m b{font-size:30px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}.porrep .r{font-size:13px;color:var(--ink-3)}.porrep .r b{font-size:16px;font-weight:800;color:var(--ink-2)}
+
+/* Llamadas programadas y CALENDARIO (Hub 9.0, 16/12/2026) */
+.llf{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:11px 4px;border-top:1px solid var(--line)}.llf:first-of-type{border-top:0}
+.llf time{font-weight:800;font-size:17px;line-height:1.15}.llf time small{display:block;font-size:11.5px;font-weight:700;color:var(--ink-3)}.llf .tel{font-size:14px}
+.llf.tarde time,.llr{color:var(--bad)}.llf.hecha{opacity:.55}.llf.hecha b{text-decoration:line-through}.llnota{margin:4px 0 0;font-size:13.5px;color:var(--ink-2);white-space:pre-line}
+.llb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.chip.llr{background:var(--bad-soft);color:var(--bad)}.chip.ll{background:var(--brand-soft);color:var(--brand-ink)}.chip.ll.tarde{background:var(--bad-soft);color:var(--bad)}
+.llhoy{border-left:4px solid var(--brand)}.cap1::first-letter{text-transform:uppercase}.cal2{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}.cal2>.card{margin-bottom:0}.calm .cab{justify-content:space-between;align-items:center}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.calg small{font-size:11.5px;font-weight:700;color:var(--ink-3);padding:4px 0}
+.calg button{aspect-ratio:1;min-height:38px;border:1px solid transparent;border-radius:12px;background:var(--s2);color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+.calg button b{font-size:14px;font-weight:700}.calg button i{font-style:normal;font-size:11px;font-weight:800;background:var(--brand);color:#fff;border-radius:99px;min-width:18px;padding:0 5px;line-height:17px}.calg button i.h{background:none;color:var(--good)}
+.calg button.hoy{border-color:var(--brand)}.calg button.on{background:var(--brand);color:#fff}.calg button.on i{background:#fff;color:var(--brand)}.calg button.tarde i{background:var(--bad)}
+@media (max-width:760px){.cal2{grid-template-columns:minmax(0,1fr)}.llf{grid-template-columns:50px minmax(0,1fr)}.llb{grid-column:2;justify-content:flex-start}}

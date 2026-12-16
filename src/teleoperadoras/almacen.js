@@ -4,6 +4,7 @@
    e/<carpeta>/<t>.json     fichas entregadas a una persona      llave de esa persona (no se reescribe)
    m/<carpeta>.json         fichas que se le han pasado a otra   llave de esa persona (la escribe quien administra)
    d/<carpeta>/<día>.json   sus resultados de un día y su envío  llave de esa persona
+   l/<carpeta>.json         sus llamadas programadas (Hub 9.0)   llave de esa persona (la escribe ella, o quien administra)
    Una teleoperadora solo lleva su llave: no puede abrir las fichas de las demás. Quien administra las lleva todas. */
 window.TLAlmacen = async function (K) {
   const API = `https://api.github.com/repos/${K.o}/${K.r}`, H = { Authorization: 'Bearer ' + K.t, Accept: 'application/vnd.github+json' };
@@ -19,7 +20,7 @@ window.TLAlmacen = async function (K) {
   for (const g of gente) g.c = await carpeta(g.uid);
   const deCarpeta = Object.fromEntries(gente.map(g => [g.c, g]));
   // Con qué llave se abre cada ruta (null: no es para esta persona y ni se descarga)
-  const llaveDe = p => { const m = p.match(/^(?:e|d)\/([0-9a-f]{16})\/[\w-]+\.json$|^m\/([0-9a-f]{16})\.json$/); if (m) { const g = deCarpeta[m[1] || m[2]]; return g ? g.tk : null; } return K.ak && /^((?:b|g)\/[\w-]+|cfg\/\w+)\.json$/.test(p) ? K.ak : null; };
+  const llaveDe = p => { const m = p.match(/^(?:e|d)\/([0-9a-f]{16})\/[\w-]+\.json$|^[ml]\/([0-9a-f]{16})\.json$/); if (m) { const g = deCarpeta[m[1] || m[2]]; return g ? g.tk : null; } return K.ak && /^((?:b|g)\/[\w-]+|cfg\/\w+)\.json$/.test(p) ? K.ak : null; };
 
   /* Copia local de lo descargado (cifrado, tal cual está en GitHub), para no bajarlo cada vez */
   let db = null;

@@ -26,7 +26,10 @@ async function prueba() {
   const pon = async (p, o) => repo.set(p, { sha: nuevoSha(), b: await cierra(o) });
   const rutaDia = `d/${carpeta}/${hoy}.json`;
   await pon(`e/${carpeta}/prueba1.json`, { t: ahora, dia: hoy, fichas, por: 'Prueba', aQuien: 'Prueba', lab: 'c' });
-  await pon(rutaDia, { dia: hoy, e: 'abierta', r: {}, n: {}, h: [] });   // su día ya existe en GitHub: el caso que fallaba en la 7.1
+  await pon(rutaDia, { dia: hoy, e: 'abierta', r: {}, n: {}, h: [] });
+  // Hub 9.0: una llamada programada para AYER (atrasada) en la ficha 2
+  const ayerT = new Date(new Date(hoy + 'T12:00') - 864e5).toISOString().slice(0, 10), manana = new Date(new Date(hoy + 'T12:00').getTime() + 864e5).toISOString().slice(0, 10), rutaLL = `l/${carpeta}.json`;
+  await pon(rutaLL, { ll: [{ id: 'llprueba1', f: 'prueba-2', n: 'Cliente Inventado 2', tel: '600000002', cu: ayerT + 'T10:00', nota: 'Nota inventada', t: ahora, v: ahora, p: 'Prueba' }] });   // su día ya existe en GitHub: el caso que fallaba en la 7.1
   let subidas = 0, deVerdad = 0;
   const ses = { uid, nombre: 'PRUEBA', nombreCompleto: 'PRUEBA INVENTADA', perfil: 'Teleoperadora', admin: false, permisos: { teleoperadoras: 'tele' },
     llaves: { teleoperadoras: { t: 'falso', o: 'biofy-prueba', r: 'falso', rol: 'tele', yo: { uid, nombre: 'PRUEBA INVENTADA', tk }, crm: { u: 'https://crm-prueba.invalid/', k: 'clave-de-prueba' } } }, id: '0', llave: 'prueba', k: 'prueba', build, exp: Date.now() + 36e5 };
@@ -56,6 +59,8 @@ async function prueba() {
     await p.goto(WEB + 'teleoperadoras/index.html?rev=' + Date.now(), { timeout: 45000 });
     await p.waitForSelector('[data-r]', { timeout: 30000 });
     paso(!err.length, 'abre y enseña sus 3 fichas de hoy' + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    const txH = await p.locator('#app').innerText(), rojaH = await p.locator('.llhoy .llf.tarde').count(), chipH = await p.locator('[data-card="prueba-2"] .chip.ll.tarde').count();
+    paso(!err.length && /Llamadas programadas para hoy/.test(txH) && rojaH === 1 && chipH === 1, `CALENDARIO: la llamada atrasada sale arriba en «Hoy», en rojo, y en la ficha (arriba: ${/Llamadas programadas para hoy/.test(txH) ? 'sí' : 'NO'} · en rojo: ${rojaH} · etiqueta en la ficha: ${chipH})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
     await p.locator('[data-r="prueba-1,nul"]').click(); await p.waitForTimeout(800);
     await p.locator('[data-r="prueba-2,err"]').click();
     for (let i = 0; i < 30 && !subidas; i++) await p.waitForTimeout(500);
@@ -87,6 +92,30 @@ async function prueba() {
     await p.locator('[data-crm="prueba-3"]').click(); await p.locator('#crmVa').click(); for (let i = 0; i < 20 && !pedido; i++) await p.waitForTimeout(250);
     paso(!err.length && pedido && pedido.cuerpo.D.dom === 'Calle Inventada 12, 2.º B', `«Crear en el CRM» manda esa dirección como domicilio (${(pedido && pedido.cuerpo.D.dom) || 'sin domicilio'})`);
     await p.locator('#crmFin').click().catch(() => {});
+    // Hub 9.0 (Juan, 16/12): «Programar llamada» desde la ficha, CALENDARIO y «Hecha»
+    if (!(await p.locator('[data-prog="prueba-3"]').isVisible())) await p.locator('[data-card="prueba-3"] summary').click();
+    await p.locator('[data-prog="prueba-3"]').click(); await p.waitForSelector('#llSi');
+    await p.fill('#llD', ayerT); await p.fill('#llH', '10:00'); await p.locator('#llSi').click(); await p.waitForTimeout(300);
+    const noPasado = /ya han pasado/.test(await p.locator('#llE').innerText());   // un día pasado: no deja
+    await p.fill('#llD', manana); await p.fill('#llH', '10:30'); await p.fill('#llN', 'Llamar después de comer'); await p.locator('#llSi').click();
+    for (let i = 0; i < 20 && (await abre(repo.get(rutaLL).b)).ll.length < 2; i++) await p.waitForTimeout(250);
+    const LL1 = (await abre(repo.get(rutaLL).b)).ll, nueva = LL1.find(x => x.f === 'prueba-3') || {};
+    const histP = /Llamada programada para el/.test(await p.locator('[data-card="prueba-3"]').innerText());
+    paso(!err.length && noPasado && nueva.cu === manana + 'T10:30' && nueva.nota === 'Llamar después de comer' && nueva.p === 'Prueba' && histP,
+      `«Programar llamada»: no deja un día pasado, se guarda en su archivo y queda en el historial (pasado: ${noPasado ? 'no deja' : 'DEJA'} · guardada: ${nueva.cu || 'NO'} · por: ${nueva.p || '?'} · historial: ${histP ? 'sí' : 'NO'})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    await p.locator('#nav [data-t="cal"]').click(); await p.waitForSelector('.calg');
+    if (manana.slice(0, 7) !== hoy.slice(0, 7)) await p.locator(`[data-cm="${manana.slice(0, 7)}"]`).first().click();
+    await p.locator(`[data-cd="${manana}"]`).click(); await p.waitForTimeout(300);
+    const txCal = await p.locator('#app').innerText(), marcaM = await p.locator(`[data-cd="${manana}"] i`).innerText().catch(() => '');
+    if (process.env.FOTOS) for (const [n, w] of [['ordenador', 1280], ['movil', 390]]) { await p.setViewportSize({ width: w, height: 1100 }); await p.waitForTimeout(300); await p.screenshot({ path: `${process.env.FOTOS}/calendario-${n}.png`, fullPage: true }); }
+    await p.setViewportSize({ width: 1280, height: 900 });
+    paso(!err.length && /Llamar después de comer/.test(txCal) && /10:30/.test(txCal) && marcaM === '1' && /Atrasada/.test(txCal),
+      `CALENDARIO: la llamada sale en su día, con su número en el mes, y la atrasada arriba (día: ${/Llamar después de comer/.test(txCal) ? 'sale' : 'NO SALE'} · número en el mes: ${marcaM || 'ninguno'} · atrasada: ${/Atrasada/.test(txCal) ? 'sí' : 'NO'})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    await p.locator('[data-llh="llprueba1"]').first().click();
+    for (let i = 0; i < 20 && !((await abre(repo.get(rutaLL).b)).ll.find(x => x.id === 'llprueba1') || {}).hecha; i++) await p.waitForTimeout(250);
+    const LL2 = (await abre(repo.get(rutaLL).b)).ll, h1 = LL2.find(x => x.id === 'llprueba1') || {}, rojaC = await p.locator('.llf.tarde').count();
+    paso(!err.length && !!h1.hecha && LL2.length === 2 && rojaC === 0, `«Hecha»: se guarda y deja de salir en rojo (hecha: ${h1.hecha ? 'sí' : 'NO'} · llamadas en el archivo: ${LL2.length} · en rojo: ${rojaC})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
+    await p.locator('#nav [data-t="hoy"]').click(); await p.waitForSelector('[data-enviar]');
     await p.locator('[data-enviar]').first().click(); await p.locator('#env').click();
     for (let i = 0; i < 30; i++) { await p.waitForTimeout(500); if ((await abre(repo.get(rutaDia).b)).e === 'enviada') break; }
     const fin = await abre(repo.get(rutaDia).b);
@@ -156,6 +185,18 @@ async function prueba() {
     await pA.locator('#dlg [data-x]').first().click().catch(() => {}); await pA.waitForTimeout(300);
     const enRepartir = /CLIENTE INVENTADO 10/.test(await pA.locator('#app').innerText());
     paso(!errA.length && nB().length === 2 && enRepartir, `«Crear ficha a mano» sin repartir: queda en Repartir (${enRepartir ? 'sale' : 'NO SALE'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
+    // Hub 9.0: la administradora programa una llamada para la teleoperadora (ficha sin repartir) y la ve en el CALENDARIO del equipo
+    await pA.locator('#nav [data-t="reparto"]').click(); await pA.locator('[data-verp="mk-2"]').click(); await pA.locator('#progF').click(); await pA.waitForSelector('#llSi');
+    const paraA = await pA.locator('#llP option:checked').innerText().catch(() => '');
+    await pA.fill('#llD', manana); await pA.fill('#llH', '12:00'); await pA.locator('#llSi').click();
+    for (let i = 0; i < 20 && (await abre(repo.get(rutaLL).b)).ll.length < 3; i++) await pA.waitForTimeout(250);
+    const LL3 = (await abre(repo.get(rutaLL).b)).ll, deA = LL3.find(x => x.f === 'mk-2') || {}, histA = /Llamada programada para el/.test(await pA.locator('#dlg').innerText().catch(() => ''));
+    await pA.locator('#dlg [data-x]').first().click().catch(() => {}); await pA.locator('#nav [data-t="cal"]').click(); await pA.waitForSelector('.calg');
+    if (manana.slice(0, 7) !== hoy.slice(0, 7)) await pA.locator(`[data-cm="${manana.slice(0, 7)}"]`).first().click();
+    await pA.locator(`[data-cd="${manana}"]`).click(); await pA.waitForTimeout(300);
+    const txA = await pA.locator('#app').innerText(), filtroA = await pA.locator('[data-calp]').count();
+    paso(!errA.length && /PRUEBA/i.test(paraA) && deA.cu === manana + 'T12:00' && deA.p === 'Admin Prueba' && histA && /Lead Inventado 2/.test(txA) && /Cliente Inventado 3/.test(txA) && /Para Prueba/.test(txA) && filtroA === 1,
+      `CALENDARIO del equipo: la administradora programa para la teleoperadora (en el archivo de ella) y ve las de todas con filtro (para: ${paraA || '?'} · guardada: ${deA.cu || 'NO'} · se ven las 2 de mañana: ${/Lead Inventado 2/.test(txA) && /Cliente Inventado 3/.test(txA) ? 'sí' : 'NO'} · filtro: ${filtroA ? 'sí' : 'NO'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
   } catch (e) { paso(false, 'la prueba no pudo seguir: ' + e.message.split('\n')[0] + (err.length ? ' · ERRORES: ' + err.join(' | ') : '')); }
   paso(deVerdad === 0, deVerdad ? `intentó usar el GitHub de verdad ${deVerdad} veces (bloqueado)` : 'no toca el almacén de verdad');
   await b.close();
