@@ -5,7 +5,11 @@
      3. en marketing, crea la tarea LEAD DIGITAL (Comer, usuario de la chica, campaña, observaciones, estado, MKT y fecha de entrada del lead).
    Secretos (en Cloudflare, nunca en el código): CRM_LOGIN, CRM_PASSWORD (usuario técnico del CRM) y HUB_CLAVE (la que lleva el Hub en la llave de TELEOPERADORAS).
    Si falla, contesta con un mensaje en español claro que el Hub enseña a quien pulsó el botón (y queda en los registros de Cloudflare). */
-import { entra, buscaTelefono, creaCliente, creaTarea } from './smi.mjs';
+import { entra, buscaTelefono, creaCliente, creaTarea, pasaTarea } from './smi.mjs';
+// Hub 8.2 (Juan, 16/12): las fichas de Canarias (código postal 35 o 38) van directas a Vanesa Lara. La tarea se crea como siempre y luego se le pasa a ella
+// (la pantalla de tarea nueva no la enseña al usuario técnico; la de modificar, sí). Si ese paso falla, el cliente y la tarea quedan creados y se avisa.
+const CANARIAS = 'VANESA LARA';
+const aVanesa = async (S, cliente) => { try { return { tarea: (await pasaTarea(S, cliente, CANARIAS)).usuario }; } catch (e) { console.log('Fallo al pasar a Vanesa:', e.message); return { aviso: 'La tarea se ha creado, pero no se ha podido pasar a Vanesa (' + e.message + '). Pásasela a mano en el CRM y avisa a Juan.' }; } };
 
 const ORIGEN = 'https://biofy-hub.github.io';
 const cabeceras = { 'Access-Control-Allow-Origin': ORIGEN, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Hub-Clave', 'Access-Control-Max-Age': '86400', 'Content-Type': 'application/json; charset=utf-8' };
@@ -24,19 +28,20 @@ export default {
     const tarea = { usuario: texto(D.usuario, 80), titulo: texto(D.camp, 120) || 'Lead digital', cuerpo: texto(D.nota, 1500), estado: [1, 2, 3, 4, 5, 6, 7].includes(+D.estado) ? +D.estado : 1, fecha: /^\d{4}-\d\d-\d\d$/.test(D.fecha || '') ? D.fecha : '' };
     if (!datos.nombre || !tels.length) return responde({ error: 'La ficha no tiene nombre o teléfono: no se puede crear en el CRM.' }, 400);
     try {
-      const S = await entra(env.CRM_LOGIN, env.CRM_PASSWORD);
+      const S = await entra(env.CRM_LOGIN, env.CRM_PASSWORD), canarias = /^(35|38)\d{3}$/.test(datos.cp);
+      if (canarias) datos.centro = 4;   // centro 4 = CANARIAS en el CRM
       // Solo la tarea sobre un cliente que ya existe (marketing, Juan 14/12: «crear una nueva tarea»)
       if (q.accion === 'tarea') {
         if (!D.mkt) return responde({ error: 'La tarea solo se crea con los leads de marketing.' }, 400);
         const id = String(q.cliente || '').replace(/\D/g, ''); if (!id) return responde({ error: 'Falta el cliente del CRM.' }, 400);
-        const t = await creaTarea(S, id, tarea); return responde({ ok: true, cliente: id, tarea: t.usuario });
+        const t = await creaTarea(S, id, tarea); return responde({ ok: true, cliente: id, tarea: t.usuario, ...(canarias ? await aVanesa(S, id) : {}) });
       }
       // Repetidos (Juan): antes de crear nada, se busca cada teléfono
       const existen = [...new Set((await Promise.all(tels.map(t => buscaTelefono(S, t)))).flat())];
       if (existen.length) return responde({ existe: existen });
       const id = await creaCliente(S, datos);
       let t = null; if (D.mkt) t = await creaTarea(S, id, tarea);
-      return responde({ ok: true, cliente: id, ...(t ? { tarea: t.usuario } : {}) });
+      return responde({ ok: true, cliente: id, ...(t ? { tarea: t.usuario } : {}), ...(t && canarias ? await aVanesa(S, id) : {}) });
     } catch (e) {
       console.log('Fallo CRM:', e.message);
       return responde({ error: 'El CRM no ha podido completar la operación: ' + e.message + ' Avisa a Juan.' }, 502);

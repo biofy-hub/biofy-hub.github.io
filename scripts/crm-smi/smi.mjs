@@ -108,3 +108,30 @@ export async function creaTarea(S, cliente, T) {
   if (r.status !== 200) throw new Error('El CRM no ha grabado la tarea (' + r.status + ').');
   return { usuario: op.n, respuesta: r.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 160) };
 }
+
+// ---------- pasar la tarea más nueva de un cliente a otra persona (Hub 8.2, Canarias → Vanesa; Juan, 16/12/2026) ----------
+// La pantalla de tarea NUEVA solo enseña al usuario técnico las 9 teleoperadoras; la de MODIFICAR una tarea ya creada enseña a todos
+// (159 usuarios, comprobado el 16/12). Así que: se crea la tarea como siempre y luego se abre y se le cambia el usuario.
+const normU = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+const usuarioDe = html => (html.match(/<form[^>]*modificar_2\.asp[\s\S]*?<select[^>]*name\s*=\s*"?usuario"?[^>]*>[\s\S]*?<option[^>]*selected[^>]*>([^<]*)/i) || [])[1];
+export async function tareasDe(S, cliente) {
+  const r = await S.pide('tareas/mod/almodificar.asp?frame=1&gempresa=&ccliente=1&cliente=' + encodeURIComponent(cliente));
+  // Hay que enviar a «lmodificar.asp?b=1&frame=1» con esa parte: sin ella el CRM da un error 500 (16/12)
+  const l = await S.pide('tareas/mod/lmodificar.asp?b=1&frame=1', cuerpo(camposDe(r.html, 'lmodificar.asp')));
+  return [...new Set([...l.html.matchAll(/ffichacon\s*\(\s*'?(\d+)'?\s*,/g)].map(m => m[1]))].sort((a, b) => b - a);   // la más nueva, primero
+}
+export async function pasaTarea(S, cliente, quien, id) {
+  const tarea = id || (await tareasDe(S, cliente))[0]; if (!tarea) throw new Error('No encuentro la tarea del cliente ' + cliente + ' para pasársela a ' + quien + '.');
+  const ver = () => S.pide('tareas/mod/fichacon.asp?open=1&id=' + encodeURIComponent(tarea) + '&inicio=&perfil=&idbusq=');
+  let r = await ver(), p = camposDe(r.html, 'modificar_2.asp');
+  if (p.find(x => x[0] === 'cliente')?.[1] !== String(cliente)) throw new Error('La tarea ' + tarea + ' no es del cliente ' + cliente + ': no se cambia nada.');
+  const lista = [...((r.html.match(/<form[^>]*modificar_2\.asp[\s\S]*?<select[^>]*name\s*=\s*"?usuario"?[^>]*>([\s\S]*?)<\/select>/i) || ['', ''])[1]).matchAll(/<option[^>]*value\s*=\s*"?(-?\d+)"?[^>]*>([^<]*)/gi)].map(m => ({ v: m[1], n: normU(ent(m[2])) }));
+  const q = normU(quien), op = lista.find(o => o.v !== '-1' && o.n.startsWith(q));
+  if (!op) throw new Error(`No encuentro a «${quien}» en la lista de usuarios de la tarea del CRM.`);
+  pon(p, 'usuario', op.v);
+  r = await S.pide('tareas/mod/modificar_2.asp', cuerpo(p));
+  if (r.status !== 200) throw new Error('El CRM no ha grabado el cambio de usuario de la tarea (' + r.status + ').');
+  const ahora = normU(ent(usuarioDe((await ver()).html) || ''));   // se comprueba volviendo a abrirla
+  if (ahora !== op.n) throw new Error(`La tarea ${tarea} no ha quedado para ${op.n} (sigue en «${ahora || '?'}»).`);
+  return { tarea, usuario: op.n };
+}

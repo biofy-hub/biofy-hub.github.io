@@ -98,7 +98,7 @@ async function prueba() {
     // Crear ficha a mano (Hub 7.15, Juan 11/12 y 15/12): ahora entra una ADMINISTRADORA inventada, con el mismo «GitHub falso»
     const ak = randomBytes(32).toString('base64'), kA = await c.subtle.importKey('raw', Buffer.from(ak, 'base64'), 'AES-GCM', false, ['encrypt', 'decrypt']);
     const abreA = async b => JSON.parse(gunzipSync(Buffer.from(await c.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, kA, b.subarray(12)))).toString());
-    const sesA = { ...ses, uid: 'adm' + uid, nombre: 'ADMIN PRUEBA', nombreCompleto: 'ADMIN PRUEBA INVENTADA', permisos: { teleoperadoras: 'admin' }, llaves: { teleoperadoras: { t: 'falso', o: 'biofy-prueba', r: 'falso', rol: 'admin', ak, gente: [{ uid, nombre: 'PRUEBA INVENTADA', tk, activa: true }] } } };
+    const sesA = { ...ses, uid: 'adm' + uid, nombre: 'ADMIN PRUEBA', nombreCompleto: 'ADMIN PRUEBA INVENTADA', permisos: { teleoperadoras: 'admin' }, llaves: { teleoperadoras: { t: 'falso', o: 'biofy-prueba', r: 'falso', rol: 'admin', ak, crm: { u: 'https://crm-prueba.invalid/', k: 'clave-de-prueba' }, gente: [{ uid, nombre: 'PRUEBA INVENTADA', tk, activa: true }] } } };
     // Hub 8.1 (Juan, 16/12): 3 leads de marketing inventados (Las Palmas sin provincia, Córdoba que dice «Sevilla», sin código postal) y el de Córdoba en la bolsa Fuera de zona
     const ponA = async (p, o) => { const iv = randomBytes(12); repo.set(p, { sha: nuevoSha(), b: Buffer.concat([iv, Buffer.from(await c.subtle.encrypt({ name: 'AES-GCM', iv }, kA, gzipSync(JSON.stringify(o))))]) }); };
     await ponA('b/meta-prueba.json', { t: ahora, por: 'Prueba', origen: 'Marketing', tipo: 'BIOFY', archivo: 'Prueba', reps: [], fichas: [
@@ -120,6 +120,12 @@ async function prueba() {
     paso(!errA.length && prm === '3' && prr === '0', `contador «por repartir»: marketing sin la bolsa Fuera de zona y registros aparte (marketing: ${prm}, tiene que ser 3 · registros: ${prr}, tiene que ser 0)`);
     paso(/\(Las Palmas\)/.test(txR) && /Provincia cambiada \(decía Sevilla\)/.test(txR) && /\(Córdoba\)/.test(txR) && /Sin código postal/.test(txR),
       `lector de códigos postales: pone la provincia, avisa si no cuadra y si falta el código postal (Las Palmas: ${/\(Las Palmas\)/.test(txR) ? 'sí' : 'NO'} · cambiada: ${/decía Sevilla/.test(txR) ? 'sí' : 'NO'} · sin código postal: ${/Sin código postal/.test(txR) ? 'sí' : 'NO'})`);
+    // Hub 8.2 (Juan, 16/12): un lead de Canarias (35001) va al CRM como centro CANARIAS y para Vanesa (el programa del CRM es de mentira)
+    pedido = null; await pA.locator('[data-verp="mk-1"]').click(); await pA.locator('#crmF').click(); await pA.waitForSelector('#crmVa');
+    const txC = await pA.locator('#dlg').innerText(); await pA.locator('#crmVa').click(); for (let i = 0; i < 20 && !pedido; i++) await pA.waitForTimeout(250);
+    paso(!errA.length && /Vanesa Lara \(Canarias\)/.test(txC) && /CANARIAS/.test(txC) && pedido && pedido.cuerpo.D.centro === 4 && pedido.cuerpo.D.mkt === true,
+      `Canarias: «Crear en el CRM» dice que va para Vanesa y manda el centro CANARIAS (diálogo: ${/Vanesa/.test(txC) ? 'dice Vanesa' : 'NO DICE VANESA'} · centro: ${pedido ? pedido.cuerpo.D.centro : 'sin pedido'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
+    await pA.locator('#crmFin').click().catch(() => {}); await pA.waitForTimeout(300);
     await pA.locator('[data-mano]').click(); await pA.waitForSelector('#mSi');
     await pA.fill('[data-mc="nombre"]', 'Cliente Inventado 9'); await pA.fill('[data-mc="poblacion"]', 'Peñarroya Córdoba'); await pA.fill('[data-mc="tel"]', '600000001'); await pA.locator('#mSi').click();   // Concertada sin dirección: no deja
     const pideDirA = /dirección completa/.test(await pA.locator('#mErr').innerText()) && !nB().length;
@@ -132,7 +138,7 @@ async function prueba() {
     const ents = await Promise.all([...repo.keys()].filter(k => k.startsWith(`e/${carpeta}/`) && k !== `e/${carpeta}/prueba1.json`).map(async k => abre(repo.get(k).b)));
     const ent = ents.find(e => e.fichas.some(f => f.id === fid)) || {};
     paso(!errA.length && avisaRep && pideDirA, `«Crear ficha a mano»: avisa si el teléfono ya está y pide la dirección para Concertada (repetido: ${avisaRep ? 'avisa' : 'NO AVISA'} · sin dirección: ${pideDirA ? 'no deja' : 'DEJA'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
-    paso(!errA.length && lote.origen === 'A mano' && lote.tipo === 'Creada a mano' && ent.dia === ayer && ent.fichas[0].o === 'A mano' && dA.r[fid]?.k === 'prod' && (dA.h || []).some(h => h.f === fid && /creada a mano/.test(h.q)) && /CLIENTE INVENTADO 9/.test(await pA.locator('#dlg h2').innerText()),
+    paso(!errA.length && lote.origen === 'A mano' && lote.tipo === 'Creada a mano' && ent.dia === ayer && ent.fichas[0].o === 'A mano' && dA.r[fid]?.k === 'prod' && (dA.h || []).some(h => h.f === fid && /creada a mano/.test(h.q) && h.cm === 1) && /CLIENTE INVENTADO 9/.test(await pA.locator('#dlg h2').innerText()),
       `«Crear ficha a mano» con Concertada de ayer: crea la ficha, la entrega ese día y guarda el resultado (origen: ${lote.origen || 'NINGUNO'} · entregada el: ${ent.dia || 'NO'} · resultado: ${(dA.r[fid] || {}).k || 'NINGUNO'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
     // Hub 8.1 (Juan, 16/12): creada a mano, en mayúsculas y sin acentos (la Ñ se queda), y sin «Ya tratada» por el resultado puesto al crearla
     const fi0 = (lote.fichas || [])[0] || {}, tocA = await pA.locator('#dlg .chip.toc').count();

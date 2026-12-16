@@ -121,7 +121,7 @@ Hub.listo.then(async function () {
         // Hub 7.14 (Juan, 14/12): la dirección que pide «Concertada» va con el resultado; solo rellena la ficha si no tenía (lo cambiado por Jefe o Admin manda)
         if (f && typeof r.dir === 'string' && r.dir.trim() && !String(f.direccion ?? '').trim()) f.direccion = limpiaV('direccion', r.dir); }
       for (const [id, y] of Object.entries(x.n || {})) { const f = IDX.get(id); if (f && !(notaT[id] > y.t)) { notaT[id] = y.t; f.nota = y.x; } }
-      for (const h of x.h || []) { const f = IDX.get(h.f); if (f) { f.hist.push(h); if (f.tipo === 'Creada a mano' && h.t === f.ct) f.alCrear = true; else f.toc = true; } } }   // Hub 8.1: lo puesto al crearla a mano no la hace «Ya tratada»
+      for (const h of x.h || []) { const f = IDX.get(h.f); if (f) { f.hist.push(h); if (h.cm || (f.tipo === 'Creada a mano' && h.t === f.ct)) f.alCrear = true; else f.toc = true;   /* cm (Hub 8.2): la teleoperadora no lee el archivo de la ficha */ } } }   // Hub 8.1: lo puesto al crearla a mano no la hace «Ya tratada»
     F = [...IDX.values()];
     // Seguridad (Hub 5.22, auditoría de Cloudflare): lo que se pinta sin esc() se comprueba al cargarlo, para que nadie pueda esconder código en sus datos.
     const fechaOk = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d(T[\d:.]+Z?)?$/.test(s), sinHtml = s => String(s ?? '').replace(/[<>"'&`]/g, '');
@@ -389,7 +389,7 @@ Hub.listo.then(async function () {
      Registros: solo el cliente (origen REGISTROS MOVILES). Marketing: cliente (MKT) + tarea (estado = su resultado; fecha = la de entrada del lead).
      Antes (opción A, marcador de Chrome, Hub 7.6-7.8): no sirve, Culligan bloquea los marcadores en los ordenadores. */
   const CRM_FICHA = id => 'https://engloba.crmsmi.com/SM/clientes2/mod/fichacon.asp?b=' + encodeURIComponent(id), CRM_EST = { prod: 2, nul: 4, err: 3, noloc: 5, fz: 6, vent: 7 };
-  const datosCRM = f => { const mkt = f.o === MKT; return { nombre: f.nombre, tels: (f.tels || []).slice(0, 2), dom: f.direccion || '', loc: f.poblacion || '', prov: f.provincia || '', cp: f.cp || '', centro: 1, mkt,   // centro 1 = ANDALUCIA (Córdoba)
+  const datosCRM = f => { const mkt = f.o === MKT; return { nombre: f.nombre, tels: (f.tels || []).slice(0, 2), dom: f.direccion || '', loc: f.poblacion || '', prov: f.provincia || '', cp: f.cp || '', centro: /^(35|38)\d{3}$/.test(f.cp || '') ? 4 : 1, mkt,   // centro 1 = ANDALUCIA (Córdoba); 4 = CANARIAS (Hub 8.2)
     usuario: (Hub.sesion() || {}).nombreCompleto || '', estado: CRM_EST[f.r] || 1, camp: mkt && f.meta ? f.meta.camp || '' : '', nota: f.nota || '', fecha: mkt ? (f.meta && f.meta.t ? diaDe(f.meta.t) : f.sub || '') : '' }; };
   async function pideCRM(cuerpo) {
     if (!K.crm) throw new Error('El CRM todavía no está conectado al Hub. Avisa a Juan.');
@@ -400,7 +400,7 @@ Hub.listo.then(async function () {
   }
   function clonaCRM(f) {
     const D = datosCRM(f), mkt = D.mkt, filas = [['Nombre', D.nombre], ['Teléfono', D.tels.join(' · ')], ['Domicilio', D.dom], ['Localidad', D.loc], ['Provincia', D.prov], ['Código postal', D.cp], ['Origen', mkt ? 'MKT' : 'REGISTROS MOVILES'],
-      ...(mkt ? [['Tarea', 'LEAD DIGITAL · ' + (RES[f.r] || 'Pendiente')], ['Título (campaña)', D.camp], ['Fecha del lead', D.fecha]] : [])];
+      ...(mkt ? [['Tarea', 'LEAD DIGITAL · ' + (RES[f.r] || 'Pendiente')], ['Título (campaña)', D.camp], ['Fecha del lead', D.fecha]] : []), ...(D.centro === 4 ? [['Centro', 'CANARIAS'], ...(mkt ? [['Para', 'Vanesa Lara (Canarias)']] : [])] : [])];   // Hub 8.2 (Juan, 16/12): Canarias, directas a Vanesa
     abreD(`<h2>Crear en el CRM</h2><p class="mut">Se creará el cliente en el SMI CRM${mkt ? ' y su tarea LEAD DIGITAL' : ''}. Si el teléfono ya existe, no se crea nada y te avisa.</p><dl>${filas.filter(x => x[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p id="crmEst" role="status" style="margin-top:10px;font-weight:600"></p><div class="bots" id="crmBots"><button class="btn sec" data-x="1">Cancelar</button><button class="btn" id="crmVa">Crear en el CRM</button></div>`);
     const est = $('#crmEst'), bots = $('#crmBots');
     const final = h => { bots.innerHTML = h + '<button class="btn" id="crmFin">Cerrar</button>'; $('#crmFin').onclick = () => dlg.close(); };
@@ -411,8 +411,8 @@ Hub.listo.then(async function () {
           est.textContent = `⚠️ Ya hay ${j.existe.length > 1 ? j.existe.length + ' clientes' : 'un cliente'} en el CRM con ese teléfono (código ${j.existe.join(', ')}). No se ha creado nada.`;
           final(j.existe.slice(0, 3).map(id => `<a class="btn sec" href="${CRM_FICHA(id)}" target="_blank" rel="noopener">Abrir ${esc(id)} en el CRM</a>`).join('') + (mkt ? `<button class="btn sec" id="crmTar">Crear solo la tarea en ${esc(j.existe[0])}</button>` : ''));
           const bt = $('#crmTar'); if (bt) bt.onclick = async () => { bt.disabled = true; est.textContent = 'Creando la tarea en el CRM…';
-            try { const k = await pideCRM({ accion: 'tarea', cliente: j.existe[0], D }); est.textContent = `✓ Tarea LEAD DIGITAL creada en el cliente ${k.cliente} (para ${k.tarea}).`; bt.remove(); } catch (e) { est.textContent = '⚠️ ' + e.message; bt.disabled = false; } };
-        } else { est.textContent = `✓ Creado en el CRM: cliente ${j.cliente}${j.tarea ? ' y tarea LEAD DIGITAL para ' + j.tarea : ''}.`; final(`<a class="btn sec" href="${CRM_FICHA(j.cliente)}" target="_blank" rel="noopener">Abrir en el CRM</a>`); }
+            try { const k = await pideCRM({ accion: 'tarea', cliente: j.existe[0], D }); est.textContent = `✓ Tarea LEAD DIGITAL creada en el cliente ${k.cliente} (para ${k.tarea}).` + (k.aviso ? ' ⚠️ ' + k.aviso : ''); bt.remove(); } catch (e) { est.textContent = '⚠️ ' + e.message; bt.disabled = false; } };
+        } else { est.textContent = `✓ Creado en el CRM: cliente ${j.cliente}${j.tarea ? ' y tarea LEAD DIGITAL para ' + j.tarea : ''}.` + (j.aviso ? ' ⚠️ ' + j.aviso : ''); final(`<a class="btn sec" href="${CRM_FICHA(j.cliente)}" target="_blank" rel="noopener">Abrir en el CRM</a>`); }
       } catch (e) { est.textContent = '⚠️ ' + e.message; ev.target.disabled = false; } };
   }
 
@@ -470,8 +470,8 @@ Hub.listo.then(async function () {
         await entrega(a, [{ ...fi, o: ori, tipo: 'Creada a mano', sub: diaDe(t), hist: [] }], false, null, false, d);
         if (!k && !nota) return;
         const x = toca(a, d), p = rutaD(a, d);
-        if (k) { x.r[fid] = { k, t, ...(k === 'noloc' ? { int: 1 } : {}) }; x.h.push({ t, f: fid, k, p: MIO, q: RES[k] + (k === 'noloc' ? ' (1 intento)' : '') + ', ficha creada a mano' }); }
-        if (nota) { (x.n ||= {})[fid] = { x: nota, t }; x.h.push({ t, f: fid, p: MIO, q: 'Observación: ' + nota }); }
+        if (k) { x.r[fid] = { k, t, ...(k === 'noloc' ? { int: 1 } : {}) }; x.h.push({ t, f: fid, k, p: MIO, cm: 1, q: RES[k] + (k === 'noloc' ? ' (1 intento)' : '') + ', ficha creada a mano' }); }
+        if (nota) { (x.n ||= {})[fid] = { x: nota, t }; x.h.push({ t, f: fid, p: MIO, cm: 1, q: 'Observación: ' + nota }); }
         sucios.add(p); if (!await sube()) throw new Error('La ficha está creada y entregada, pero el resultado no se ha podido subir: se reintenta solo en cuanto haya conexión.');
         if (k && est(a, d) === 'aceptada') trasOk(a, d);   // ese día ya tenía el OK: la hoja de QUINIELAS se pone al día
       }, ev.currentTarget);
