@@ -47,8 +47,8 @@ async function prueba() {
     return r.fulfill({ status: 404, body: '{}' });
   });
   // ANTES DE PUBLICAR: con TELEOP_SRC=<carpeta> se usan el index.html y el almacen.js de esa carpeta (p. ej. ~/biofy-hub/src/teleoperadoras)
-  if (process.env.TELEOP_SRC) for (const f of ['almacen.js', 'index.html'])
-    await ctx.route(new RegExp('/teleoperadoras/' + f.replace('.', '\\.') + '(\\?.*)?$'), r => r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : 'text/html', body: require('fs').readFileSync(require('path').join(process.env.TELEOP_SRC, f), 'utf8') }));
+  if (process.env.TELEOP_SRC) for (const f of ['almacen.js', 'index.html', 'estilo.css'])
+    await ctx.route(new RegExp('/teleoperadoras/' + f.replace('.', '\\.') + '(\\?.*)?$'), r => r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html', body: require('fs').readFileSync(require('path').join(process.env.TELEOP_SRC, f), 'utf8') }));
   p.on('pageerror', e => err.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) err.push(m.text()); });
   await p.addInitScript(([k, v]) => sessionStorage.setItem(k, v), ['hub_sesion', JSON.stringify(ses)]);
@@ -99,13 +99,29 @@ async function prueba() {
     const ak = randomBytes(32).toString('base64'), kA = await c.subtle.importKey('raw', Buffer.from(ak, 'base64'), 'AES-GCM', false, ['encrypt', 'decrypt']);
     const abreA = async b => JSON.parse(gunzipSync(Buffer.from(await c.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, kA, b.subarray(12)))).toString());
     const sesA = { ...ses, uid: 'adm' + uid, nombre: 'ADMIN PRUEBA', nombreCompleto: 'ADMIN PRUEBA INVENTADA', permisos: { teleoperadoras: 'admin' }, llaves: { teleoperadoras: { t: 'falso', o: 'biofy-prueba', r: 'falso', rol: 'admin', ak, gente: [{ uid, nombre: 'PRUEBA INVENTADA', tk, activa: true }] } } };
+    // Hub 8.1 (Juan, 16/12): 3 leads de marketing inventados (Las Palmas sin provincia, Córdoba que dice «Sevilla», sin código postal) y el de Córdoba en la bolsa Fuera de zona
+    const ponA = async (p, o) => { const iv = randomBytes(12); repo.set(p, { sha: nuevoSha(), b: Buffer.concat([iv, Buffer.from(await c.subtle.encrypt({ name: 'AES-GCM', iv }, kA, gzipSync(JSON.stringify(o))))]) }); };
+    await ponA('b/meta-prueba.json', { t: ahora, por: 'Prueba', origen: 'Marketing', tipo: 'BIOFY', archivo: 'Prueba', reps: [], fichas: [
+      { id: 'mk-1', nombre: 'Lead Inventado 1', tels: ['600000101'], cp: '35001', poblacion: 'Pueblo de Prueba' },
+      { id: 'mk-2', nombre: 'Lead Inventado 2', tels: ['600000102'], cp: '14001', poblacion: 'Pueblo de Prueba', provincia: 'Sevilla' },
+      { id: 'mk-3', nombre: 'Lead Inventado 3', tels: ['600000103'], poblacion: 'Pueblo de Prueba' },
+      { id: 'mk-4', nombre: 'Lead Inventado 4', tels: ['600000104'], cp: '41001', poblacion: 'Pueblo de Prueba' }] });
+    await ponA('g/prueba-fz.json', { t: ahora, por: 'Prueba', fz: true, ids: ['mk-4'] });
     const pA = await ctx.newPage(), errA = []; pA.on('pageerror', e => errA.push(e.message)); pA.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) errA.push(m.text()); });
     await pA.addInitScript(([k, v]) => sessionStorage.setItem(k, v), ['hub_sesion', JSON.stringify(sesA)]);
     await pA.goto(WEB + 'teleoperadoras/index.html?rev=' + Date.now(), { timeout: 45000 });
     await pA.locator('#nav [data-t="reparto"]').click(); await pA.locator('[data-mano]').click(); await pA.waitForSelector('#mSi');
     if (process.env.FOTOS) for (const [n, w] of [['ordenador', 1280], ['movil', 390]]) { await pA.setViewportSize({ width: w, height: 900 }); await pA.waitForTimeout(300); await pA.screenshot({ path: `${process.env.FOTOS}/ficha-a-mano-${n}.png` }); }   // capturas del formulario, si se piden
-    const ayer = new Date(new Date(hoy + 'T12:00') - 864e5).toISOString().slice(0, 10), rutaAyer = `d/${carpeta}/${ayer}.json`, nB = () => [...repo.keys()].filter(k => k.startsWith('b/'));
-    await pA.fill('[data-mc="nombre"]', 'Cliente Inventado 9'); await pA.fill('[data-mc="tel"]', '600000001'); await pA.locator('#mSi').click();   // Concertada sin dirección: no deja
+    const ayer = new Date(new Date(hoy + 'T12:00') - 864e5).toISOString().slice(0, 10), rutaAyer = `d/${carpeta}/${ayer}.json`, nB = () => [...repo.keys()].filter(k => k.startsWith('b/') && k !== 'b/meta-prueba.json');
+    await pA.locator('#dlg [data-x]').first().click(); await pA.waitForTimeout(400);   // se cierra el formulario para mirar Repartir
+    if (process.env.FOTOS) for (const [n, w] of [['ordenador', 1280], ['movil', 390]]) { await pA.setViewportSize({ width: w, height: 1100 }); await pA.waitForTimeout(400); await pA.screenshot({ path: `${process.env.FOTOS}/repartir-${n}.png` }); }   // Hub 8.1: contador y lector
+    const cont = async s => (await pA.locator(`.porrep .${s} [data-v]`).getAttribute('data-v').catch(() => '?'));
+    const prm = await cont('m'), prr = await cont('r'), txR = await pA.locator('#app').innerText();
+    paso(!errA.length && prm === '3' && prr === '0', `contador «por repartir»: marketing sin la bolsa Fuera de zona y registros aparte (marketing: ${prm}, tiene que ser 3 · registros: ${prr}, tiene que ser 0)`);
+    paso(/\(Las Palmas\)/.test(txR) && /Provincia cambiada \(decía Sevilla\)/.test(txR) && /\(Córdoba\)/.test(txR) && /Sin código postal/.test(txR),
+      `lector de códigos postales: pone la provincia, avisa si no cuadra y si falta el código postal (Las Palmas: ${/\(Las Palmas\)/.test(txR) ? 'sí' : 'NO'} · cambiada: ${/decía Sevilla/.test(txR) ? 'sí' : 'NO'} · sin código postal: ${/Sin código postal/.test(txR) ? 'sí' : 'NO'})`);
+    await pA.locator('[data-mano]').click(); await pA.waitForSelector('#mSi');
+    await pA.fill('[data-mc="nombre"]', 'Cliente Inventado 9'); await pA.fill('[data-mc="poblacion"]', 'Peñarroya Córdoba'); await pA.fill('[data-mc="tel"]', '600000001'); await pA.locator('#mSi').click();   // Concertada sin dirección: no deja
     const pideDirA = /dirección completa/.test(await pA.locator('#mErr').innerText()) && !nB().length;
     await pA.fill('[data-mc="direccion"]', 'Calle Inventada 9'); await pA.locator('#mSi').click();   // teléfono de la ficha 1: tiene que avisar
     await pA.waitForFunction(() => /ya está/.test(document.querySelector('#mErr').textContent), null, { timeout: 8000 }).catch(() => {});
@@ -116,13 +132,17 @@ async function prueba() {
     const ents = await Promise.all([...repo.keys()].filter(k => k.startsWith(`e/${carpeta}/`) && k !== `e/${carpeta}/prueba1.json`).map(async k => abre(repo.get(k).b)));
     const ent = ents.find(e => e.fichas.some(f => f.id === fid)) || {};
     paso(!errA.length && avisaRep && pideDirA, `«Crear ficha a mano»: avisa si el teléfono ya está y pide la dirección para Concertada (repetido: ${avisaRep ? 'avisa' : 'NO AVISA'} · sin dirección: ${pideDirA ? 'no deja' : 'DEJA'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
-    paso(!errA.length && lote.origen === 'A mano' && lote.tipo === 'Creada a mano' && ent.dia === ayer && ent.fichas[0].o === 'A mano' && dA.r[fid]?.k === 'prod' && (dA.h || []).some(h => h.f === fid && /creada a mano/.test(h.q)) && /Cliente Inventado 9/.test(await pA.locator('#dlg h2').innerText()),
+    paso(!errA.length && lote.origen === 'A mano' && lote.tipo === 'Creada a mano' && ent.dia === ayer && ent.fichas[0].o === 'A mano' && dA.r[fid]?.k === 'prod' && (dA.h || []).some(h => h.f === fid && /creada a mano/.test(h.q)) && /CLIENTE INVENTADO 9/.test(await pA.locator('#dlg h2').innerText()),
       `«Crear ficha a mano» con Concertada de ayer: crea la ficha, la entrega ese día y guarda el resultado (origen: ${lote.origen || 'NINGUNO'} · entregada el: ${ent.dia || 'NO'} · resultado: ${(dA.r[fid] || {}).k || 'NINGUNO'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
+    // Hub 8.1 (Juan, 16/12): creada a mano, en mayúsculas y sin acentos (la Ñ se queda), y sin «Ya tratada» por el resultado puesto al crearla
+    const fi0 = (lote.fichas || [])[0] || {}, tocA = await pA.locator('#dlg .chip.toc').count();
+    paso(!errA.length && fi0.nombre === 'CLIENTE INVENTADO 9' && fi0.poblacion === 'PEÑARROYA CORDOBA' && fi0.direccion === 'CALLE INVENTADA 9' && tocA === 0,
+      `«Crear ficha a mano»: en mayúsculas y sin acentos, y sin «Ya tratada» (nombre: ${fi0.nombre} · población: ${fi0.poblacion} · «Ya tratada»: ${tocA ? 'SALE' : 'no sale'})`);
     await pA.locator('#dlg [data-x]').first().click(); await pA.locator('[data-mano]').click(); await pA.waitForSelector('#mSi');
     await pA.fill('[data-mc="nombre"]', 'Cliente Inventado 10'); await pA.fill('[data-mc="tel"]', '600000010'); await pA.selectOption('#mQue', 'sin'); await pA.locator('#mSi').click();
     for (let i = 0; i < 30 && nB().length < 2; i++) await pA.waitForTimeout(300);
     await pA.locator('#dlg [data-x]').first().click().catch(() => {}); await pA.waitForTimeout(300);
-    const enRepartir = /Cliente Inventado 10/.test(await pA.locator('#app').innerText());
+    const enRepartir = /CLIENTE INVENTADO 10/.test(await pA.locator('#app').innerText());
     paso(!errA.length && nB().length === 2 && enRepartir, `«Crear ficha a mano» sin repartir: queda en Repartir (${enRepartir ? 'sale' : 'NO SALE'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
   } catch (e) { paso(false, 'la prueba no pudo seguir: ' + e.message.split('\n')[0] + (err.length ? ' · ERRORES: ' + err.join(' | ') : '')); }
   paso(deVerdad === 0, deVerdad ? `intentó usar el GitHub de verdad ${deVerdad} veces (bloqueado)` : 'no toca el almacén de verdad');

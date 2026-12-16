@@ -118,3 +118,5 @@ b.toc{color:var(--ink-3);font-weight:600}
 .edf .campo{width:100%}
 #dlg [hidden]{display:none!important}   /* Crear ficha a mano (Hub 7.15): los campos que no tocan se esconden */
 @media (max-width:560px){.edf{grid-template-columns:1fr}}
+/* Hub 8.1: «por repartir» arriba en Repartir (Juan, 16/12): marketing grande, registros aparte y más pequeño */
+.porrep{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;margin:0 0 14px}.porrep p{margin:0;color:var(--ink-2);font-weight:600}.porrep .m b{font-size:30px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}.porrep .r{font-size:13px;color:var(--ink-3)}.porrep .r b{font-size:16px;font-weight:800;color:var(--ink-2)}
