@@ -66,7 +66,7 @@ async function prueba() {
     // Crear en el CRM (14/12, plan D): el Hub manda los datos al programa «biofy-crm». Aquí el programa es de mentira (se intercepta): no se toca el CRM.
     let pedido = null;
     await ctx.route('https://crm-prueba.invalid/**', r => { pedido = { clave: r.request().headers()['x-hub-clave'], cuerpo: r.request().postDataJSON() };
-      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, cliente: '99999' }) }); });
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, cliente: '99999', ...(pedido.cuerpo.D && pedido.cuerpo.D.centro === 4 ? { tarea: 'VANESA LARA MARTINEZ' } : {}) }) }); });
     await p.locator('[data-card="prueba-3"] summary').click(); await p.locator('[data-crm="prueba-3"]').click();
     await p.locator('#crmVa').click(); for (let i = 0; i < 20 && !/Creado en el CRM/.test(await p.locator('#crmEst').innerText().catch(() => '')); i++) await p.waitForTimeout(250);
     const D = (pedido && pedido.cuerpo && pedido.cuerpo.D) || {}, msj = await p.locator('#crmEst').innerText().catch(() => '');
@@ -125,7 +125,13 @@ async function prueba() {
     const txC = await pA.locator('#dlg').innerText(); await pA.locator('#crmVa').click(); for (let i = 0; i < 20 && !pedido; i++) await pA.waitForTimeout(250);
     paso(!errA.length && /Vanesa Lara \(Canarias\)/.test(txC) && /CANARIAS/.test(txC) && pedido && pedido.cuerpo.D.centro === 4 && pedido.cuerpo.D.mkt === true,
       `Canarias: «Crear en el CRM» dice que va para Vanesa y manda el centro CANARIAS (diálogo: ${/Vanesa/.test(txC) ? 'dice Vanesa' : 'NO DICE VANESA'} · centro: ${pedido ? pedido.cuerpo.D.centro : 'sin pedido'})` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
-    await pA.locator('#crmFin').click().catch(() => {}); await pA.waitForTimeout(300);
+    // Hub 8.4: pasado a Vanesa → sale de Repartir y va a la bolsa «Canarias · Vanesa»
+    for (let i = 0; i < 20 && ![...repo.keys()].some(k => k.startsWith('g/') && k !== 'g/prueba-fz.json'); i++) await pA.waitForTimeout(250);
+    const gCan = await Promise.all([...repo.keys()].filter(k => k.startsWith('g/') && k !== 'g/prueba-fz.json').map(async k => abreA(repo.get(k).b)));
+    await pA.locator('#crmFin').click().catch(() => {}); await pA.waitForTimeout(300); await pA.locator('#dlg [data-x]').first().click().catch(() => {}); await pA.waitForTimeout(300);
+    const prm2 = await cont('m'), nCan = await pA.locator('[data-fo="Canarias · Vanesa (bolsa)"] [data-v]').getAttribute('data-v').catch(() => '?');
+    paso(!errA.length && gCan.some(g => g.can === true && g.ids.includes('mk-1')) && prm2 === '2' && nCan === '1',
+      `Canarias: tras pasarlo a Vanesa sale de Repartir y va a la bolsa «Canarias · Vanesa» (bolsa: ${nCan}, tiene que ser 1 · marketing por repartir: ${prm2}, tiene que ser 2)` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
     await pA.locator('[data-mano]').click(); await pA.waitForSelector('#mSi');
     await pA.fill('[data-mc="nombre"]', 'Cliente Inventado 9'); await pA.fill('[data-mc="poblacion"]', 'Peñarroya Córdoba'); await pA.fill('[data-mc="tel"]', '600000001'); await pA.locator('#mSi').click();   // Concertada sin dirección: no deja
     const pideDirA = /dirección completa/.test(await pA.locator('#mErr').innerText()) && !nB().length;
