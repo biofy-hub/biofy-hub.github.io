@@ -7,14 +7,14 @@
 <title>Teleoperadoras · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxq5wxqh">
-<link rel="stylesheet" href="estilo.css?v=mxq5wxqh">
-<script src="../comun/config.js?v=mxq5wxqh"></script>
-<script src="../comun/perfiles.js?v=mxq5wxqh"></script>
-<script src="../comun/nucleo.js?v=mxq5wxqh"></script>
-<script src="../comun/volver.js?v=mxq5wxqh"></script>
-<script src="almacen.js?v=mxq5wxqh"></script>
-<script src="lector.js?v=mxq5wxqh"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxq849bw">
+<link rel="stylesheet" href="estilo.css?v=mxq849bw">
+<script src="../comun/config.js?v=mxq849bw"></script>
+<script src="../comun/perfiles.js?v=mxq849bw"></script>
+<script src="../comun/nucleo.js?v=mxq849bw"></script>
+<script src="../comun/volver.js?v=mxq849bw"></script>
+<script src="almacen.js?v=mxq849bw"></script>
+<script src="lector.js?v=mxq849bw"></script>
 </head>
 <body>
 <div class="tlb" id="tlb" hidden><div class="hb" id="modo"></div><div class="hn" id="nav"></div></div>
@@ -389,7 +389,10 @@ Hub.listo.then(async function () {
      Registros: solo el cliente (origen REGISTROS MOVILES). Marketing: cliente (MKT) + tarea (estado = su resultado; fecha = la de entrada del lead).
      Antes (opción A, marcador de Chrome, Hub 7.6-7.8): no sirve, Culligan bloquea los marcadores en los ordenadores. */
   const CRM_FICHA = id => 'https://engloba.crmsmi.com/SM/clientes2/mod/fichacon.asp?b=' + encodeURIComponent(id), CRM_EST = { prod: 2, nul: 4, err: 3, noloc: 5, fz: 6, vent: 7 };
-  const datosCRM = f => { const mkt = f.o === MKT; return { nombre: f.nombre, tels: (f.tels || []).slice(0, 2), dom: f.direccion || '', loc: f.poblacion || '', prov: f.provincia || '', cp: f.cp || '', centro: /^(35|38)\d{3}$/.test(f.cp || '') ? 4 : 1, mkt,   // centro 1 = ANDALUCIA (Córdoba); 4 = CANARIAS (Hub 8.2)
+  // Hub 8.3 (Juan, 16/12: «también los de Tenerife»): Canarias por el código postal (35 Las Palmas, 38 Santa Cruz de Tenerife: Tenerife, La Palma, La Gomera y El Hierro)
+  // o, si no lo trae, por el nombre de la provincia o del pueblo
+  const esCanarias = f => /^(35|38)\d{3}$/.test(String(f.cp || '')) || (!/^\d{5}$/.test(String(f.cp || '')) && /tenerife|las palmas|canari|lanzarote|fuerteventura|gomera|hierro|\bla palma\b/.test(sinT((f.provincia || '') + ' ' + (f.poblacion || ''))));
+  const datosCRM = f => { const mkt = f.o === MKT; return { nombre: f.nombre, tels: (f.tels || []).slice(0, 2), dom: f.direccion || '', loc: f.poblacion || '', prov: f.provincia || '', cp: f.cp || '', centro: esCanarias(f) ? 4 : 1, mkt,   // centro 1 = ANDALUCIA (Córdoba); 4 = CANARIAS (Hub 8.2)
     usuario: (Hub.sesion() || {}).nombreCompleto || '', estado: CRM_EST[f.r] || 1, camp: mkt && f.meta ? f.meta.camp || '' : '', nota: f.nota || '', fecha: mkt ? (f.meta && f.meta.t ? diaDe(f.meta.t) : f.sub || '') : '' }; };
   async function pideCRM(cuerpo) {
     if (!K.crm) throw new Error('El CRM todavía no está conectado al Hub. Avisa a Juan.');
