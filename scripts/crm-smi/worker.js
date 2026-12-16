@@ -28,8 +28,12 @@ export default {
     const tarea = { usuario: texto(D.usuario, 80), titulo: texto(D.camp, 120) || 'Lead digital', cuerpo: texto(D.nota, 1500), estado: [1, 2, 3, 4, 5, 6, 7].includes(+D.estado) ? +D.estado : 1, fecha: /^\d{4}-\d\d-\d\d$/.test(D.fecha || '') ? D.fecha : '' };
     if (!datos.nombre || !tels.length) return responde({ error: 'La ficha no tiene nombre o teléfono: no se puede crear en el CRM.' }, 400);
     try {
-      const S = await entra(env.CRM_LOGIN, env.CRM_PASSWORD), canarias = /^(35|38)\d{3}$/.test(datos.cp);
+      // Canarias: código postal 35 (Las Palmas) o 38 (Santa Cruz de Tenerife), o el Hub lo manda ya como centro 4 (sin código postal, por el nombre)
+      const S = await entra(env.CRM_LOGIN, env.CRM_PASSWORD), canarias = /^(35|38)\d{3}$/.test(datos.cp) || datos.centro === 4;
       if (canarias) datos.centro = 4;   // centro 4 = CANARIAS en el CRM
+      // Arreglo (16/12, fallo que vio Juan: «No encuentro a JUAN GIRALDO…»): la pantalla de tarea NUEVA solo deja elegir a las 9 teleoperadoras,
+      // así que la de Canarias se crea a nombre de Miriam y enseguida se pasa a Vanesa (la de modificar sí la enseña)
+      if (canarias) tarea.usuario = 'MIRIAM CEPAS';
       // Solo la tarea sobre un cliente que ya existe (marketing, Juan 14/12: «crear una nueva tarea»)
       if (q.accion === 'tarea') {
         if (!D.mkt) return responde({ error: 'La tarea solo se crea con los leads de marketing.' }, 400);
