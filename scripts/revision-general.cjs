@@ -31,5 +31,7 @@ const rutas = [...new Set([...cfg.matchAll(/ruta:\s*'([^']+)'/g)].map(m => m[1])
   mal += (await require('./prueba-teleoperadoras.cjs')()).length;
   // Hub 8.0 (15/12): la ESTADÍSTICA, también por dentro con datos inventados
   mal += (await require('./prueba-estadistica.cjs')()).length;
-  console.log(mal ? `${mal} con problemas` : 'Todo carga sin errores y TELEOPERADORAS y ESTADÍSTICA funcionan por dentro');
+  // Hub 9.1 (18/12): COMUNIDAD, el regalo del belén (Triquilote), también por dentro con datos inventados
+  mal += (await require('./prueba-comunidad.cjs')()).length;
+  console.log(mal ? `${mal} con problemas` : 'Todo carga sin errores y TELEOPERADORAS, ESTADÍSTICA y COMUNIDAD funcionan por dentro');
 })();
