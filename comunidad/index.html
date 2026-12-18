@@ -7,11 +7,11 @@
 <title>Comunidad · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxqgizvu">
-<script src="../comun/config.js?v=mxqgizvu"></script>
-<script src="../comun/perfiles.js?v=mxqgizvu"></script>
-<script src="../comun/nucleo.js?v=mxqgizvu"></script>
-<script src="../comun/volver.js?v=mxqgizvu"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxt59a91">
+<script src="../comun/config.js?v=mxt59a91"></script>
+<script src="../comun/perfiles.js?v=mxt59a91"></script>
+<script src="../comun/nucleo.js?v=mxt59a91"></script>
+<script src="../comun/volver.js?v=mxt59a91"></script>
 <style>
 /* Comunidad (Juan, 26/11/2026): opción C, portada y pestañas. Cada pestaña con su color. */
 #app{padding-bottom:90px}
@@ -302,6 +302,68 @@ a.decimo:hover{box-shadow:0 22px 48px rgba(150,100,0,.32)}
 .derrite svg{width:16px;height:16px}
 .derrite .barra{flex:1;margin:0}
 .derrite .barra i{background:linear-gradient(90deg,#7cc8f5,var(--c1))}
+/* Regalo del belén: Triquilote (Juan, 18/12). Solo lo abre quien está en «regaloAbre»; al abrirlo, todos ven la animación */
+.rg-ctl{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:16px}
+.rg-ctl .b2.grande{font-size:16px;padding:13px 22px;border-radius:16px;box-shadow:0 10px 24px color-mix(in srgb,var(--c1) 35%,transparent);animation:rg-late 1.8s ease-in-out infinite}
+.rg-ctl small{color:var(--ink-2);font-size:12.5px}
+@keyframes rg-late{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.rg-fin{padding:22px 18px;text-align:center;margin-bottom:18px;color:#fff;border-radius:24px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 30%,#1d4fd8,#0a1a4a 70%,#050d26);animation:entra .5s var(--ease) both}
+.rg-fin .rg-logo{height:26px;margin:0 auto 8px;display:block;opacity:.95}
+.rg-fin .rg-nom{font-size:clamp(30px,8vw,44px);font-weight:900;letter-spacing:.5px;line-height:1.05;margin:4px 0 12px;text-shadow:0 4px 18px rgba(0,0,0,.35)}
+.rg-fin .rg-img{width:min(280px,72vw);aspect-ratio:1;margin:0 auto;border-radius:26px;overflow:hidden;background:#0b2a6b;box-shadow:0 0 0 4px rgba(255,255,255,.18),0 0 40px rgba(120,200,255,.45)}
+.rg-fin .rg-img img,.rg-fin .rg-img svg{width:100%;height:100%;object-fit:cover;display:block}
+.rg-fin p{margin:12px 0 4px;font-weight:700;opacity:.92}
+.rg-fin .b2{margin-top:10px}
+.rg{position:fixed;inset:0;z-index:9998;display:grid;place-items:center;overflow:hidden;color:#fff;font-family:Montserrat,system-ui,sans-serif}
+.rg-fondo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#1d4fd8,#0a1a4a 60%,#03081a);opacity:0;animation:rg-in .6s ease forwards}
+@keyframes rg-in{to{opacity:1}}
+.rg-rayos{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;opacity:0;transform:scale(.2);
+  background:repeating-conic-gradient(from 0deg,rgba(255,236,160,.22) 0deg 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 55%);mask:radial-gradient(circle,#000 8%,transparent 55%)}
+.rg.abre .rg-rayos{animation:rg-rayos .9s cubic-bezier(.2,.9,.3,1.2) forwards,rg-gira 18s linear infinite}
+@keyframes rg-rayos{to{opacity:1;transform:scale(1)}}
+@keyframes rg-gira{to{rotate:360deg}}
+.rg-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.rg.abre .rg-flash{animation:rg-flash .7s ease-out}
+@keyframes rg-flash{0%{opacity:0}15%{opacity:.85}100%{opacity:0}}
+.rg-caja{position:relative;width:min(220px,52vw);aspect-ratio:1;transform:translateY(-120vh);animation:rg-cae .9s cubic-bezier(.3,1.4,.5,1) .3s forwards}
+@keyframes rg-cae{to{transform:translateY(0)}}
+.rg.tiembla .rg-caja{animation:rg-tiembla 1.7s ease-in forwards}
+@keyframes rg-tiembla{0%,100%{transform:none}10%{transform:rotate(-3deg)}20%{transform:rotate(3deg)}30%{transform:rotate(-5deg) scale(1.02)}40%{transform:rotate(5deg) scale(1.02)}50%{transform:rotate(-7deg) scale(1.04)}60%{transform:rotate(7deg) scale(1.04)}70%{transform:rotate(-9deg) scale(1.07)}80%{transform:rotate(9deg) scale(1.07)}90%{transform:rotate(-4deg) scale(1.1)}}
+.rg-base{position:absolute;left:6%;right:6%;bottom:0;height:68%;border-radius:10px 10px 16px 16px;background:linear-gradient(160deg,#ff5a6e,#d3203a 55%,#a8122a);box-shadow:inset -14px -10px 30px rgba(0,0,0,.25),0 24px 50px rgba(0,0,0,.45)}
+.rg-base:before{content:'';position:absolute;left:50%;top:0;bottom:0;width:18%;margin-left:-9%;background:linear-gradient(90deg,#f7c948,#ffe08a 45%,#e0a91f)}
+.rg-tapa{position:absolute;left:0;right:0;top:18%;height:22%;border-radius:10px;background:linear-gradient(160deg,#ff6b7d,#e02a44);box-shadow:0 8px 18px rgba(0,0,0,.3);transform-origin:50% 100%}
+.rg-tapa:before{content:'';position:absolute;left:50%;top:0;bottom:0;width:18%;margin-left:-9%;background:linear-gradient(90deg,#f7c948,#ffe08a 45%,#e0a91f)}
+.rg-tapa i{position:absolute;left:50%;bottom:100%;width:46%;height:70%;margin-left:-23%}
+.rg-tapa i:before,.rg-tapa i:after{content:'';position:absolute;bottom:0;width:50%;height:100%;border:9px solid #f7c948;border-radius:50% 50% 0 50%;box-sizing:border-box}
+.rg-tapa i:before{left:2%;transform:rotate(-20deg)}
+.rg-tapa i:after{right:2%;border-radius:50% 50% 50% 0;transform:rotate(20deg)}
+.rg.abre .rg-tapa{animation:rg-tapa 1.1s cubic-bezier(.3,.6,.4,1) forwards}
+@keyframes rg-tapa{to{transform:translate(18vw,-75vh) rotate(55deg);opacity:0}}
+.rg.abre .rg-base{animation:rg-base 1s ease-in .5s forwards}
+@keyframes rg-base{to{transform:translateY(70vh) scale(.8);opacity:0}}
+.rg-res{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px 16px;text-align:center;pointer-events:none;opacity:0}
+.rg.ve .rg-res{opacity:1;pointer-events:auto}
+.rg-res .rg-logo{height:30px;opacity:0;transform:translateY(-14px)}
+.rg.ve .rg-res .rg-logo{animation:rg-baja .6s ease .1s forwards}
+@keyframes rg-baja{to{opacity:.95;transform:none}}
+.rg-res .rg-nom{font-size:clamp(40px,11vw,84px);font-weight:900;letter-spacing:1px;line-height:1.05;margin:6px 0 10px;text-shadow:0 6px 30px rgba(0,0,0,.45)}
+.rg-res .rg-nom span{display:inline-block;opacity:0;transform:translateY(30px) scale(.4)}
+.rg.ve .rg-res .rg-nom span{animation:rg-letra .55s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes rg-letra{to{opacity:1;transform:none}}
+.rg-res .rg-img{width:min(360px,70vw,46vh);aspect-ratio:1;border-radius:30px;overflow:hidden;background:#0b2a6b;opacity:0;transform:scale(.3) rotate(-8deg);box-shadow:0 0 0 5px rgba(255,255,255,.2),0 0 70px rgba(120,200,255,.55)}
+.rg-res .rg-img img,.rg-res .rg-img svg{width:100%;height:100%;object-fit:cover;display:block}
+.rg.ve .rg-res .rg-img{animation:rg-img .9s cubic-bezier(.3,1.5,.5,1) .5s forwards,rg-flota 4s ease-in-out 1.5s infinite}
+@keyframes rg-img{to{opacity:1;transform:none}}
+@keyframes rg-flota{0%,100%{translate:0 0}50%{translate:0 -10px}}
+.rg-res p{font-size:clamp(15px,2.4vw,20px);font-weight:700;margin-top:14px;opacity:0}
+.rg.ve .rg-res p{animation:rg-baja .6s ease 1.4s forwards}
+.rg-cerrar{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s}
+.rg.ve .rg-cerrar{opacity:1;pointer-events:auto;transition-delay:2s}
+.rg-burbujas{position:absolute;inset:0;pointer-events:none}
+.rg-burbujas i{position:absolute;bottom:-30px;border-radius:50%;border:2px solid rgba(190,230,255,.55);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.5),rgba(255,255,255,0) 60%);animation:rg-sube linear infinite;opacity:0}
+.rg.ve .rg-burbujas i{opacity:1}
+@keyframes rg-sube{to{transform:translateY(-115vh) translateX(20px)}}
+@media (prefers-reduced-motion:reduce){.rg-caja,.rg-rayos{display:none}.rg-res,.rg-res *{opacity:1!important;transform:none!important}}
 /* Décimo animado */
 .decimo{position:relative;margin:0 auto;max-width:520px;border-radius:20px;padding:20px 22px 20px 34px;background:linear-gradient(135deg,#fff8e1,#ffe7a3);color:#5a3d00;box-shadow:0 18px 40px rgba(150,100,0,.22);overflow:hidden;animation:flota-d 5s ease-in-out infinite}
 .decimo:before{content:'';position:absolute;left:12px;top:10px;bottom:10px;border-left:3px dashed rgba(120,80,0,.3)}
@@ -559,7 +621,7 @@ a.votar.pz-ir svg{width:18px;height:18px}
     return `<div class="cm-ed">${extra}<label class="sw"><input type="checkbox" id="swEd" ${modoEd ? 'checked' : ''}><i></i>Modo edición</label></div>`;
   }
   function pinta() {
-    clearInterval(reloj);
+    clearInterval(reloj); clearInterval(sondeo);
     barra();
     const main = document.createElement('main'); main.className = 'cm';
     const p = deId(actual);
@@ -576,7 +638,7 @@ a.votar.pz-ir svg{width:18px;height:18px}
     const cds = main.querySelectorAll('[data-cd]');
     const hs = main.querySelectorAll('.hielo');
     if (cds.length || hs.length) { const t = () => { cds.forEach(pintaCuenta); hs.forEach(pintaHielo); }; t(); reloj = setInterval(t, 1000); }
-    if (p && p.tipo === 'concurso') { pintaVotos(p, main); activaSorteo(p, main); }
+    if (p && p.tipo === 'concurso') { pintaVotos(p, main); activaSorteo(p, main); activaRegalo(p); }
     if (p && p.puzzle) { activaFiesta(p, main); pintaMenu(p, main); }
     window.scrollTo({ top: 0 });
   }
@@ -614,12 +676,87 @@ a.votar.pz-ir svg{width:18px;height:18px}
     const m = fraccionHielo(el), pc = Math.floor(m * 100);
     el.style.setProperty('--m', m.toFixed(4));
     const t = el.parentElement.querySelector('.derrite'); if (t) { t.querySelector('.barra i').style.width = pc + '%'; t.querySelector('b').textContent = pc + '%'; }
+    // Regalo (18/12): derretido del todo, el texto lo dice
+    if (m >= 1 && el.dataset.rg && !el.dataset.fin) { el.dataset.fin = '1'; const sec = el.closest('.hielo-sec'); sec.querySelector('h3').textContent = '¡El hielo se ha derretido!'; sec.querySelector('h3 + p').textContent = 'El regalo se abrirá en la comida de empresa. ¡Atentos a esta pantalla!'; }
   }
-  const hielo = p => `<section class="card hielo-sec"><h3>${esc(p.hieloTitulo || 'El premio está congelado')}</h3><p>${esc(p.hieloTexto || 'Se irá descongelando poco a poco hasta el día en que se anuncie el ganador.')}</p>
-    <div class="hielo" data-desde="${esc(p.hieloDesde || '2026-11-26')}" data-hasta="${esc(p.revelaFecha || '')}" data-h="${esc(p.revelaHora || '14:00')}" style="--m:0">
+  /* Regalo del belén: TRIQUILOTE (Juan, 18/12/2026). El hielo se derrite hasta el día y la hora del ganador; el regalo solo lo abre
+     quien está en «regaloAbre» (la cuenta de Juan, en los datos cifrados). Al abrirlo se guarda «regaloAbierto» y todos ven la animación:
+     quien ya tenga la página abierta ese día, a los pocos segundos (mira si ha cambiado sin gastar peticiones: If-None-Match);
+     quien entre después, al abrir la pestaña (una vez por cuenta y aparato; luego, «Ver la apertura otra vez»). */
+  const puedeAbrir = p => (p.regaloAbre || []).includes(K.uid);
+  const AJOLOTE = '<svg viewBox="0 0 200 200" aria-label="Ajolote"><defs><radialGradient id="rgAg" cx="50%" cy="38%" r="72%"><stop offset="0" stop-color="#2d6cf0"/><stop offset="1" stop-color="#0a1f5c"/></radialGradient></defs><rect width="200" height="200" fill="url(#rgAg)"/>'
+    + '<g stroke="#17171f" stroke-width="7" stroke-linecap="round" fill="none"><path d="M56 84Q34 68 28 48"/><path d="M52 98Q26 94 14 80"/><path d="M56 112Q32 120 20 118"/><path d="M144 84Q166 68 172 48"/><path d="M148 98Q174 94 186 80"/><path d="M144 112Q168 120 180 118"/></g>'
+    + '<g fill="#17171f"><path d="M128 150Q170 160 192 128Q178 166 140 172Z"/><ellipse cx="104" cy="152" rx="46" ry="21"/><ellipse cx="74" cy="172" rx="10" ry="6"/><ellipse cx="128" cy="174" rx="10" ry="6"/><ellipse cx="100" cy="100" rx="52" ry="40"/></g>'
+    + '<circle cx="80" cy="94" r="6" fill="#000"/><circle cx="82.5" cy="91.5" r="2" fill="#fff"/><circle cx="120" cy="94" r="6" fill="#000"/><circle cx="122.5" cy="91.5" r="2" fill="#fff"/>'
+    + '<circle cx="70" cy="108" r="7" fill="#ff8fb0" opacity=".22"/><circle cx="130" cy="108" r="7" fill="#ff8fb0" opacity=".22"/><path d="M86 112Q100 122 114 112" stroke="#4a4a5c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  const rgNombre = p => p.regaloNombre || 'Triquilote';
+  // Si la imagen ya lleva el logo y la frase (Juan, 18/12: imagen de Triquilote con logo y nombre), no se repiten fuera de ella
+  const rgLogo = p => p.regaloImagen ? '' : '<img class="rg-logo" src="../comun/marca/logo-horizontal-white.svg" alt="Culligan Biofy">';
+  const rgFrase = (p, extra = '') => p.regaloImagen && !extra ? '' : `<p>${esc(p.regaloImagen ? '' : (p.regaloTexto || 'El regalo del belén ganador'))}${extra}</p>`;
+  const rgFin = p => `<section class="rg-fin">${decor('nieve')}${rgLogo(p)}<div class="rg-nom">${esc(rgNombre(p))}</div>
+    <div class="rg-img">${p.regaloImagen ? `<img data-src="${esc(p.regaloImagen)}" alt="${esc(rgNombre(p))}">` : AJOLOTE}</div>${rgFrase(p)}
+    <button class="b2" data-a="rg-otra">${s('estrellas')}Ver la apertura otra vez</button>${modoEd && puedeAbrir(p) ? ` <button class="b2" data-a="rg-cierra">Volver a cerrar el regalo</button>` : ''}</section>`;
+  const esElDia = p => !!p.revelaFecha && diasHasta(p.revelaFecha, '00:00') <= 0;   // el botón de abrir, solo desde el día del regalo (no se pulsa antes por error)
+  const rgCtl = p => !p.regaloAbre ? '' : `<div class="rg-ctl">${puedeAbrir(p) && esElDia(p) ? `<button class="b2 pri grande" data-a="rg-abre">${s('regalo')}Abrir el regalo para todos</button><small>Solo tú ves este botón. Al pulsarlo, todo el equipo verá cómo se abre.</small>` : ''}
+    ${modoEd ? `<button class="b2" data-a="rg-prueba">${s('ojo')}Probar la animación (no cuenta)</button>` : ''}</div>`;
+  const RG_K = () => 'cm_rg_' + (K.uid || '');
+  const rgVisto = () => { try { return localStorage.getItem(RG_K()); } catch (e) { return null; } };
+  const rgMarca = v => { try { localStorage.setItem(RG_K(), v); } catch (e) {} };
+  let sondeo = null, etagRg = null;
+  function activaRegalo(p) {
+    clearInterval(sondeo); sondeo = null;
+    if (!p.regaloAbre) return;
+    if (p.regaloAbierto) { if (!modoEd && rgVisto() !== p.regaloAbierto) { rgMarca(p.regaloAbierto); animaRegalo(p); } return; }
+    if (!p.revelaFecha || diasHasta(p.revelaFecha, '00:00') > 0) return;   // solo el día del regalo
+    sondeo = setInterval(async () => {
+      if (document.hidden || actual !== p.id || document.querySelector('dialog[open]')) return;
+      try {
+        const r = await fetch(`${API}/${RUTA}`, { headers: { ...H, ...(etagRg ? { 'If-None-Match': etagRg } : {}) }, cache: 'no-store' });
+        if (r.status === 304 || !r.ok) return;
+        etagRg = r.headers.get('ETag');
+        const j = await r.json(), t = await Hub.cifra.abre(K.k, JSON.parse(new TextDecoder().decode(u8(j.content.replace(/\n/g, '')))));
+        if (!t) return;
+        const n = JSON.parse(t), q = n.pestanas.find(x => x.id === p.id);
+        if (q && q.regaloAbierto) { D = n; SHA = j.sha; clearInterval(sondeo); sondeo = null; desdeHash(); }
+      } catch (e) {}
+    }, 12000);
+  }
+  async function animaRegalo(p, prueba) {
+    document.querySelector('.rg')?.remove();
+    const url = p.regaloImagen ? await imagen(p.regaloImagen) : null;
+    const d = document.createElement('div'); d.className = 'rg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', rgNombre(p));
+    const burb = Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 100}%;width:${10 + (i * 7) % 22}px;height:${10 + (i * 7) % 22}px;animation-duration:${6 + (i * 5) % 7}s;animation-delay:${-(i * 0.7)}s"></i>`).join('');
+    d.innerHTML = `<div class="rg-fondo"></div><div class="rg-rayos"></div><div class="rg-burbujas">${burb}</div><div class="rg-flash"></div>
+      <div class="rg-caja"><div class="rg-tapa"><i></i></div><div class="rg-base"></div></div>
+      <div class="rg-res">${rgLogo(p)}
+        <div class="rg-nom">${[...rgNombre(p)].map((c, i) => `<span style="animation-delay:${0.25 + i * 0.07}s">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('')}</div>
+        <div class="rg-img">${url ? `<img src="${url}" alt="${esc(rgNombre(p))}">` : AJOLOTE}</div>${rgFrase(p, prueba ? ' · prueba' : '')}</div>
+      <button class="rg-cerrar" aria-label="Cerrar">✕</button>`;
+    document.body.appendChild(d);
+    d.querySelector('.rg-cerrar').onclick = () => d.remove();
+    const paso = (ms, f) => setTimeout(() => d.isConnected && f(), ms);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { d.classList.add('ve'); return; }
+    paso(1300, () => d.classList.add('tiembla'));
+    paso(3000, () => { d.classList.remove('tiembla'); d.classList.add('abre'); lluvia(); });
+    paso(3500, () => d.classList.add('ve'));
+  }
+  async function abreRegalo(p) {
+    if (!p || !confirm('¿Abrir el regalo para todos? Todo el equipo verá la animación y a ' + rgNombre(p) + '.')) return;
+    const hazlo = async () => { const n = copia(D), q = n.pestanas.find(x => x.id === p.id); q.regaloAbierto = new Date().toISOString(); await guardaDatos(n, 'regalo abierto (' + rgNombre(q) + ')'); return q; };
+    let q;
+    try { q = await hazlo(); } catch (e) { try { await leeDatos(); q = await hazlo(); } catch (e2) { toast(e2.message, true); return; } }   // si alguien había cambiado algo, se vuelve a leer y se repite
+    rgMarca(q.regaloAbierto); animaRegalo(q); desdeHash();
+  }
+  async function cierraRegalo(p) {
+    if (!p || !confirm('¿Volver a cerrar el regalo? El equipo volverá a ver el hielo hasta que lo abras otra vez.')) return;
+    const n = copia(D), q = n.pestanas.find(x => x.id === p.id); delete q.regaloAbierto;
+    try { await guardaDatos(n, 'regalo cerrado otra vez'); toast('Regalo cerrado otra vez'); desdeHash(); } catch (e) { toast(e.message, true); }
+  }
+  const hielo = p => p.regaloAbierto ? rgFin(p) : `<section class="card hielo-sec"><h3>${esc(p.hieloTitulo || 'El premio está congelado')}</h3><p>${esc(p.hieloTexto || 'Se irá descongelando poco a poco hasta el día en que se anuncie el ganador.')}</p>
+    <div class="hielo" data-desde="${esc(p.hieloDesde || '2026-11-26')}" data-hasta="${esc(p.revelaFecha || '')}" data-h="${esc(p.revelaHora || '14:00')}"${p.regaloAbre ? ' data-rg="1"' : ''} style="--m:0">
       <div class="premio">${p.premioImagen ? `<img data-src="${esc(p.premioImagen)}" alt="El premio">` : s('regalo')}</div>
       <div class="cubo"></div><span class="charco"></span><span class="gota" style="left:30%"></span><span class="gota" style="left:62%;animation-delay:1.3s"></span></div>
-    <div class="derrite">${s('reloj')}<div class="barra"><i style="width:0"></i></div><span><b>0%</b> derretido</span></div></section>`;
+    <div class="derrite">${s('reloj')}<div class="barra"><i style="width:0"></i></div><span><b>0%</b> derretido</span></div>${rgCtl(p)}</section>`;
   // Lotería: el décimo lleva a WhatsApp para reservar (Juan, 26/11). El número va solo en los datos cifrados, nunca en el código.
   const enlaceWA = p => { const n = String(p.whatsapp || '').replace(/\D/g, ''); return n ? `https://wa.me/${n}?text=${encodeURIComponent(p.waTexto || `Hola, quiero reservar un décimo del ${p.numero || ''}`)}` : ''; };
   const decimo = p => `<${enlaceWA(p) ? `a href="${esc(enlaceWA(p))}" target="_blank" rel="noopener"` : 'div'} class="decimo">
@@ -1119,6 +1256,9 @@ a.votar.pz-ir svg{width:18px;height:18px}
     if (a === 'gal-vis') { galCambia(q => { q.galeriaOculta = !q.galeriaOculta; }, 'galería: mostrar u ocultar').then(() => toast(deId(actual).galeriaOculta ? 'Galería oculta: solo la ven quienes editan' : 'Galería visible para todos')).catch(er => toast(er.message, true)); return; }
     if (a === 'gal-quita') { e.stopPropagation(); const i = +e.target.closest('[data-i]').dataset.i; if (confirm('¿Quitar esta foto de la galería?')) galCambia(q => { q.galeria = (q.galeria || []).filter((_, k) => k !== i); }, 'galería: quitar una foto').then(() => toast('Foto quitada')).catch(er => toast(er.message, true)); return; }
     if (a === 'revela-todos') { cambiaRevelada(deId(actual)); return; }
+    if (a === 'rg-abre') { abreRegalo(deId(actual)); return; }
+    if (a === 'rg-prueba' || a === 'rg-otra') { animaRegalo(deId(actual), a === 'rg-prueba'); return; }
+    if (a === 'rg-cierra') { cierraRegalo(deId(actual)); return; }
     const gi = e.target.closest('.gal .gi'); if (gi) { galZoom(+gi.dataset.gi); return; }
     const im = e.target.closest('img.pieza, .part .foto img');
     if (im && im.src) { const d = document.createElement('dialog'); d.className = 'zoom'; d.innerHTML = `<img src="${im.src}" alt="">`; d.onclick = () => { d.close(); d.remove(); }; document.body.appendChild(d); d.showModal(); }
@@ -1188,6 +1328,8 @@ a.votar.pz-ir svg{width:18px;height:18px}
         + campo('Nota del ganador', txt('revelaNota', p.revelaNota, 'En la comida de empresa'))
         + campo('Título del cubo de hielo', txt('hieloTitulo', p.hieloTitulo, 'El premio está congelado')) + campo('Texto del cubo de hielo', txt('hieloTexto', p.hieloTexto))
         + imgEd('premioImagen', p.premioImagen, 'Imagen del premio dentro del hielo (opcional; sin imagen sale un regalo)')
+        + (p.regaloAbre ? imgEd('regaloImagen', p.regaloImagen, 'Imagen al abrir el regalo (sin imagen sale un ajolote dibujado)') + campo('Nombre al abrir el regalo', txt('regaloNombre', p.regaloNombre, 'Triquilote'))
+          + campo('Frase debajo de la imagen', txt('regaloTexto', p.regaloTexto, 'El regalo del belén ganador')) : '')
         + campo('Premio', txt('premio', p.premio, 'Ej.: Una cena para el equipo ganador')) 
         + campo('Título de la tarjeta de texto', txt('puntosTitulo', p.puntosTitulo, 'Lo importante'))
       + campo('Introducción', `<textarea name="intro" rows="3">${esc(p.intro || '')}</textarea>`)
@@ -1209,6 +1351,7 @@ a.votar.pz-ir svg{width:18px;height:18px}
         q.sub = val(d, 'sub'); q.votacion = val(d, 'votacion'); q.premio = val(d, 'premio');
         Object.assign(q, { fotoFecha: val(d, 'fotoFecha'), fotoHora: val(d, 'fotoHora'), fotoNota: val(d, 'fotoNota'), revelaFecha: val(d, 'revelaFecha'), revelaHora: val(d, 'revelaHora'), revelaNota: val(d, 'revelaNota'),
           hieloTitulo: val(d, 'hieloTitulo'), hieloTexto: val(d, 'hieloTexto'), premioImagen: imgVal(d, 'premioImagen'), hieloDesde: q.hieloDesde || new Date().toISOString().slice(0, 10) }); Object.assign(q, { puntosTitulo: val(d, 'puntosTitulo'), intro: val(d, 'intro'), puntos: lineas(val(d, 'puntos')) });
+        if (q.regaloAbre) Object.assign(q, { regaloImagen: imgVal(d, 'regaloImagen'), regaloNombre: val(d, 'regaloNombre'), regaloTexto: val(d, 'regaloTexto') });
         q.participantes = [...d.querySelectorAll('#parts .fila-ed')].map(f => ({ id: f.dataset.id, nombre: f.querySelector('input[type=text]').value.trim(), foto: f.querySelector('.img-ed').dataset.v || null })).filter(x => x.nombre);
         if (q.participantes.length < 2) throw new Error('Un concurso necesita al menos dos participantes.');
       }
