@@ -20,12 +20,17 @@ async function prueba() {
   const uidAbre = 'pruebaabre1', uidVer = 'pruebaver01';
   const datos = { v: 1, destacada: null, tarjeta: 'Prueba', publicaciones: [], pestanas: [
     { id: 'belenes', tipo: 'concurso', titulo: 'Belenes', color: 'rojo', decor: 'nieve', k: 'Navidad', cab: 'Concurso de prueba', votacion: 'cerrada',
-      participantes: [{ id: 'a', nombre: 'Uno' }, { id: 'b', nombre: 'Dos' }], revelaFecha: hoy, revelaHora: '00:01', hieloDesde: '2026-11-26', regaloAbre: [uidAbre], regaloImagen: 'c/img/prueba.bin' }] };
+      participantes: [{ id: 'a', nombre: 'Uno' }, { id: 'b', nombre: 'Dos' }], revelaFecha: hoy, revelaHora: '00:01', hieloDesde: '2026-11-26', regaloAbre: [uidAbre], regaloImagen: 'c/img/prueba.bin' },
+    // Hub 9.2 (19/12): pestaña libre con un vídeo cifrado (como la del VÍDEO DE NAVIDAD)
+    { id: 'video-prueba', tipo: 'libre', titulo: 'Vídeo', color: 'azul', decor: 'nieve', oculta: false, k: 'Navidad', cab: 'Vídeo de prueba', sub: 'Sub', texto: 'Texto de prueba', imagen: null,
+      video: 'c/vid/prueba.bin', poster: 'c/img/prueba.bin', dur: '0:01' }] };
   const repo = new Map(), nuevoSha = () => randomBytes(20).toString('hex');
   repo.set('c/datos.json', { sha: nuevoSha(), b: await cierra(datos) });
   // Imagen inventada (un JPEG de 1×1), cifrada como las de la página: 12 bytes de iv + el cifrado
   const jpg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64'), ivI = randomBytes(12);
   repo.set('c/img/prueba.bin', { sha: nuevoSha(), b: Buffer.concat([ivI, Buffer.from(await c.subtle.encrypt({ name: 'AES-GCM', iv: ivI }, key, jpg))]) });
+  const ivV = randomBytes(12);   // «vídeo» inventado: unos bytes cualesquiera, cifrados igual (la prueba mira que se descifra y se pone en el reproductor)
+  repo.set('c/vid/prueba.bin', { sha: nuevoSha(), b: Buffer.concat([ivV, Buffer.from(await c.subtle.encrypt({ name: 'AES-GCM', iv: ivV }, key, randomBytes(2048)))]) });
   let deVerdad = 0, conEtag = 0, r304 = 0;
   const ses = (uid, perm) => ({ uid, nombre: 'PRUEBA', nombreCompleto: 'PRUEBA ' + uid, perfil: '', admin: false, permisos: { comunidad: perm },
     llaves: { comunidad: { t: 'falso', o: 'biofy-prueba', r: 'falso', k: kB64, uid } }, id: '0', llave: 'prueba', k: 'prueba', build, exp: Date.now() + 36e5 });
@@ -85,6 +90,18 @@ async function prueba() {
     await V.p.reload(); await V.p.waitForSelector('.rg-fin', { timeout: 30000 }); await V.p.waitForTimeout(1500);
     const otraVez = await V.p.locator('.rg').count();
     paso(fin === 1 && /Triquilote/.test(nom) && otraVez === 0, `al cerrarla queda la tarjeta de Triquilote y, al volver a entrar, la animación no se repite sola (tarjeta: ${fin}; repite: ${otraVez})`);
+    // Hub 9.2: la pestaña con el vídeo (quien tiene «Ver», en el móvil): portada, play, se descifra y sale el reproductor
+    const M = await abrePagina(ses(uidVer, 'ver'), { width: 390, height: 844 });
+    await M.p.evaluate(() => { location.hash = '#/video-prueba'; });
+    await M.p.waitForSelector('.pub-media [data-a="pub-play"]', { timeout: 30000 }); await M.p.waitForTimeout(800);
+    const portadaV = await M.p.locator('.pub-media img.ok').count(), duracV = await M.p.locator('.pub-media .durac').innerText().catch(() => '');
+    await foto(M.p, '7-video-portada-movil');
+    await M.p.locator('.pub-media [data-a="pub-play"]').click();
+    await M.p.waitForSelector('.pub-media video', { timeout: 15000 }).catch(() => {});
+    const srcV = await M.p.locator('.pub-media video').getAttribute('src').catch(() => '');
+    const txtV = await M.p.locator('.texto').innerText().catch(() => '');
+    paso(!M.err.filter(x => !/media|video|decode|format|source/i.test(x)).length && portadaV === 1 && duracV === '0:01' && /^blob:/.test(srcV || '') && /Texto de prueba/.test(txtV),
+      `pestaña con vídeo: portada, duración, play con el vídeo descifrado y el texto debajo (portada: ${portadaV}; vídeo: ${srcV ? 'sí' : 'NO'})` + (M.err.length ? ' · avisos: ' + M.err.join(' | ') : ''));
   } catch (e) { paso(false, 'la prueba no pudo seguir: ' + e.message.split('\n')[0]); }
   paso(deVerdad === 0, deVerdad ? `intentó usar el GitHub de verdad ${deVerdad} veces (bloqueado)` : 'no toca el almacén de verdad');
   await b.close();

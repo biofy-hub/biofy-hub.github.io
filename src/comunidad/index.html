@@ -821,7 +821,10 @@ a.votar.pz-ir svg{width:18px;height:18px}
         + `<div class="sec-h"><b>Actividades</b></div>` + (p.actividades && p.actividades.length ? `<div class="card lista">${p.actividades.map(a => `<div class="it"><span class="di">${s('estrellas')}</span><div><b>${esc(a)}</b></div></div>`).join('')}</div>` : `<div class="card vacio2">Muy pronto contaremos las actividades.</div>`)
         + `<div class="sec-h"><b>Vídeos</b></div>` + (p.videos && p.videos.filter(v => urlSegura(v.url)).length ? `<div class="card lista">${p.videos.filter(v => urlSegura(v.url)).map(v => `<a class="it" href="${esc(urlSegura(v.url))}" target="_blank" rel="noopener"><span class="di">${s('play')}</span><div><b>${esc(v.titulo || 'Vídeo')}</b><small>Se abre en otra pestaña</small></div><span class="fl">${s('flecha')}</span></a>`).join('')}</div>` : `<div class="card vacio2">Los vídeos llegarán aquí.</div>`);
     } else {
-      h += banda() + pieza + (p.texto ? `<div class="card pad texto">${parrafos(p.texto)}</div>` : '');
+      // 9.2 (Juan, 19/12): una pestaña libre puede llevar un vídeo cifrado (el VÍDEO DE NAVIDAD); mismo reproductor que las publicaciones
+      const vid = p.video ? `<div class="pub-media" style="margin-bottom:16px;border-radius:20px" data-vid="${esc(p.video)}" data-tipo="video/mp4">${p.poster ? `<img data-src="${esc(p.poster)}" alt="${esc(p.cab || p.titulo)}">` : ''}
+        <button class="play" data-a="pub-play" aria-label="Ver el vídeo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>${p.dur ? `<span class="durac">${esc(p.dur)}</span>` : ''}</div>` : '';
+      h += banda() + vid + pieza + (p.texto ? `<div class="card pad texto">${parrafos(p.texto)}</div>` : '');
     }
     return h;
   }
