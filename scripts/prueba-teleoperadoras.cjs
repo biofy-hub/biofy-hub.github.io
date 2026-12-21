@@ -58,6 +58,11 @@ async function prueba() {
   try {
     await p.goto(WEB + 'teleoperadoras/index.html?rev=' + Date.now(), { timeout: 45000 });
     await p.waitForSelector('[data-r]', { timeout: 30000 });
+    // Hub 9.3 (Juan, 21/12): la ficha por llamar se distingue del fondo, en claro y en oscuro
+    const fondos = await p.evaluate(() => { const r = {}; for (const tema of ['claro', 'oscuro']) { if (tema === 'oscuro') document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+      const f = document.querySelector('.ficha:not([style])'), cs = f && getComputedStyle(f); const cc = getComputedStyle(document.querySelector('.card') || document.body); r[tema] = !!f && cs.borderTopColor !== cc.borderTopColor && cs.boxShadow !== cc.boxShadow && (cs.boxShadow.match(/rgb/g) || []).length >= 2; }   // anillo y sombra azules (Juan eligió J + E)
+      delete document.documentElement.dataset.theme; return r; });
+    paso(fondos.claro && fondos.oscuro, `la ficha por llamar se distingue del fondo y de las tarjetas (claro: ${fondos.claro ? 'sí' : 'NO'} · oscuro: ${fondos.oscuro ? 'sí' : 'NO'})`);
     paso(!err.length, 'abre y enseña sus 3 fichas de hoy' + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
     const txH = await p.locator('#app').innerText(), rojaH = await p.locator('.llhoy .llf.tarde').count(), chipH = await p.locator('[data-card="prueba-2"] .chip.ll.tarde').count();
     paso(!err.length && /Llamadas programadas para hoy/.test(txH) && rojaH === 1 && chipH === 1, `CALENDARIO: la llamada atrasada sale arriba en «Hoy», en rojo, y en la ficha (arriba: ${/Llamadas programadas para hoy/.test(txH) ? 'sí' : 'NO'} · en rojo: ${rojaH} · etiqueta en la ficha: ${chipH})` + (err.length ? ' · ERRORES: ' + err.join(' | ') : ''));
@@ -132,8 +137,8 @@ async function prueba() {
     const ponA = async (p, o) => { const iv = randomBytes(12); repo.set(p, { sha: nuevoSha(), b: Buffer.concat([iv, Buffer.from(await c.subtle.encrypt({ name: 'AES-GCM', iv }, kA, gzipSync(JSON.stringify(o))))]) }); };
     await ponA('b/meta-prueba.json', { t: ahora, por: 'Prueba', origen: 'Marketing', tipo: 'BIOFY', archivo: 'Prueba', reps: [], fichas: [
       { id: 'mk-1', nombre: 'Lead Inventado 1', tels: ['600000101'], cp: '35001', poblacion: 'Pueblo de Prueba' },
-      { id: 'mk-2', nombre: 'Lead Inventado 2', tels: ['600000102'], cp: '14001', poblacion: 'Pueblo de Prueba', provincia: 'Sevilla' },
-      { id: 'mk-3', nombre: 'Lead Inventado 3', tels: ['600000103'], poblacion: 'Pueblo de Prueba' },
+      { id: 'mk-2', nombre: 'Lead Inventado 2', tels: [], meta: { t: ahora, telMal: '447700900123' },   /* Hub 9.3: como llega de Meta un número extranjero (Reino Unido): sin teléfono y en telMal */ cp: '14001', poblacion: 'Pueblo de Prueba', provincia: 'Sevilla' },
+      { id: 'mk-3', nombre: 'Lead Inventado 3', tels: ['5551234'],   /* Hub 9.3: le faltan cifras */ poblacion: 'Pueblo de Prueba' },
       { id: 'mk-4', nombre: 'Lead Inventado 4', tels: ['600000104'], cp: '41001', poblacion: 'Pueblo de Prueba' }] });
     await ponA('g/prueba-fz.json', { t: ahora, por: 'Prueba', fz: true, ids: ['mk-4'] });
     const pA = await ctx.newPage(), errA = []; pA.on('pageerror', e => errA.push(e.message)); pA.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g/.test(m.text())) errA.push(m.text()); });
@@ -149,6 +154,9 @@ async function prueba() {
     paso(!errA.length && prm === '3' && prr === '0', `contador «por repartir»: marketing sin la bolsa Fuera de zona y registros aparte (marketing: ${prm}, tiene que ser 3 · registros: ${prr}, tiene que ser 0)`);
     paso(/\(Las Palmas\)/.test(txR) && /Provincia cambiada \(decía Sevilla\)/.test(txR) && /\(Córdoba\)/.test(txR) && /Sin código postal/.test(txR),
       `lector de códigos postales: pone la provincia, avisa si no cuadra y si falta el código postal (Las Palmas: ${/\(Las Palmas\)/.test(txR) ? 'sí' : 'NO'} · cambiada: ${/decía Sevilla/.test(txR) ? 'sí' : 'NO'} · sin código postal: ${/Sin código postal/.test(txR) ? 'sí' : 'NO'})`);
+    // Hub 9.3 (Juan, 21/12): los números extranjeros se marcan con su prefijo y su país; los españoles, igual que siempre
+    const telsR = { uk: /\+44 7700 900 123\s*Extranjero · Reino Unido/.test(txR), corto: /Revisar número/.test(txR), es: /600 000 101/.test(txR) && !/600 000 101\s*(Extranjero|Revisar|No es)/.test(txR) };
+    paso(telsR.uk && telsR.corto && telsR.es, `números extranjeros: +44 con «Extranjero · Reino Unido», el corto con «Revisar número» y el español sin marca (extranjero: ${telsR.uk ? 'sí' : 'NO'} · corto: ${telsR.corto ? 'sí' : 'NO'} · español limpio: ${telsR.es ? 'sí' : 'NO'})`);
     // Hub 8.2 (Juan, 16/12): un lead de Canarias (35001) va al CRM como centro CANARIAS y para Vanesa (el programa del CRM es de mentira)
     pedido = null; await pA.locator('[data-verp="mk-1"]').click(); await pA.locator('#crmF').click(); await pA.waitForSelector('#crmVa');
     const txC = await pA.locator('#dlg').innerText(); await pA.locator('#crmVa').click(); for (let i = 0; i < 20 && !pedido; i++) await pA.waitForTimeout(250);
@@ -161,6 +169,13 @@ async function prueba() {
     const prm2 = await cont('m'), nCan = await pA.locator('[data-fo="Canarias · Vanesa (bolsa)"] [data-v]').getAttribute('data-v').catch(() => '?');
     paso(!errA.length && gCan.some(g => g.can === true && g.ids.includes('mk-1')) && prm2 === '2' && nCan === '1',
       `Canarias: tras pasarlo a Vanesa sale de Repartir y va a la bolsa «Canarias · Vanesa» (bolsa: ${nCan}, tiene que ser 1 · marketing por repartir: ${prm2}, tiene que ser 2)` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
+    // Hub 9.3 (Juan, 21/12): al intentar entregar la ficha de la bolsa «Canarias · Vanesa» sale un aviso; con Cancelar no se entrega
+    const nE0 = [...repo.keys()].filter(k => k.startsWith('e/')).length; let avisoCan = '';
+    await pA.locator('[data-fo="Canarias · Vanesa (bolsa)"]').click(); await pA.waitForTimeout(400); await pA.locator('[data-sel="mk-1"]').check(); await pA.locator('#dar').click();
+    try { await pA.waitForSelector('#dlg h2', { timeout: 5000 }); avisoCan = await pA.locator('#dlg h2').innerText(); await pA.locator('#dlg [data-x]').first().click(); } catch (e) {}
+    await pA.waitForTimeout(500); const nE1 = [...repo.keys()].filter(k => k.startsWith('e/')).length;
+    paso(!errA.length && /CRM con Vanesa/.test(avisoCan) && nE1 === nE0, `Canarias: entregar una ficha de su bolsa avisa antes y con Cancelar no se entrega (aviso: ${avisoCan || 'NO SALE'} · entregas nuevas: ${nE1 - nE0}, tiene que ser 0)` + (errA.length ? ' · ERRORES: ' + errA.join(' | ') : ''));
+    await pA.locator('[data-sel="mk-1"]').uncheck().catch(() => {}); await pA.locator('[data-fo=""]').click().catch(() => {}); await pA.waitForTimeout(300);   // vuelve a «Todas», como estaba
     await pA.locator('[data-mano]').click(); await pA.waitForSelector('#mSi');
     await pA.fill('[data-mc="nombre"]', 'Cliente Inventado 9'); await pA.fill('[data-mc="poblacion"]', 'Peñarroya Córdoba'); await pA.fill('[data-mc="tel"]', '600000001'); await pA.locator('#mSi').click();   // Concertada sin dirección: no deja
     const pideDirA = /dirección completa/.test(await pA.locator('#mErr').innerText()) && !nB().length;
