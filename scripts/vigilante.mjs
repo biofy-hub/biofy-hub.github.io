@@ -1,5 +1,5 @@
 /* VIGILANTE DEL HUB POR TELEGRAM (Juan, 16/12/2026; hecho el 21/12/2026).
-   Corre en este Mac cada 3 horas (2:30, 5:30, 8:30, 11:30, 14:30, 17:30, 20:30 y 23:30), con launchd:
+   Corre en este Mac cada 3 horas (1:55, 4:55, 7:55, 10:55, 13:55, 16:55, 19:55 y 22:55; Juan, 21/12: los buenos días a las 8:00), con launchd:
    ~/Library/LaunchAgents/es.biofy.vigilante-hub.plist. Revisa:
      1. Páginas y pruebas por dentro del Biofy Hub publicado (scripts/revision-general.cjs). Si falla, lo repite
         a los 5 minutos y solo avisa si vuelve a fallar (para no avisar por un corte de internet de un momento).
@@ -8,8 +8,10 @@
      4. Leads de META: que los leads de las últimas 48 horas en Meta estén en TELEOPERADORAS, y que el histórico
         del gasto (DASHBOARD) se haya guardado en las últimas 26 horas.
      5. Respaldo del cerebro en GitHub: que no esté frenado y que siga pasando.
-   Avisa por Telegram (bot «Biofy Leads», a Juan) SOLO cuando aparece un problema nuevo y cuando se arregla,
-   y manda un «todo bien» cada mañana en la pasada de las 8:30 (si no llega, el vigilante o el Mac se han caído).
+   Avisa por Telegram (bot propio del vigilante, aparte del de los leads; Juan, 21/12) SOLO cuando aparece un problema nuevo
+   y cuando se arregla, y manda un «todo bien» cada mañana hacia las 8:00 (si no llega, el vigilante o el Mac se han caído).
+   Llave del bot: ~/claves-biofy/telegram-vigilante-secretos.json (scripts/guardar-llave-telegram-vigilante.py). Si aún no está,
+   usa el bot «Biofy Leads» para no quedarse mudo.
    Si Telegram falla, avisa en la pantalla del Mac. Nunca manda nombres ni teléfonos: solo cifras.
    Uso a mano:  cd ~/biofy-hub && PATH="$HOME/bin:$PATH" node scripts/vigilante.mjs [--seco] [--prueba] [--buenos-dias]
      --seco: revisa y lo enseña en pantalla, sin enviar ni guardar nada.  --prueba: solo envía un mensaje de prueba.
@@ -125,7 +127,7 @@ function respaldo(P, R) {
 /* ---------- Telegram ---------- */
 async function telegram(txt) {
   if (SECO) { console.log('\n--- MENSAJE (no se envía) ---\n' + txt.replace(/<[^>]+>/g, '') + '\n'); return; }
-  const tok = lee(HOME + '/claves-biofy/telegram-leads-secretos.json', {}).token;
+  const tok = lee(HOME + '/claves-biofy/telegram-vigilante-secretos.json', {}).token || lee(HOME + '/claves-biofy/telegram-leads-secretos.json', {}).token;
   try {
     if (!tok || !CFG.chat) throw new Error('falta la llave del bot o el número de chat (config.json)');
     const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: CFG.chat, text: txt.slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true }) });
@@ -151,7 +153,7 @@ log(`Problemas: ${P.length} (${nuevos.length} nuevos, ${arreglados.length} arreg
 
 if (nuevos.length) await telegram(`⚠️ <b>Vigilante del Hub: algo no va bien</b>\n\n${P.map(p => (antes[p.k] ? '' : '🆕 ') + p.t).join('\n\n')}\n\nDile a Claude: «el vigilante ha avisado».`);
 if (arreglados.length) await telegram(`✅ <b>Vigilante del Hub: ya va bien</b>\n\n${[...new Set(arreglados.map(k => '· ' + ((antes[k].t.match(/<b>(.*?)<\/b>/) || [])[1] || k).replace(/:$/, '')))].join('\n')}`);
-const manana = minM(AHORA) >= 8 * 60 && minM(AHORA) < 12 * 60 && EST.buenosDias !== HOY;
+const manana = minM(AHORA) >= 7 * 60 + 50 &&minM(AHORA) < 12 * 60 && EST.buenosDias !== HOY;
 if (manana || ARG.has('--buenos-dias')) {
   const linea = [`· Páginas y pruebas: ${R.paginas || '¿?'}`, `· QUINIELA: ${R.quiniela || '¿?'}`, `· Instaladores: ${R.instaladores || '¿?'}`, `· META: ${R.meta || '¿?'}`, `· Gasto de Meta: ${R.gasto || '¿?'}`, `· Respaldo del cerebro: ${R.respaldo || '¿?'}`].join('\n');
   await telegram(P.length ? `🛡️ <b>Buenos días. El vigilante sigue en marcha, pero hay ${P.length} cosa${P.length > 1 ? 's' : ''} que no va${P.length > 1 ? 'n' : ''} bien:</b>\n\n${P.map(p => p.t).join('\n\n')}\n\n${linea}` : `☀️ <b>Buenos días: todo el Hub va bien.</b>\n\n${linea}\n\nSi alguna mañana no llega este mensaje, el vigilante o el Mac se han parado.`);
