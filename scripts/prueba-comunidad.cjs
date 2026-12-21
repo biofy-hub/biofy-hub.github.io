@@ -35,7 +35,7 @@ async function prueba() {
   const ses = (uid, perm) => ({ uid, nombre: 'PRUEBA', nombreCompleto: 'PRUEBA ' + uid, perfil: '', admin: false, permisos: { comunidad: perm },
     llaves: { comunidad: { t: 'falso', o: 'biofy-prueba', r: 'falso', k: kB64, uid } }, id: '0', llave: 'prueba', k: 'prueba', build, exp: Date.now() + 36e5 });
   const b = await chromium.launch();
-  async function abrePagina(s, vista) {
+  async function abrePagina(s, vista, hash = '#/belenes') {
     const ctx = await b.newContext({ locale: 'es-ES', viewport: vista }), p = await ctx.newPage(), err = [];
     await ctx.route('https://api.github.com/**', async r => {
       const q = r.request(), m = new URL(q.url()).pathname.match(/^\/repos\/biofy-prueba\/falso\/contents\/(.*)$/);
@@ -57,7 +57,7 @@ async function prueba() {
     p.on('console', m => { if (m.type() === 'error' && !/favicon|fonts\.g|404/.test(m.text())) err.push(m.text()); });
     p.on('dialog', d => d.accept());
     await p.addInitScript(([k, v]) => sessionStorage.setItem(k, v), ['hub_sesion', JSON.stringify(s)]);
-    await p.goto(WEB + 'comunidad/index.html?rev=' + Date.now() + '#/belenes', { timeout: 45000 });
+    await p.goto(WEB + 'comunidad/index.html?rev=' + Date.now() + hash, { timeout: 45000 });
     return { p, err };
   }
   const foto = async (p, n) => { if (process.env.FOTOS) await p.screenshot({ path: path.join(process.env.FOTOS, n + '.png') }); };
@@ -91,9 +91,9 @@ async function prueba() {
     const otraVez = await V.p.locator('.rg').count();
     paso(fin === 1 && /Triquilote/.test(nom) && otraVez === 0, `al cerrarla queda la tarjeta de Triquilote y, al volver a entrar, la animación no se repite sola (tarjeta: ${fin}; repite: ${otraVez})`);
     // Hub 9.2: la pestaña con el vídeo (quien tiene «Ver», en el móvil): portada, play, se descifra y sale el reproductor
-    const M = await abrePagina(ses(uidVer, 'ver'), { width: 390, height: 844 });
-    await M.p.evaluate(() => { location.hash = '#/video-prueba'; });
-    await M.p.waitForSelector('.pub-media [data-a="pub-play"]', { timeout: 30000 }); await M.p.waitForTimeout(800);
+    // Se abre directamente en su pestaña: cambiarla nada más cargar, sin los datos todavía, daba una falsa alarma en el vigilante (21/12)
+    const M = await abrePagina(ses(uidVer, 'ver'), { width: 390, height: 844 }, '#/video-prueba');
+    await M.p.waitForSelector('.pub-media [data-a="pub-play"]', { timeout: 30000 }); await M.p.waitForSelector('.pub-media img.ok', { timeout: 15000 }).catch(() => {});
     const portadaV = await M.p.locator('.pub-media img.ok').count(), duracV = await M.p.locator('.pub-media .durac').innerText().catch(() => '');
     await foto(M.p, '7-video-portada-movil');
     await M.p.locator('.pub-media [data-a="pub-play"]').click();
