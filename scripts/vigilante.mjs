@@ -22,12 +22,19 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const HOME = process.env.HOME, CASA = HOME + '/vigilante-hub', HUB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+/* Tres modos (Juan, 21/12: «que los bots funcionen en la nube»), en config.json («modo») o en VIG_MODO:
+     completo: todo desde el Mac (como se encendió el 21/12).
+     nube:     en GitHub (repositorio privado Juan-biofy/vigilante-hub): Hub, QUINIELA, instaladores y META, más los buenos días;
+               mira la señal de vida del Mac (variable LATIDO_MAC), que lleva también el estado del respaldo.
+     mac:      en el Mac, solo el respaldo del cerebro; deja la señal de vida en GitHub y mira que el vigilante de la nube siga pasando. */
+const HOME = process.env.HOME, CASA = process.env.VIG_CASA || HOME + '/vigilante-hub', HUB = process.env.HUB_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const REPO_VIG = 'Juan-biofy/vigilante-hub', GHB = existsSync(HOME + '/bin/gh') ? HOME + '/bin/gh' : 'gh';
 const ARG = new Set(process.argv.slice(2)), SECO = ARG.has('--seco');
 mkdirSync(CASA, { recursive: true });
 const lee = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
 const log = t => { const l = `${new Date().toISOString()} ${t}`; console.log(l); if (!SECO) appendFileSync(CASA + '/registro.log', l + '\n'); };
 const CFG = lee(CASA + '/config.json', {}), EST = lee(CASA + '/estado.json', { problemas: {} });
+const MODO = process.env.VIG_MODO || CFG.modo || 'completo';
 const h = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
@@ -42,12 +49,12 @@ const hES = t => new Date(t).toLocaleString('es-ES', { timeZone: 'Europe/Madrid'
 const AHORA = Date.now(), HOY = fechaM(AHORA);
 
 /* ---------- GitHub (con la sesión de gh del Mac) ---------- */
-const gh = (a, crudo) => { const o = execFileSync(HOME + '/bin/gh', ['api', ...a], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20, timeout: 60000 }); return crudo ? o : JSON.parse(o.toString()); };
+const gh = (a, crudo) => { const o = execFileSync(GHB, ['api', ...a], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20, timeout: 60000 }); return crudo ? o : JSON.parse(o.toString()); };
 
 /* ---------- 1. Páginas y pruebas por dentro ---------- */
 function revision() {
   let out;
-  try { out = execFileSync(HOME + '/bin/node', ['scripts/revision-general.cjs'], { cwd: HUB, env: { ...process.env, PATH: `${HOME}/bin:/usr/bin:/bin` }, timeout: 15 * 60000, maxBuffer: 32 << 20 }).toString(); }
+  try { out = execFileSync(process.execPath, ['scripts/revision-general.cjs'], { cwd: HUB, env: { ...process.env, PATH: `${HOME}/bin:${process.env.PATH}` }, timeout: 15 * 60000, maxBuffer: 32 << 20 }).toString(); }
   catch (e) { out = String(e.stdout || '') + '\nNO TERMINA: ' + e.message.split('\n')[0]; }
   const mal = out.split('\n').filter(l => /^MAL|NO TERMINA|Error:/.test(l)), fin = out.trim().split('\n').at(-1) || '';
   return { ok: !mal.length && fin.startsWith('Todo carga'), mal, total: (out.match(/^OK /gm) || []).length };
@@ -84,7 +91,7 @@ function automatismos(P, R) {
 /* ---------- 4. Leads de META y gasto (almacén de TELEOPERADORAS, con la llave del Mac; solo cuenta, no enseña datos) ---------- */
 const REPO = 'Juan-biofy/teleoperadoras-datos';
 async function meta(P, R) {
-  const T = lee(HOME + '/claves-biofy/teleoperadoras-secretos.json'), M = lee(HOME + '/claves-biofy/meta-leads-secretos.json');
+  const E = process.env, T = E.TL_AK ? { ak: E.TL_AK } : lee(HOME + '/claves-biofy/teleoperadoras-secretos.json'), M = E.META_TOKEN ? { token: E.META_TOKEN } : lee(HOME + '/claves-biofy/meta-leads-secretos.json');
   if (!T || !M) throw new Error('faltan las llaves de TELEOPERADORAS o de Meta en el Mac');
   const k = await crypto.subtle.importKey('raw', Buffer.from(T.ak, 'base64'), 'AES-GCM', false, ['decrypt']);
   const abre = async raw => { const z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, k, raw.subarray(12)); return JSON.parse(new TextDecoder().decode(new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))); };
@@ -124,13 +131,32 @@ function respaldo(P, R) {
   if (!(AHORA - pasada < 2 * 3600e3)) P.push({ k: 'respaldo-parado', t: `<b>Respaldo del cerebro:</b> no pasa desde ${h(e.ultima_pasada || '¿?')} (debería pasar cada 10 minutos).` });
 }
 
+/* ---------- 6. Vigilancia cruzada entre la nube y el Mac ---------- */
+// Nube: la señal de vida del Mac (variable LATIDO_MAC del repositorio, que pone el Mac cada 3 horas con el estado del respaldo).
+function latidoMac(P, R) {
+  let l = null; try { l = JSON.parse(process.env.LATIDO_MAC || 'null'); } catch {}
+  if (!l || !l.t) { R.mac = 'sin señal'; P.push({ k: 'mac', t: '<b>Mac de la oficina:</b> no hay señal de vida. Puede estar apagado o dormido (respaldo del cerebro y teletrabajo parados).' }); return; }
+  R.mac = `señal ${hES(l.t)}`; R.respaldo = l.respaldo || '¿?';
+  if (AHORA - Date.parse(l.t) > 7 * 3600e3) P.push({ k: 'mac', t: `<b>Mac de la oficina:</b> sin señal de vida desde ${hES(l.t)}. Puede estar apagado o dormido (respaldo del cerebro y teletrabajo parados).` });
+  // Los fallos del respaldo los avisa el propio Mac: aquí solo se cuentan en los buenos días (para no avisar dos veces).
+}
+// Mac: deja su señal de vida en GitHub y mira que el vigilante de la nube haya pasado bien en las últimas 7 horas.
+function nubeViva(P, R, problemasMac) {
+  try { if (SECO) throw new Error('en seco no se envía'); execFileSync(GHB, ['variable', 'set', 'LATIDO_MAC', '-R', REPO_VIG, '--body', JSON.stringify({ t: new Date().toISOString(), respaldo: R.respaldo, problemas: problemasMac })], { stdio: 'ignore', timeout: 60000 }); R.latido = 'enviado'; }
+  catch (e) { R.latido = 'no se pudo'; P.push({ k: 'latido', t: '<b>Vigilante del Mac:</b> no puede dejar su señal de vida en GitHub (¿sesión de gh caducada?).' }); }
+  const r = gh([`repos/${REPO_VIG}/actions/runs?per_page=10&status=success`]).workflow_runs || [], ult = r.length ? Date.parse(r[0].updated_at) : 0;
+  R.nube = ult ? `última pasada bien ${hES(ult)}` : 'sin pasadas';
+  if (AHORA - ult > 7 * 3600e3) P.push({ k: 'nube', t: `<b>Vigilante de la nube:</b> no pasa bien desde ${ult ? hES(ult) : '¿?'}. Se mira en las Actions de <code>${REPO_VIG}</code> y en cron-job.org.` });
+}
+
 /* ---------- Telegram ---------- */
 async function telegram(txt) {
   if (SECO) { console.log('\n--- MENSAJE (no se envía) ---\n' + txt.replace(/<[^>]+>/g, '') + '\n'); return; }
-  const tok = lee(HOME + '/claves-biofy/telegram-vigilante-secretos.json', {}).token || lee(HOME + '/claves-biofy/telegram-leads-secretos.json', {}).token;
+  const tok = process.env.TG_TOKEN || lee(HOME + '/claves-biofy/telegram-vigilante-secretos.json', {}).token || lee(HOME + '/claves-biofy/telegram-leads-secretos.json', {}).token;
+  const chat = process.env.TG_CHAT || CFG.chat;
   try {
-    if (!tok || !CFG.chat) throw new Error('falta la llave del bot o el número de chat (config.json)');
-    const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: CFG.chat, text: txt.slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true }) });
+    if (!tok || !chat) throw new Error('falta la llave del bot o el número de chat (config.json)');
+    const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: txt.slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true }) });
     if (!r.ok) throw new Error('Telegram contesta ' + r.status);
     log('Telegram enviado: ' + txt.split('\n')[0].replace(/<[^>]+>/g, ''));
   } catch (e) {
@@ -142,8 +168,11 @@ async function telegram(txt) {
 /* ---------- Pasada ---------- */
 const P = [], R = {};
 if (ARG.has('--prueba')) { await telegram('🛡️ <b>Vigilante del Hub</b>: mensaje de prueba. Por aquí te avisaré si algo del Hub deja de funcionar, y cada mañana te diré si todo va bien.'); process.exit(0); }
-log('Pasada del vigilante');
-const pasos = [['las páginas del Hub', () => ARG.has('--rapido') ? (R.paginas = 'sin revisar (--rapido)') : paginas(P, R)], ['la QUINIELA y los instaladores', () => automatismos(P, R)], ['los leads de META', () => meta(P, R)], ['el respaldo del cerebro', () => respaldo(P, R)]];
+log(`Pasada del vigilante (modo ${MODO})`);
+const hub = [['las páginas del Hub', () => ARG.has('--rapido') ? (R.paginas = 'sin revisar (--rapido)') : paginas(P, R)], ['la QUINIELA y los instaladores', () => automatismos(P, R)], ['los leads de META', () => meta(P, R)]];
+const pasos = MODO === 'nube' ? [...hub, ['el Mac', () => latidoMac(P, R)]]
+  : MODO === 'mac' ? [['el respaldo del cerebro', () => respaldo(P, R)], ['el vigilante de la nube', () => nubeViva(P, R, P.length)]]
+  : [...hub, ['el respaldo del cerebro', () => respaldo(P, R)]];
 for (const [nombre, fn] of pasos) {
   try { await fn(); } catch (e) { P.push({ k: 'vig-' + nombre, t: `<b>Vigilante:</b> no he podido revisar ${nombre} (${h(String(e.message).split('\n')[0].slice(0, 160))}).` }); }
 }
@@ -153,9 +182,9 @@ log(`Problemas: ${P.length} (${nuevos.length} nuevos, ${arreglados.length} arreg
 
 if (nuevos.length) await telegram(`⚠️ <b>Vigilante del Hub: algo no va bien</b>\n\n${P.map(p => (antes[p.k] ? '' : '🆕 ') + p.t).join('\n\n')}\n\nDile a Claude: «el vigilante ha avisado».`);
 if (arreglados.length) await telegram(`✅ <b>Vigilante del Hub: ya va bien</b>\n\n${[...new Set(arreglados.map(k => '· ' + ((antes[k].t.match(/<b>(.*?)<\/b>/) || [])[1] || k).replace(/:$/, '')))].join('\n')}`);
-const manana = minM(AHORA) >= 7 * 60 + 50 &&minM(AHORA) < 12 * 60 && EST.buenosDias !== HOY;
+const manana = MODO !== 'mac' && minM(AHORA) >= 7 * 60 + 50 && minM(AHORA) < 12 * 60 && EST.buenosDias !== HOY;
 if (manana || ARG.has('--buenos-dias')) {
-  const linea = [`· Páginas y pruebas: ${R.paginas || '¿?'}`, `· QUINIELA: ${R.quiniela || '¿?'}`, `· Instaladores: ${R.instaladores || '¿?'}`, `· META: ${R.meta || '¿?'}`, `· Gasto de Meta: ${R.gasto || '¿?'}`, `· Respaldo del cerebro: ${R.respaldo || '¿?'}`].join('\n');
+  const linea = [`· Páginas y pruebas: ${R.paginas || '¿?'}`, `· QUINIELA: ${R.quiniela || '¿?'}`, `· Instaladores: ${R.instaladores || '¿?'}`, `· META: ${R.meta || '¿?'}`, `· Gasto de Meta: ${R.gasto || '¿?'}`, `· Respaldo del cerebro: ${R.respaldo || '¿?'}`, ...(MODO === 'nube' ? [`· Mac de la oficina: ${R.mac || '¿?'}`] : [])].join('\n');
   await telegram(P.length ? `🛡️ <b>Buenos días. El vigilante sigue en marcha, pero hay ${P.length} cosa${P.length > 1 ? 's' : ''} que no va${P.length > 1 ? 'n' : ''} bien:</b>\n\n${P.map(p => p.t).join('\n\n')}\n\n${linea}` : `☀️ <b>Buenos días: todo el Hub va bien.</b>\n\n${linea}\n\nSi alguna mañana no llega este mensaje, el vigilante o el Mac se han parado.`);
   if (!SECO) EST.buenosDias = HOY;
 }
