@@ -26,10 +26,10 @@ biofy-hub/
 ## Reglas para poder migrar sin rehacer nada
 1. **Rutas siempre relativas.** Nada de `https://biofy-hub.github.io/…` dentro del código. Así funciona igual en GitHub, en un dominio propio o en subdominios.
 2. **Una sola configuración** (`comun/config.js`): dónde están los datos y cómo se entra. Mudarse = cambiar ese archivo y el adaptador.
-3. **Los módulos no hablan con GitHub.** Solo usan `Hub.*`:
+3. **Objetivo: que los módulos no hablen con GitHub** y solo usen `Hub.*`:
    - Acceso: `Hub.sesion()`, `Hub.puede('pizarra')`, `Hub.salir()`.
    - Datos (siguiente fase): `Hub.datos.leer()`, `Hub.datos.guardar()`.
-   Hoy por detrás hay GitHub; mañana, nuestro servidor. Los módulos no se tocan.
+   **Hoy (22/12/2026) no se cumple del todo:** el acceso sí pasa por `Hub.*`, pero varios módulos leen y escriben sus datos llamando directamente a la API de GitHub. Al mudarse al servidor habrá que adaptar esos módulos, no solo `config.js`.
 4. **Cada módulo en su carpeta**, con la cabecera común y su etiqueta. Si mañana va en un subdominio, se mueve la carpeta.
 5. **Nunca una contraseña ni una clave en el código.** Se cifran al montar (`scripts/`) y se comprueba antes de publicar.
 6. **Capar módulos:** cada módulo cifrado con su propia llave; la contraseña de cada persona solo abre las llaves de sus módulos. Con servidor, lo hará el servidor.
@@ -40,6 +40,7 @@ biofy-hub/
 Cada persona solo puede usar los módulos **y las funciones** que tenga permitidos, y **de ninguna manera** puede saltárselo (ni cambiando la dirección, ni tocando la página).
 - Lo que no se ve no basta: un botón oculto se puede volver a mostrar. Por eso el bloqueo está en **las llaves**, no en la pantalla.
 - **Módulos:** los datos de cada módulo van cifrados con su propia llave. La contraseña de cada persona solo abre las llaves de sus módulos. Si alguien escribe la dirección de otro módulo, la página carga, pero sin la llave no hay datos que leer.
+  **Excepción (22/12/2026):** los datos de PIZARRA (`pizarra-datos`) y DASHBOARD (`panel-datos`) **no van cifrados**; solo los protege que esos repositorios son privados.
 - **Funciones** (subir Excel, borrar versiones, ver Comisiones, dar altas…): cada función que lee o cambia datos usa su propia llave o clave de escritura, limitada a lo justo. Solo la reciben las personas con ese permiso. Sin ella, la función no funciona aunque se fuerce el botón.
 - Cada permiso se escribe una sola vez: **persona → módulos → funciones**. El panel de Accesos lo cambia.
 - Con nuestro servidor (tras la mudanza), el mismo esquema lo comprueba el servidor en cada petición. Los módulos no cambian.

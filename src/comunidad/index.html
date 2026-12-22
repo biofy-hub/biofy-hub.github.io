@@ -609,7 +609,8 @@ a.votar.pz-ir svg{width:18px;height:18px}
   }
   function ir(id) { location.hash = id === 'inicio' ? '' : '#/' + id; }
   function desdeHash() {
-    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+    if (!D) return;   // aún no han llegado los datos: al llegar, el arranque la llama sola (22/12)
+    const h =decodeURIComponent(location.hash.replace(/^#\/?/, ''));
     actual = h && mostrables().some(p => p.id === h) ? h : 'inicio';
     pinta();
   }

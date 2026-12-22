@@ -31,7 +31,7 @@ async function prueba() {
   repo.set('c/img/prueba.bin', { sha: nuevoSha(), b: Buffer.concat([ivI, Buffer.from(await c.subtle.encrypt({ name: 'AES-GCM', iv: ivI }, key, jpg))]) });
   const ivV = randomBytes(12);   // «vídeo» inventado: unos bytes cualesquiera, cifrados igual (la prueba mira que se descifra y se pone en el reproductor)
   repo.set('c/vid/prueba.bin', { sha: nuevoSha(), b: Buffer.concat([ivV, Buffer.from(await c.subtle.encrypt({ name: 'AES-GCM', iv: ivV }, key, randomBytes(2048)))]) });
-  let deVerdad = 0, conEtag = 0, r304 = 0;
+  let deVerdad = 0, conEtag = 0, r304 = 0, lento = 0;   // lento: retraso (ms) al servir los datos, para probar la carga lenta (22/12)
   const ses = (uid, perm) => ({ uid, nombre: 'PRUEBA', nombreCompleto: 'PRUEBA ' + uid, perfil: '', admin: false, permisos: { comunidad: perm },
     llaves: { comunidad: { t: 'falso', o: 'biofy-prueba', r: 'falso', k: kB64, uid } }, id: '0', llave: 'prueba', k: 'prueba', build, exp: Date.now() + 36e5 });
   const b = await chromium.launch();
@@ -43,6 +43,7 @@ async function prueba() {
       const ruta = decodeURIComponent(m[1]), x = repo.get(ruta), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'ETag' };
       if (q.method() === 'GET') {
         if (!x) return r.fulfill({ status: 404, headers: cors, body: '{}' });
+        if (lento && ruta === 'c/datos.json') await new Promise(z => setTimeout(z, lento));
         const inm = q.headers()['if-none-match']; if (inm) conEtag++;
         if (inm && inm === '"' + x.sha + '"') { r304++; return r.fulfill({ status: 304, headers: cors, body: '' }); }
         if (/raw/.test(q.headers()['accept'] || '')) return r.fulfill({ status: 200, contentType: 'application/octet-stream', headers: cors, body: x.b });
@@ -102,6 +103,14 @@ async function prueba() {
     const txtV = await M.p.locator('.texto').innerText().catch(() => '');
     paso(!M.err.filter(x => !/media|video|decode|format|source/i.test(x)).length && portadaV === 1 && duracV === '0:01' && /^blob:/.test(srcV || '') && /Texto de prueba/.test(txtV),
       `pestaña con vídeo: portada, duración, play con el vídeo descifrado y el texto debajo (portada: ${portadaV}; vídeo: ${srcV ? 'sí' : 'NO'})` + (M.err.length ? ' · avisos: ' + M.err.join(' | ') : ''));
+    // Hub 9.4 (22/12): cambiar de pestaña mientras los datos aún no han llegado ya no da error y, al llegar, abre esa pestaña
+    lento = 3000;
+    const L = await abrePagina(ses(uidVer, 'ver'), { width: 1280, height: 800 }, '');
+    await L.p.waitForTimeout(300); await L.p.evaluate(() => { location.hash = '#/video-prueba'; });
+    await L.p.waitForSelector('.pub-media [data-a="pub-play"]', { timeout: 30000 }).catch(() => {});
+    lento = 0;
+    const enVideo = await L.p.locator('.pub-media [data-a="pub-play"]').count();
+    paso(!L.err.length && enVideo === 1, `cambiar de pestaña antes de que lleguen los datos no da error y, al llegar, abre esa pestaña (pestaña: ${enVideo ? 'sí' : 'NO'})` + (L.err.length ? ' · ERRORES: ' + L.err.join(' | ') : ''));
   } catch (e) { paso(false, 'la prueba no pudo seguir: ' + e.message.split('\n')[0]); }
   paso(deVerdad === 0, deVerdad ? `intentó usar el GitHub de verdad ${deVerdad} veces (bloqueado)` : 'no toca el almacén de verdad');
   await b.close();
