@@ -7,11 +7,11 @@
 <title>Comunidad · Biofy Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comun/estilo.css?v=mxx547ym">
-<script src="../comun/config.js?v=mxx547ym"></script>
-<script src="../comun/perfiles.js?v=mxx547ym"></script>
-<script src="../comun/nucleo.js?v=mxx547ym"></script>
-<script src="../comun/volver.js?v=mxx547ym"></script>
+<link rel="stylesheet" href="../comun/estilo.css?v=mxyikqmt">
+<script src="../comun/config.js?v=mxyikqmt"></script>
+<script src="../comun/perfiles.js?v=mxyikqmt"></script>
+<script src="../comun/nucleo.js?v=mxyikqmt"></script>
+<script src="../comun/volver.js?v=mxyikqmt"></script>
 <style>
 /* Comunidad (Juan, 26/11/2026): opción C, portada y pestañas. Cada pestaña con su color. */
 #app{padding-bottom:90px}
@@ -609,7 +609,8 @@ a.votar.pz-ir svg{width:18px;height:18px}
   }
   function ir(id) { location.hash = id === 'inicio' ? '' : '#/' + id; }
   function desdeHash() {
-    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+    if (!D) return;   // aún no han llegado los datos: al llegar, el arranque la llama sola (22/12)
+    const h =decodeURIComponent(location.hash.replace(/^#\/?/, ''));
     actual = h && mostrables().some(p => p.id === h) ? h : 'inicio';
     pinta();
   }
